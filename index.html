@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>make-your-game | OSU intro</title>
+		<link rel="stylesheet" href="assets/styles.css" />
+	</head>
+	<body>
+		<!-- Background music (must continue through intro and into main) -->
+		<audio id="bgm" src="sounds/Trinagles.mp3" preload="auto"></audio>
+
+		<!-- Intro screen with video -->
+		<section id="intro" aria-label="Intro video">
+			<video id="introVideo" src="assets/intro.mp4" preload="auto" playsinline></video>
+
+			<div id="startOverlay" aria-hidden="true">
+				<div class="startText" role="button" aria-label="Click anywhere to start">Click anywhere to start</div>
+			</div>
+		</section>
+
+		<!-- White fade transition layer -->
+		<div id="whiteFade" aria-hidden="true"></div>
+
+		<!-- Main page content (shown after intro ends) -->
+		<main id="main" aria-label="Main menu">
+			<img id="logo" src="assets/Osu-Logo.png" alt="osu! logo" />
+			<div id="logo-stable-sibling"></div>
+			<!-- Center-expanding menu strip (populated later) placed under logo -->
+			<div id="menuStrip" aria-hidden="true">
+				<div class="menuRight">
+					<button class="menuBtn play" type="button"><span class="label">Play</span></button>
+					<button class="menuBtn import" type="button"><span class="label">Import</span></button>
+				</div>
+			</div>
+			<!-- Rotating circular audio visualizer around the logo -->
+			<div id="vizWrap" aria-hidden="true"></div>
+		</main>
+
+		<!-- SFX -->
+		<audio id="sfxOpen" src="sounds/logoClick.mp3" preload="auto"></audio>
+		<audio id="sfxBack" src="sounds/backToMenu.mp3" preload="auto"></audio>
+		<audio id="sfxHover" src="sounds/menuHover.mp3" preload="auto"></audio>
+
+		<script src="scripts/intro.js" defer></script>
+	</body>
+</html>
