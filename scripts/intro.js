@@ -12,10 +12,52 @@
   const sfxBack = document.getElementById('sfxBack');
   const sfxHover = document.getElementById('sfxHover');
   const menuRight = document.querySelector('#menuStrip .menuRight');
+  const topBar = document.getElementById('topBar');
+  const songTitleEl = document.getElementById('songTitle');
+  const ctrlPrev = document.getElementById('ctrlPrev');
+  const ctrlToggle = document.getElementById('ctrlToggle');
+  // We no longer rely on font icon node; we'll toggle class on ctrlToggle instead
+  const ctrlNext = document.getElementById('ctrlNext');
 
   let audioReady = false;
   let videoReady = false;
   let rafId = 0;
+
+  // Simple playlist model to support future imports
+  const playlist = [
+    { src: 'sounds/Trinagles.mp3', artist: 'cYsmix', title: 'Triangles' }
+  ];
+  let currentTrackIndex = 0;
+
+  function updateSongTitle() {
+    if (!songTitleEl) return;
+    const t = playlist[currentTrackIndex];
+    songTitleEl.textContent = `${t.artist} - ${t.title}`;
+  }
+
+  function setTrack(index, autoplay = true) {
+    if (index < 0) index = (playlist.length + (index % playlist.length)) % playlist.length;
+    if (playlist.length > 0) index = index % playlist.length;
+    currentTrackIndex = index;
+    const t = playlist[currentTrackIndex];
+    const desired = t.src;
+    // If different source, set it; comparing absolute vs relative, so set unconditionally
+    audio.src = desired;
+    // Reset kick detector state so beat resumes promptly
+    prevSpec = null;
+    fluxHistory = [];
+    fluxSum = 0; fluxSumSq = 0;
+    lastKickTime = -Infinity;
+    kickPulse = 0;
+    // Ensure audio context is running
+    try { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch(e) {}
+    updateSongTitle();
+    if (autoplay) {
+      try { audio.play(); } catch(e) {}
+    }
+    // Update toggle icon to stop if playing
+    if (ctrlToggle) ctrlToggle.classList.toggle('paused', audio.paused);
+  }
 
   // Web Audio analysis for real-time bass kick detection (bass-only, no BPM baseline)
   let audioCtx = null, analyser = null, freqData = null;
@@ -296,6 +338,10 @@
     menuShiftTarget = target;
     // Play open SFX
     try { if (sfxOpen) { sfxOpen.currentTime = 0; sfxOpen.play(); } } catch(e) {}
+    if (topBar) {
+      updateSongTitle();
+      topBar.classList.add('active');
+    }
   }
   function closeMenu() {
     if (!menuStrip.classList.contains('open')) return;
@@ -306,6 +352,7 @@
     menuStrip.classList.remove('hover-play','hover-import');
     // Play back SFX
     try { if (sfxBack) { sfxBack.currentTime = 0; sfxBack.play(); } } catch(e) {}
+    if (topBar) topBar.classList.remove('active');
   }
   // Flash the logo white briefly on click (inside the image only)
   logo.addEventListener('click', () => {
@@ -364,7 +411,8 @@
   (function setupMenuButtons(){
     const btnPlay = document.querySelector('#menuStrip .menuBtn.play');
     const btnImport = document.querySelector('#menuStrip .menuBtn.import');
-    if (!btnPlay || !btnImport) return;
+    const btnExit = document.querySelector('#menuStrip .menuBtn.exit');
+  if (!btnPlay || !btnImport || !btnExit) return;
 
     const enterPlay = () => {
       menuStrip.classList.add('hover-play');
@@ -388,6 +436,17 @@
     btnImport.addEventListener('mouseenter', enterImport);
     btnImport.addEventListener('mouseleave', leaveImport);
 
+    const enterExit = () => {
+      menuStrip.classList.add('hover-exit');
+      menuStrip.classList.remove('hover-play','hover-import');
+      try { if (sfxHover) { sfxHover.currentTime = 0; sfxHover.play(); } } catch(e) {}
+    };
+    const leaveExit = () => {
+      menuStrip.classList.remove('hover-exit');
+    };
+    btnExit.addEventListener('mouseenter', enterExit);
+    btnExit.addEventListener('mouseleave', leaveExit);
+
     // Optional: Click handlers (stub)
     btnPlay.addEventListener('click', () => {
       // TODO: start game flow
@@ -395,7 +454,77 @@
     btnImport.addEventListener('click', () => {
       // TODO: open file picker/import maps flow
     });
+    btnExit.addEventListener('click', () => {
+      // Exit flow: close menu, fade to black, play outro, then close tab
+      closeMenu();
+      const blackFade = document.getElementById('blackFade');
+      const outro = document.getElementById('outro');
+      const outroVideo = document.getElementById('outroVideo');
+      try { audio.pause(); } catch (e) {}
+      if (blackFade) blackFade.classList.add('active');
+
+      const runOutro = () => {
+        if (outro) outro.classList.add('active');
+        if (blackFade) blackFade.classList.remove('active');
+        if (outroVideo) {
+          try {
+            outroVideo.currentTime = 0;
+            const p = outroVideo.play();
+            if (p && typeof p.then === 'function') {
+              p.catch(() => finishAndClose());
+            }
+            outroVideo.addEventListener('ended', finishAndClose, { once: true });
+          } catch (e) {
+            finishAndClose();
+          }
+        } else {
+          finishAndClose();
+        }
+      };
+
+      const finishAndClose = () => {
+        try { window.close(); } catch(e) {}
+        // Best-effort fallback for browsers that block window.close()
+        try { window.open('', '_self'); window.close(); } catch(e) {}
+      };
+
+      // Wait for the black fade to complete before showing outro
+      if (blackFade) {
+        blackFade.addEventListener('transitionend', runOutro, { once: true });
+      }
+      // Safety timeout if transitionend doesn't fire
+      setTimeout(runOutro, 260);
+    });
   })();
+
+  // ---------- Top bar controls ----------
+  (function setupTopBar(){
+    if (!topBar) return;
+    updateSongTitle();
+  const onPlay = () => { if (ctrlToggle) ctrlToggle.classList.remove('paused'); };
+  const onPause = () => { if (ctrlToggle) ctrlToggle.classList.add('paused'); };
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onPause);
+
+    if (ctrlPrev) ctrlPrev.addEventListener('click', () => {
+      const wasPlaying = !audio.paused;
+      setTrack(currentTrackIndex - 1, wasPlaying);
+    });
+    if (ctrlNext) ctrlNext.addEventListener('click', () => {
+      const wasPlaying = !audio.paused;
+      setTrack(currentTrackIndex + 1, wasPlaying);
+    });
+    if (ctrlToggle) ctrlToggle.addEventListener('click', () => {
+      if (audio.paused) {
+        try { audio.play(); } catch(e) {}
+      } else {
+        audio.pause();
+      }
+    });
+  })();
+
+  // Initialize current song title on load
+  updateSongTitle();
 
   function layoutVisualizer() {
     if (!vizWrap || !viz.svg) return;

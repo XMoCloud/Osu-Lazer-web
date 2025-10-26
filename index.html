@@ -5,6 +5,8 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Osu!</title>
 		<link rel="stylesheet" href="assets/styles.css" />
+		<!-- Icons (Font Awesome) for audio controls -->
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-1ycn6IcaQQ40/J6MdG4CkXwEHB0f0v1b1r1Y5b0l9+2tmr7n3Z2xJtO8C8M3F5f7pR3N6C1J2eBzH1Z8m+9+ug==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 	</head>
 	<body>
 		<!-- Background music (must continue through intro and into main) -->
@@ -24,23 +26,56 @@
 
 		<!-- Main page content (shown after intro ends) -->
 		<main id="main" aria-label="Main menu">
+			<!-- Top gray thin bar with song info and audio controls -->
+			<div id="topBar" aria-hidden="true">
+				<div class="left">
+					<div class="songMeta"><span id="songTitle">cYsmix - Triangles</span></div>
+					<button id="ctrlPrev" class="ctrlBtn" type="button" title="Previous" aria-label="Previous">
+						<svg class="icon icon-prev" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 6h2v12H6V6zm3.5 6l8.5 6V6l-8.5 6z"/></svg>
+					</button>
+					<button id="ctrlToggle" class="ctrlBtn" type="button" title="Stop/Play" aria-label="Stop">
+						<svg class="icon icon-stop" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 6h12v12H6z"/></svg>
+						<svg class="icon icon-play" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+					</button>
+					<button id="ctrlNext" class="ctrlBtn" type="button" title="Next" aria-label="Next">
+						<svg class="icon icon-next" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 6h2v12h-2V6zM6 18l8.5-6L6 6v12z"/></svg>
+					</button>
+				</div>
+				<div class="controls"></div>
+			</div>
 			<img id="logo" src="assets/Osu-Logo.png" alt="osu! logo" />
 			<div id="logo-stable-sibling"></div>
 			<!-- Center-expanding menu strip (populated later) placed under logo -->
 			<div id="menuStrip" aria-hidden="true">
 				<div class="menuRight">
 					<button class="menuBtn play" type="button">
-						<img class="menuIcon" src="assets/transLogo.png" alt="" aria-hidden="true" />
-						<span class="label">Play</span>
+						<span class="btnContent">
+							<img class="menuIcon" src="assets/transLogo.png" alt="" aria-hidden="true" />
+							<span class="label">Play</span>
+						</span>
 					</button>
 					<button class="menuBtn import" type="button">
-						<img class="menuIcon" src="assets/importLogo.png" alt="" aria-hidden="true" />
-						<span class="label">Import</span>
+						<span class="btnContent">
+							<img class="menuIcon" src="assets/importLogo.png" alt="" aria-hidden="true" />
+							<span class="label">Import</span>
+						</span>
+					</button>
+					<button class="menuBtn exit" type="button">
+						<span class="btnContent">
+							<img class="menuIcon" src="assets/exitLogo.png" alt="" aria-hidden="true" />
+							<span class="label">Exit</span>
+						</span>
 					</button>
 				</div>
 			</div>
 			<!-- Rotating circular audio visualizer around the logo -->
 			<div id="vizWrap" aria-hidden="true"></div>
+
+			<!-- Black fade and outro video -->
+			<div id="blackFade" aria-hidden="true"></div>
+			<section id="outro" aria-label="Outro video" hidden>
+				<video id="outroVideo" src="assets/outro.mp4" preload="auto" playsinline></video>
+			</section>
 		</main>
 
 		<!-- SFX -->
