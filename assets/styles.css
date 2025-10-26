@@ -106,6 +106,26 @@ body {
   z-index: 6; /* ensure above the menu strip */
 }
 
+/* Click flash: brighten the logo itself briefly (neutral white, no outer glow) */
+#logo.flash {
+  animation: logoFlash 260ms ease-out both;
+}
+@keyframes logoFlash {
+  0% {
+    filter: drop-shadow(0 8px 22px rgba(0,0,0,0.45)) brightness(1) saturate(1);
+  }
+  35% {
+    /* Desaturate + brighten so the flash feels white, not tinted */
+    filter: drop-shadow(0 8px 22px rgba(0,0,0,0.45)) brightness(2.3) saturate(0) grayscale(1) contrast(1.06);
+  }
+  65% {
+    filter: drop-shadow(0 8px 22px rgba(0,0,0,0.45)) brightness(1.6) saturate(0.15) grayscale(1);
+  }
+  100% {
+    filter: drop-shadow(0 8px 22px rgba(0,0,0,0.45)) brightness(1) saturate(1);
+  }
+}
+
 #logo-stable-sibling {
   width: min(56vmin, 560px);
   max-width: 90vw;
@@ -165,9 +185,10 @@ body {
   height: 100%;
   flex: 0 0 auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: clamp(6px, 1.2vmin, 10px);
   background: #555;
   border: 0;
   padding: 0 clamp(16px, 3vmin, 28px);
@@ -180,7 +201,26 @@ body {
 }
 .menuBtn.play {
   width: clamp(200px, 22vmin, 320px); /* Wider to cover gap */
-  padding-right: clamp(40px, 4vmin, 60px); /* Add padding to keep text centered */
+  padding: 0 clamp(16px, 3vmin, 28px); /* symmetric padding for column layout */
+}
+.menuBtn .menuIcon {
+  position: relative;
+  z-index: 2; /* above fades */
+  display: block;
+  width: auto;
+  height: clamp(16px, 4.5vmin, 36px); /* default even smaller */
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  /* Stronger layered shadow to sit behind the icon */
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5)) drop-shadow(0 0 6px rgba(0,0,0,0.35));
+}
+.menuBtn.play .menuIcon {
+  height: clamp(18px, 5vmin, 44px); /* reduced further */
+}
+.menuBtn.import .menuIcon {
+  height: clamp(16px, 4.5vmin, 36px); /* reduced further */
 }
 .menuBtn .label {
   position: relative;

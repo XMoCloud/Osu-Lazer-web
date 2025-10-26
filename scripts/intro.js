@@ -307,8 +307,20 @@
     // Play back SFX
     try { if (sfxBack) { sfxBack.currentTime = 0; sfxBack.play(); } } catch(e) {}
   }
+  // Flash the logo white briefly on click (inside the image only)
   logo.addEventListener('click', () => {
+    // retrigger CSS animation
+    logo.classList.remove('flash');
+    void logo.offsetWidth; // force reflow
+    logo.classList.add('flash');
+
     if (menuStrip.classList.contains('open')) closeMenu(); else openMenu();
+  });
+  // Cleanup class when animation ends (optional, keeps DOM tidy)
+  logo.addEventListener('animationend', (e) => {
+    if (e.animationName === 'logoFlash') {
+      logo.classList.remove('flash');
+    }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
