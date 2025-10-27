@@ -86,7 +86,26 @@
         } catch(e) { /* ignore */ }
         pBeatmapList.appendChild(createBeatmapElementFromMap(m));
       }
+      // Add keyboard navigation
+      document.addEventListener('keydown', handleKeydown);
     } catch(e){ console.warn('renderAllMaps err', e); }
+  }
+
+  function handleKeydown(e) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      const items = document.querySelectorAll('.beatmapItem');
+      let currentIndex = -1;
+      items.forEach((item, idx) => {
+        if (item === currentlyExtendedBeatmap) currentIndex = idx;
+      });
+      if (currentIndex === -1) currentIndex = 0;
+      if (e.key === 'ArrowDown') currentIndex = (currentIndex + 1) % items.length;
+      else currentIndex = (currentIndex - 1 + items.length) % items.length;
+      const nextItem = items[currentIndex];
+      if (nextItem) {
+        nextItem.click();
+      }
+    }
   }
 
   // loading overlay UI
@@ -200,6 +219,40 @@
   }
 
   // Create DOM for a stored map. `map` is an object with {id,title,artist,audioBlob,coverBlob,difficulties}
+  // --- Beatmap box and diff animation logic ---
+  let currentlyExtendedBeatmap = null;
+  let currentlyExtendedDiff = null;
+
+  function animateWidth(element, targetPercent, duration = 260) {
+    // targetPercent: 0.7 for 70%, 1 for 100%, etc
+    const start = parseFloat(element.style.width) || 0.7;
+    const end = targetPercent;
+    const startTime = performance.now();
+    function step(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      const eased = t < 0.5 ? 2*t*t : -1+(4-2*t)*t; // easeInOut
+      const value = start + (end - start) * eased;
+      element.style.width = (value * 100) + '%';
+      if (t < 1) requestAnimationFrame(step);
+      else element.style.width = (end * 100) + '%';
+    }
+    requestAnimationFrame(step);
+  }
+
+  function animateDiffGroupSlideOut(diffGroup, duration = 220) {
+    // Slide out to left and fade
+    diffGroup.style.transition = 'transform '+duration+'ms cubic-bezier(.4,1.2,.6,1), opacity '+duration+'ms';
+    diffGroup.style.transform = 'translateX(-40px)';
+    diffGroup.style.opacity = '0';
+    setTimeout(() => {
+      diffGroup.classList.remove('open');
+      diffGroup.style.transition = '';
+      diffGroup.style.transform = '';
+      diffGroup.style.opacity = '';
+    }, duration);
+  }
+
   function createBeatmapElementFromMap(map) {
     const title = map.title || 'Unknown';
     const artist = map.artist || '';
@@ -209,6 +262,7 @@
     const item = document.createElement('div');
     item.className = 'beatmapItem';
     item.dataset.id = map.id;
+  // No inline width, use CSS for default
     const bg = document.createElement('div'); bg.className = 'beatmapItemBg';
     if (coverUrl) bg.style.backgroundImage = 'url("'+coverUrl+'")';
     bg.style.backgroundSize = 'cover'; bg.style.backgroundPosition = 'center';
@@ -223,7 +277,7 @@
     diffGroup.className = 'difficultyGroup';
 
     // Create difficulty boxes
-    (map.difficulties || []).forEach(d => {
+    (map.difficulties || []).forEach((d, idx) => {
       const dbox = document.createElement('div');
       dbox.className = 'difficultyBox';
       // border color by difficulty name
@@ -241,17 +295,22 @@
       dbox.appendChild(dname);
 
       const starTag = document.createElement('span');
-      starTag.className = 'starTag';
       starTag.innerText = (typeof d.stars === 'number') ? (d.stars.toFixed(1) + '★') : (d.stars || '★');
       starTag.style.marginLeft = '8px';
       starTag.style.fontWeight = '600';
       dbox.appendChild(starTag);
 
-      // Add click handler for difficulty selection
+      // Animate diff box extension on click
       dbox.addEventListener('click', (e) => {
         e.stopPropagation();
+        // Animate previous extended diff back
+        if (currentlyExtendedDiff && currentlyExtendedDiff !== dbox) {
+          currentlyExtendedDiff.classList.remove('extended');
+        }
+        // Animate this diff box
+        dbox.classList.add('extended');
+        currentlyExtendedDiff = dbox;
         // Here, you can add logic to launch the game for this difficulty
-        // For now, just log or call launchGame if available
         if (window.launchGame && item.oszblob) {
           window.launchGame(item.oszblob, d.name || 'Unknown', d.name || 'Unknown');
         } else {
@@ -263,10 +322,13 @@
     });
 
     // attach the original osz blob so launchGame can access it
-    item.oszblob = map.oszBlob || map.oszblob || null;
 
-    // toggle difficulties with a drop-down animation
+    // toggle difficulties with a drop-down animation and beatmap box extension
     item.addEventListener('click', (ev)=>{
+      // Add click glow effect
+      item.classList.add('clicked');
+      setTimeout(() => item.classList.remove('clicked'), 300);
+
       const pPageBackground = document.querySelector('.pageBackground');
       if (pPageBackground && coverUrl) {
         // Fade out
@@ -277,7 +339,7 @@
           pPageBackground.style.backgroundPosition = 'center';
           // Fade in
           pPageBackground.style.opacity = '1';
-        }, 200); // half the transition time
+        }, 200);
       }
       // play preview only if different map
       if (!window.currentPlayingMap || window.currentPlayingMap.id !== map.id) {
@@ -289,15 +351,45 @@
       const beatmapBrowser = document.getElementById('beatmapBrowser');
       if (beatmapBrowser) { beatmapBrowser.hidden = false; document.body.classList.add('view-beatmaps'); }
 
-      // Toggle difficulty group visibility
-      // Close any other open difficulty groups
+      // Animate previous extended beatmap box back
+      if (currentlyExtendedBeatmap && currentlyExtendedBeatmap !== item) {
+        currentlyExtendedBeatmap.classList.remove('extended');
+        // Hide previous diff group with slide out
+        const prevDiffGroup = currentlyExtendedBeatmap.nextSibling;
+        if (prevDiffGroup && prevDiffGroup.classList && prevDiffGroup.classList.contains('difficultyGroup')) {
+          animateDiffGroupSlideOut(prevDiffGroup, 220);
+        }
+      }
+      // Animate this beatmap box
+      item.classList.add('extended');
+      currentlyExtendedBeatmap = item;
+
+      // Close any other open difficulty groups (animate them closed and clear extended diffs)
       document.querySelectorAll('.difficultyGroup.open').forEach(g => {
         if (g !== diffGroup) {
-          g.classList.remove('open');
+          // remove any extended diff boxes inside
+          try { g.querySelectorAll('.difficultyBox.extended').forEach(b=>b.classList.remove('extended')); } catch(e) {}
+          // animate slide out then remove open class
+          try { animateDiffGroupSlideOut(g, 200); } catch(e) { g.classList.remove('open'); }
         }
       });
-      // Toggle this one
-      diffGroup.classList.toggle('open');
+      // Open this one
+      diffGroup.classList.add('open');
+
+      // Ensure the opened diff group is visible and pushes content; scroll into view smoothly
+      setTimeout(() => {
+        try { diffGroup.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(e) {}
+      }, 40);
+
+      // Auto-select and extend the first diff box
+      const firstDiff = diffGroup.querySelector('.difficultyBox');
+      if (firstDiff) {
+        if (currentlyExtendedDiff && currentlyExtendedDiff !== firstDiff) {
+          currentlyExtendedDiff.classList.remove('extended');
+        }
+        firstDiff.classList.add('extended');
+        currentlyExtendedDiff = firstDiff;
+      }
     });
 
     const wrapperFragment = document.createDocumentFragment();
