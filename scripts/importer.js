@@ -1,0 +1,487 @@
+// importer.js
+// Lightweight OSZ importer using JSZip (loaded on demand).
+  // Fetch star ratings from API
+  function fetchStarsFromAPI(beatmapSetID) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", "https://api.sayobot.cn/beatmapinfo?1=" + beatmapSetID);
+      xhr.responseType = 'text';
+      xhr.onload = function() {
+        try {
+          const info = JSON.parse(xhr.response);
+          if (info.status == 0) {
+            resolve(info.data);
+          } else {
+            console.warn('API status not 0:', info.status);
+            resolve(null);
+          }
+        } catch(e) {
+          console.warn('API parse error:', e);
+          resolve(null);
+        }
+      };
+      xhr.onerror = function() {
+        console.warn('API request failed');
+        resolve(null);
+      };
+      xhr.send();
+    });
+  }
+
+  // --- IndexedDB persistence helpers ---
+  function openDB(){
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('osuMaps', 1);
+      req.onupgradeneeded = function(e){
+        const db = req.result;
+        if (!db.objectStoreNames.contains('maps')) db.createObjectStore('maps', { keyPath: 'id' });
+      };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ reject(req.error); };
+    });
+  }
+
+  async function saveMapToDB(map){
+    const db = await openDB();
+    return new Promise((resolve,reject)=>{
+      const tx = db.transaction('maps','readwrite');
+      const store = tx.objectStore('maps');
+      const req = store.put(map);
+      req.onsuccess = ()=>{ resolve(true); };
+      req.onerror = ()=>{ reject(req.error); };
+    });
+  }
+
+  async function getAllMapsFromDB(){
+    const db = await openDB();
+    return new Promise((resolve,reject)=>{
+      const tx = db.transaction('maps','readonly');
+      const store = tx.objectStore('maps');
+      const req = store.getAll();
+      req.onsuccess = ()=>resolve(req.result || []);
+      req.onerror = ()=>reject(req.error);
+    });
+  }
+
+  // render persisted maps on startup
+  async function renderAllMaps(){
+    try {
+      const all = await getAllMapsFromDB();
+      const pBeatmapList = document.querySelector('.beatmapListContainer');
+      if (!pBeatmapList) return;
+      // clear placeholder children inserted by static HTML
+      // but keep structural elements: remove existing beatmapItem/difficultyGroup pairs
+      Array.from(pBeatmapList.querySelectorAll('.beatmapItem, .difficultyGroup')).forEach(n=>n.remove());
+      // Ensure playlist registration doesn't duplicate across renders in same session
+      window._registeredMapIds = window._registeredMapIds || new Set();
+      for (let i = 0; i < all.length; i++){
+        const m = all[i];
+        // register into global playlist so audio controls (prev/next) will include persisted maps
+        try {
+          if (m.audioBlob && window.registerImportedTrack && !window._registeredMapIds.has(m.id)) {
+            const url = URL.createObjectURL(m.audioBlob);
+            window.registerImportedTrack({ src: url, artist: m.artist, title: m.title });
+            window._registeredMapIds.add(m.id);
+          }
+        } catch(e) { /* ignore */ }
+        pBeatmapList.appendChild(createBeatmapElementFromMap(m));
+      }
+    } catch(e){ console.warn('renderAllMaps err', e); }
+  }
+
+  // loading overlay UI
+  let loadingOverlay = null;
+  function showLoadingOverlay(){
+    if (loadingOverlay) return;
+    loadingOverlay = document.createElement('div');
+    loadingOverlay.className = 'importLoadingOverlay';
+    loadingOverlay.style.position = 'fixed';
+    loadingOverlay.style.left = '0'; loadingOverlay.style.top = '0'; loadingOverlay.style.right = '0'; loadingOverlay.style.bottom = '0';
+    loadingOverlay.style.display = 'flex'; loadingOverlay.style.alignItems = 'center'; loadingOverlay.style.justifyContent = 'center';
+    loadingOverlay.style.background = 'rgba(0,0,0,0.45)'; loadingOverlay.style.zIndex = '9999';
+    loadingOverlay.style.fontFamily = 'Quicksand, sans-serif'; loadingOverlay.style.color = '#fff';
+    const inner = document.createElement('div'); inner.style.textAlign = 'center';
+    const spinner = document.createElement('div'); spinner.className = 'spinner';
+    spinner.style.border = '4px solid rgba(255,255,255,0.12)'; spinner.style.borderTop = '4px solid #fff'; spinner.style.borderRadius = '50%'; spinner.style.width = '40px'; spinner.style.height = '40px'; spinner.style.animation = 'spin 1s linear infinite'; spinner.style.margin = '0 auto 12px';
+    const txt = document.createElement('div'); txt.innerText = 'Importing maps...'; txt.style.fontSize = '18px';
+    inner.appendChild(spinner); inner.appendChild(txt);
+    loadingOverlay.appendChild(inner);
+    document.body.appendChild(loadingOverlay);
+
+    // spinner keyframes (inject once)
+    if (!document.getElementById('importer-spinner-style')){
+      const s = document.createElement('style'); s.id = 'importer-spinner-style';
+      s.textContent = '@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}} .starTag{background:rgba(0,0,0,0.1);padding:2px 6px;border-radius:6px;} .difficultyBox{border:2px solid #444;padding:6px 10px;margin:6px 6px;display:inline-block;border-radius:8px;}';
+      document.head.appendChild(s);
+    }
+  }
+  function hideLoadingOverlay(){ if (loadingOverlay) { loadingOverlay.remove(); loadingOverlay = null; } }
+
+  // run initial render
+  document.addEventListener('DOMContentLoaded', () => {
+    // Render persisted maps (if any)
+    renderAllMaps();
+  });
+
+  function findBestAudioFile(files){
+    const audioExts = ['.mp3','.ogg','.m4a','.wav'];
+    // prefer those named like audio files or common audio names
+    let candidates = [];
+    Object.keys(files).forEach(name => {
+      const lower = name.toLowerCase();
+      for (const e of audioExts) if (lower.endsWith(e)) { candidates.push(name); break; }
+    });
+    if (candidates.length) return candidates[0];
+    return null;
+  }
+  function findBestImageFile(files){
+    const imgExts = ['.jpg','.jpeg','.png','.webp'];
+    let candidates = [];
+    Object.keys(files).forEach(name => {
+      const lower = name.toLowerCase();
+      for (const e of imgExts) if (lower.endsWith(e)) { candidates.push(name); break; }
+    });
+    // prefer 'cover' or 'bg' in name
+    candidates.sort((a,b)=>{
+      const score = n=> (n.toLowerCase().includes('cover')?2:0) + (n.toLowerCase().includes('bg')?1:0);
+      return score(b)-score(a);
+    });
+    return candidates.length?candidates[0]:null;
+  }
+
+  // Dynamically load JSZip when needed. Returns Promise resolving to JSZip.
+  function loadJSZip(){
+    if (window.JSZip) return Promise.resolve(window.JSZip);
+    return new Promise((resolve, reject)=>{
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js';
+      s.onload = ()=>resolve(window.JSZip);
+      s.onerror = (e)=>{ console.error('Failed to load JSZip', e); reject(e); };
+      document.head.appendChild(s);
+    });
+  }
+
+  // Smooth fade for bgm
+  function fadeBgm(newSrc, seekTime) {
+    const bgm = document.getElementById('bgm');
+    if (!bgm) return;
+    const maxVolume = 0.3; // Lower volume level
+    if (newSrc === bgm.src) {
+      // Same track, just seek if needed
+      if (seekTime && Math.abs(bgm.currentTime - seekTime) > 0.1) {
+        bgm.currentTime = seekTime;
+      }
+      return;
+    }
+    if (bgm.src && !bgm.paused) {
+      // fade out
+      const fadeOut = setInterval(() => {
+        bgm.volume = Math.max(0, bgm.volume - 0.1);
+        if (bgm.volume <= 0) {
+          clearInterval(fadeOut);
+          bgm.pause();
+          bgm.src = newSrc;
+          if (seekTime) bgm.currentTime = seekTime;
+          bgm.volume = 0;
+          // fade in
+          const fadeIn = setInterval(() => {
+            bgm.volume = Math.min(maxVolume, bgm.volume + 0.1);
+            if (bgm.volume >= maxVolume) clearInterval(fadeIn);
+          }, 25);
+          bgm.play().catch(() => {});
+        }
+      }, 25);
+    } else {
+      bgm.src = newSrc;
+      if (seekTime) bgm.currentTime = seekTime;
+      bgm.volume = maxVolume;
+      bgm.play().catch(() => {});
+    }
+  }
+
+  // Create DOM for a stored map. `map` is an object with {id,title,artist,audioBlob,coverBlob,difficulties}
+  function createBeatmapElementFromMap(map) {
+    const title = map.title || 'Unknown';
+    const artist = map.artist || '';
+    const coverUrl = map.coverBlob ? URL.createObjectURL(map.coverBlob) : null;
+    const audioUrl = map.audioBlob ? URL.createObjectURL(map.audioBlob) : null;
+
+    const item = document.createElement('div');
+    item.className = 'beatmapItem';
+    item.dataset.id = map.id;
+    const bg = document.createElement('div'); bg.className = 'beatmapItemBg';
+    if (coverUrl) bg.style.backgroundImage = 'url("'+coverUrl+'")';
+    bg.style.backgroundSize = 'cover'; bg.style.backgroundPosition = 'center';
+    const content = document.createElement('div'); content.className = 'beatmapContent';
+    const songTitle = document.createElement('div'); songTitle.className = 'songTitle'; songTitle.innerText = title;
+    const artistName = document.createElement('div'); artistName.className = 'artistName'; artistName.innerText = artist;
+    content.appendChild(songTitle); content.appendChild(artistName);
+    item.appendChild(bg); item.appendChild(content);
+
+    // Create difficulty group (hidden by default)
+    const diffGroup = document.createElement('div');
+    diffGroup.className = 'difficultyGroup';
+
+    // Create difficulty boxes
+    (map.difficulties || []).forEach(d => {
+      const dbox = document.createElement('div');
+      dbox.className = 'difficultyBox';
+      // border color by difficulty name
+      const nameLower = (d.name || '').toLowerCase();
+      let color = '#888';
+      if (nameLower.includes('easy')) color = '#27ae60';
+      else if (nameLower.includes('normal')) color = '#3498db';
+      else if (nameLower.includes('hard')) color = '#f39c12';
+      else if (nameLower.includes('insane') || nameLower.includes('expert') || nameLower.includes('extreme')) color = '#e74c3c';
+      dbox.style.borderColor = color;
+
+      const dname = document.createElement('span');
+      dname.className = 'difficultyName';
+      dname.innerText = d.name || 'Unknown';
+      dbox.appendChild(dname);
+
+      const starTag = document.createElement('span');
+      starTag.className = 'starTag';
+      starTag.innerText = (typeof d.stars === 'number') ? (d.stars.toFixed(1) + '★') : (d.stars || '★');
+      starTag.style.marginLeft = '8px';
+      starTag.style.fontWeight = '600';
+      dbox.appendChild(starTag);
+
+      // Add click handler for difficulty selection
+      dbox.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // Here, you can add logic to launch the game for this difficulty
+        // For now, just log or call launchGame if available
+        if (window.launchGame && item.oszblob) {
+          window.launchGame(item.oszblob, d.name || 'Unknown', d.name || 'Unknown');
+        } else {
+          console.log('Launching difficulty:', d.name, 'with stars:', d.stars);
+        }
+      });
+
+      diffGroup.appendChild(dbox);
+    });
+
+    // attach the original osz blob so launchGame can access it
+    item.oszblob = map.oszBlob || map.oszblob || null;
+
+    // toggle difficulties with a drop-down animation
+    item.addEventListener('click', (ev)=>{
+      const pPageBackground = document.querySelector('.pageBackground');
+      if (pPageBackground && coverUrl) {
+        // Fade out
+        pPageBackground.style.opacity = '0';
+        setTimeout(() => {
+          pPageBackground.style.backgroundImage = 'url("'+coverUrl+'")';
+          pPageBackground.style.backgroundSize = 'cover';
+          pPageBackground.style.backgroundPosition = 'center';
+          // Fade in
+          pPageBackground.style.opacity = '1';
+        }, 200); // half the transition time
+      }
+      // play preview only if different map
+      if (!window.currentPlayingMap || window.currentPlayingMap.id !== map.id) {
+        if (audioUrl) {
+          fadeBgm(audioUrl, map.previewTime ? map.previewTime / 1000 : 0);
+        }
+      }
+      window.currentPlayingMap = map;
+      const beatmapBrowser = document.getElementById('beatmapBrowser');
+      if (beatmapBrowser) { beatmapBrowser.hidden = false; document.body.classList.add('view-beatmaps'); }
+
+      // Toggle difficulty group visibility
+      // Close any other open difficulty groups
+      document.querySelectorAll('.difficultyGroup.open').forEach(g => {
+        if (g !== diffGroup) {
+          g.classList.remove('open');
+        }
+      });
+      // Toggle this one
+      diffGroup.classList.toggle('open');
+    });
+
+    const wrapperFragment = document.createDocumentFragment();
+    wrapperFragment.appendChild(item);
+    wrapperFragment.appendChild(diffGroup);
+    return wrapperFragment;
+  }
+
+  async function importOsz(file){
+    console.log('Starting importOsz for', file.name);
+    // Import and persist the map into IndexedDB, parse difficulties
+    try {
+      const JSZip = await loadJSZip();
+      const content = await JSZip.loadAsync(file);
+      const files = content.files;
+      const audioName = findBestAudioFile(files);
+      const imgName = findBestImageFile(files);
+
+      // extract base metadata and collect difficulties from .osu files
+      let title = file.name.replace(/\.osz$/i,'');
+      let artist = '';
+      let beatmapSetID = '';
+      let previewTime = 0;
+      const difficulties = [];
+      console.log('Starting to parse .osu files in', file.name);
+      for (const name in files) {
+        if (name.toLowerCase().endsWith('.osu')) {
+          try {
+            const osuText = await files[name].async('text');
+            // General section for PreviewTime
+            const generalMatch = osuText.match(/\[General\]([\s\S]*?)(?:\n\[|$)/i);
+            if (generalMatch) {
+              const g = generalMatch[1];
+              const previewMatch = g.match(/PreviewTime\s*:\s*(.*)/i);
+              if (previewMatch) previewTime = parseInt(previewMatch[1].trim()) || 0;
+            }
+            // Metadata
+            const metaMatch = osuText.match(/\[Metadata\]([\s\S]*?)(?:\n\[|$)/i);
+            if (metaMatch) {
+              const m = metaMatch[1];
+              const titleMatch = m.match(/Title\s*:\s*(.*)/i);
+              const artistMatch = m.match(/Artist\s*:\s*(.*)/i);
+              const beatmapIDMatch = m.match(/BeatmapID\s*:\s*(.*)/i);
+              const beatmapSetIDMatch = m.match(/BeatmapSetID\s*:\s*(.*)/i);
+              if (titleMatch) title = titleMatch[1].trim();
+              if (artistMatch) artist = artistMatch[1].trim();
+              if (beatmapIDMatch) beatmapID = beatmapIDMatch[1].trim();
+              if (beatmapSetIDMatch) beatmapSetID = beatmapSetIDMatch[1].trim();
+            }
+            console.log(`Parsed metadata: title=${title}, artist=${artist}, beatmapSetID=${beatmapSetID}, previewTime=${previewTime}`);
+            // ... existing code ...
+            // Difficulty name (Version) and simple star estimate by hitobject count
+            const versionMatch = osuText.match(/Version\s*:\s*(.*)/i);
+            const diffName = versionMatch ? versionMatch[1].trim() : 'Unknown';
+            const hitMatch = osuText.match(/\[HitObjects\]([\s\S]*?)$/i);
+            let objCount = 0, sliderCount = 0, spinnerCount = 0;
+            if (hitMatch) {
+              const lines = hitMatch[1].trim().split(/\r?\n/).filter(Boolean);
+              objCount = lines.length;
+              for (const L of lines) {
+                if (L.indexOf('|') !== -1) sliderCount++;
+                if (L.indexOf('spinner') !== -1) spinnerCount++;
+              }
+            }
+            // improved heuristic: weight sliders higher and apply log scaling
+            const complexity = objCount + sliderCount * 2 + spinnerCount * 0.5;
+            const estStars = Math.max(0.5, Math.log10(1 + complexity) * 2.5);
+            console.log(`Difficulty ${diffName}: objCount=${objCount}, sliders=${sliderCount}, spinners=${spinnerCount}, complexity=${complexity}, estStars=${estStars}`);
+            difficulties.push({ name: diffName, stars: estStars, starsRounded: Math.round(estStars*10)/10, bid: beatmapID });
+          } catch(e){ /* ignore parsing error for this .osu */ }
+        }
+      }
+
+      // Fetch accurate stars from API if BeatmapSetID is available
+      if (beatmapSetID) {
+        try {
+          const starData = await fetchStarsFromAPI(beatmapSetID);
+          if (starData) {
+            for (let diff of difficulties) {
+              const apiEntry = starData.find(d => d.bid == diff.bid);
+              if (apiEntry) {
+                diff.stars = apiEntry.star;
+                diff.starsRounded = Math.round(apiEntry.star * 10) / 10;
+                console.log(`Updated ${diff.name} stars to ${diff.stars} from API`);
+              }
+            }
+          }
+        } catch(e) {
+          console.warn('Failed to fetch stars from API:', e);
+        }
+      }
+
+      // Sort difficulties by stars ascending
+      difficulties.sort((a, b) => a.stars - b.stars);
+
+      // Read blobs
+      let audioBlob = null;
+      if (audioName && files[audioName]) audioBlob = await files[audioName].async('blob');
+      let coverBlob = null;
+      if (imgName && files[imgName]) coverBlob = await files[imgName].async('blob');
+
+      // build map object and persist
+      const map = {
+        id: (title + '-' + Date.now()).replace(/\s+/g,'_'),
+        title: title,
+        artist: artist,
+        audioBlob: audioBlob,
+        coverBlob: coverBlob,
+        oszBlob: file,
+        difficulties: difficulties,
+        previewTime: previewTime
+      };
+
+      await saveMapToDB(map);
+
+      // render and navigate
+      const pBeatmapList = document.querySelector('.beatmapListContainer');
+      if (pBeatmapList) pBeatmapList.insertBefore(createBeatmapElementFromMap(map), pBeatmapList.firstChild);
+      const beatmapBrowser = document.getElementById('beatmapBrowser');
+      if (beatmapBrowser) { beatmapBrowser.hidden = false; document.body.classList.add('view-beatmaps'); }
+
+      // Hide visualizer (#vizWrap) when redirecting after import (keeps UI clean)
+      try { const vz = document.getElementById('vizWrap'); if (vz) vz.style.display = 'none'; } catch(e){}
+      // ensure back button will restore vizWrap when leaving
+      try {
+        const backBtn = document.querySelector('#beatmapBrowser .backButton');
+        if (backBtn) backBtn.addEventListener('click', ()=>{ const vz = document.getElementById('vizWrap'); if (vz) vz.style.display = ''; });
+      } catch(e){}
+
+      // auto-select/play (register into playlist and play)
+      if (map.audioBlob) {
+        const audioUrl = URL.createObjectURL(map.audioBlob);
+        if (window.registerImportedTrack) {
+          const idx = window.registerImportedTrack({ src: audioUrl, artist: map.artist, title: map.title });
+          if (typeof idx === 'number' && window.playTrackByIndex) window.playTrackByIndex(idx);
+        }
+      }
+      console.log('ImportOsz completed for', file.name);
+      return map; // return the map object
+    } catch(err) {
+      console.error('import error for', file.name, err);
+      return null;
+    }
+  }
+
+  window.importFiles = async function(fileList){
+    if (!fileList || !fileList.length) return;
+    showLoadingOverlay();
+    const results = [];
+    for (let i=0;i<fileList.length;i++){
+      const f = fileList[i];
+      console.log('Importing file', f.name);
+      if (f.name.toLowerCase().endsWith('.osz') || f.name.toLowerCase().endsWith('.zip')) {
+        results.push(await importOsz(f));
+      } else {
+        console.warn('unsupported file', f.name);
+      }
+    }
+    hideLoadingOverlay();
+    // After import, show beatmap list and play the first successfully imported map
+    const beatmapBrowser = document.getElementById('beatmapBrowser');
+    if (beatmapBrowser) { beatmapBrowser.hidden = false; document.body.classList.add('view-beatmaps'); }
+    // re-render all to ensure consistent ordering
+    await renderAllMaps();
+    // try to auto-play the last successfully imported map
+    try {
+      // Find the last successful import
+      let lastImportedMap = null;
+      for (let i = results.length - 1; i >= 0; i--) {
+        if (results[i]) {
+          lastImportedMap = results[i];
+          break;
+        }
+      }
+      if (lastImportedMap && lastImportedMap.audioBlob) {
+        const url = URL.createObjectURL(lastImportedMap.audioBlob);
+        fadeBgm(url, lastImportedMap.previewTime ? lastImportedMap.previewTime / 1000 : 0);
+        window.currentPlayingMap = lastImportedMap;
+        // Select it in UI
+        setTimeout(() => {
+          const newestItem = document.querySelector(`.beatmapItem[data-id="${lastImportedMap.id}"]`);
+          if (newestItem) newestItem.click();
+        }, 100);
+      }
+    } catch(e) { console.warn(e); }
+  };
+

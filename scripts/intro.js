@@ -8,6 +8,7 @@
   const logoStable = document.getElementById('logo-stable-sibling');
   const menuStrip = document.getElementById('menuStrip');
   const vizWrap = document.getElementById('vizWrap');
+  let firstPlay = true;
   const sfxOpen = document.getElementById('sfxOpen');
   const sfxBack = document.getElementById('sfxBack');
   const sfxHover = document.getElementById('sfxHover');
@@ -34,6 +35,20 @@
     { src: 'sounds/Trinagles.mp3', artist: 'cYsmix', title: 'Triangles' }
   ];
   let currentTrackIndex = 0;
+
+  // Public API: allow other scripts to register imported tracks and play them.
+  // `track` should be an object: { src: string (URL), artist, title }
+  window.registerImportedTrack = function(track) {
+    if (!track || !track.src) return -1;
+    playlist.push(track);
+    console.log('registered imported track', track.title || track.src);
+    return playlist.length - 1; // return index
+  };
+
+  window.playTrackByIndex = function(idx) {
+    if (typeof idx !== 'number' || idx < 0 || idx >= playlist.length) return;
+    setTrack(idx, true);
+  };
 
   function updateSongTitle() {
     if (!songTitleEl) return;
@@ -561,10 +576,58 @@
       document.body.classList.add('view-beatmaps');
       if (topBar) topBar.classList.add('active');
       if (beatmapBrowser) beatmapBrowser.hidden = false;
+      // Select beatmap
+      setTimeout(() => {
+        const items = document.querySelectorAll('.beatmapItem');
+        if (items.length > 0) {
+          if (firstPlay) {
+            // Pick random on first play
+            const randomIndex = Math.floor(Math.random() * items.length);
+            items[randomIndex].click();
+            firstPlay = false;
+          } else if (window.currentPlayingMap) {
+            // Find and select currently playing map
+            const currentItem = document.querySelector(`.beatmapItem[data-id="${window.currentPlayingMap.id}"]`);
+            if (currentItem) {
+              currentItem.scrollIntoView({ behavior: 'smooth' });
+              currentItem.click();
+            } else {
+              // Fallback to random
+              const randomIndex = Math.floor(Math.random() * items.length);
+              items[randomIndex].click();
+            }
+          } else {
+            // Fallback
+            const randomIndex = Math.floor(Math.random() * items.length);
+            items[randomIndex].click();
+          }
+        }
+      }, 100); // small delay to ensure rendering
     });
     btnImport.addEventListener('click', () => {
       clickFlash(btnImport);
-      // TODO: open file picker/import maps flow
+      // Open a hidden file picker and forward files to the importer
+      let picker = document.getElementById('importPicker');
+      if (!picker) {
+        picker = document.createElement('input');
+        picker.type = 'file';
+        picker.id = 'importPicker';
+        picker.multiple = true;
+  picker.accept = '.osz,.osu,application/zip,audio/*,image/*';
+  // Note: do NOT enable directory selection — prefer explicit file selection
+  // so the user picks the exact .osz/.osu files they want.
+        picker.style.display = 'none';
+        document.body.appendChild(picker);
+        picker.addEventListener('change', (ev) => {
+          const files = ev.target.files;
+          if (files && files.length && window.importFiles) {
+            window.importFiles(files);
+          }
+          // reset so selecting same file again fires change
+          picker.value = null;
+        });
+      }
+      picker.click();
     });
     btnExit.addEventListener('click', () => {
       // Exit flow: close menu, fade to black, play outro, then close tab
@@ -768,5 +831,49 @@
       r.setAttribute('height', len.toFixed(2));
     }
   }
+
+  // Keyboard controls
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const backBtn = document.querySelector('.backButton');
+      if (backBtn) backBtn.click();
+    } else if (e.key === 'ArrowLeft') {
+      // Navigate to previous beatmap
+      const items = document.querySelectorAll('.beatmapItem');
+      if (items.length === 0) return;
+      let currentIndex = -1;
+      if (window.currentPlayingMap) {
+        const currentItem = document.querySelector(`.beatmapItem[data-id="${window.currentPlayingMap.id}"]`);
+        if (currentItem) {
+          currentIndex = Array.from(items).indexOf(currentItem);
+        }
+      }
+      if (currentIndex <= 0) {
+        currentIndex = items.length - 1;
+      } else {
+        currentIndex--;
+      }
+      items[currentIndex].click();
+      items[currentIndex].scrollIntoView({ behavior: 'smooth' });
+    } else if (e.key === 'ArrowRight') {
+      // Navigate to next beatmap
+      const items = document.querySelectorAll('.beatmapItem');
+      if (items.length === 0) return;
+      let currentIndex = -1;
+      if (window.currentPlayingMap) {
+        const currentItem = document.querySelector(`.beatmapItem[data-id="${window.currentPlayingMap.id}"]`);
+        if (currentItem) {
+          currentIndex = Array.from(items).indexOf(currentItem);
+        }
+      }
+      if (currentIndex < 0 || currentIndex >= items.length - 1) {
+        currentIndex = 0;
+      } else {
+        currentIndex++;
+      }
+      items[currentIndex].click();
+      items[currentIndex].scrollIntoView({ behavior: 'smooth' });
+    }
+  });
 
 })();

@@ -33,10 +33,11 @@ body {
 .pageBackground {
   position: fixed;
   inset: 0;
-  background: url('../assets/Placeholder.png') center/cover no-repeat;
+  background: black;
   /* No blur or glow */
   filter: none;
   z-index: -1;
+  transition: opacity 0.4s ease;
 }
 
 /* Bottom bar */
@@ -195,6 +196,15 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 260ms ease, opacity 200ms ease;
+}
+
+.difficultyGroup.open {
+  max-height: 1000px; /* large enough for many difficulties */
+  opacity: 1;
 }
 
 /* Individual difficulty box */
@@ -202,9 +212,14 @@ body {
   background: var(--trans-gray);
   border: 2px solid var(--purple-border);
   border-radius: 8px;
-  padding: 10px 16px;
+  padding: 8px 12px;
+  margin: 4px 0;
   transition: background 160ms ease, transform 140ms ease;
   cursor: pointer;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .difficultyBox:hover {
