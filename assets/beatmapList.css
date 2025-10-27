@@ -431,3 +431,74 @@ body {
   color: rgba(255, 255, 255, 0.8);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
+
+/* Beatmap info box at top left */
+#beatmapInfoBox {
+  position: fixed;
+  top: 20px;
+  left: 0; /* stick to the left edge */
+  background: rgba(42, 42, 42, 0.95);
+  padding: 32px 36px 32px 36px;
+  border-radius: 0 0 24px 0;
+  transform: skewX(-5deg);
+  transform-origin: left top;
+  font-family: 'Quicksand', sans-serif;
+  color: #fff;
+  z-index: 150; /* above most UI elements */
+  max-width: 760px;
+  min-width: 360px;
+  min-height: 160px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+  font-size: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.leaderboardContainer {
+  top: 220px !important;
+  position: relative;
+}
+
+#beatmapInfoBox .infoTitle {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  transform: skewX(5deg);
+}
+
+#beatmapInfoBox .infoArtist {
+  font-size: 18px;
+  font-weight: 500;
+  color: #ccc;
+  margin-bottom: 18px;
+  transform: skewX(5deg);
+}
+
+#beatmapInfoBox .infoStats {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  transform: skewX(5deg);
+}
+
+#beatmapInfoBox .infoStarTag {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
+  color: #000;
+  background: rgba(255,255,255,0.9);
+  min-width: 44px;
+  text-align: center;
+}
+
+#beatmapInfoBox .infoStat {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}

@@ -402,6 +402,37 @@
         }
       });
 
+      // Update beatmap info box when a diff is selected
+      dbox.addEventListener('click', () => {
+        const infoBox = document.getElementById('beatmapInfoBox');
+        if (infoBox) {
+          const stars = d.starsRounded || d.stars || 0;
+          let srClass = 'sr-0';
+          if (stars >= 8.71) srClass = 'sr-8-71';
+          else if (stars >= 8.0) srClass = 'sr-8';
+          else if (stars >= 6.5) srClass = 'sr-6-5';
+          else if (stars >= 5.3) srClass = 'sr-5-3';
+          else if (stars >= 4.0) srClass = 'sr-4';
+          else if (stars >= 2.7) srClass = 'sr-2-7';
+          else if (stars >= 2.0) srClass = 'sr-2';
+          infoBox.querySelector('.infoTitle').textContent = map.title || 'Unknown';
+          infoBox.querySelector('.infoArtist').textContent = map.artist || '';
+          const starTag = infoBox.querySelector('.infoStarTag');
+          starTag.textContent = stars.toFixed(1) + '★';
+          starTag.style.background = `var(--${srClass})`;
+          if (srClass === 'sr-8' || srClass === 'sr-8-71') {
+            starTag.style.color = 'gold';
+          } else {
+            starTag.style.color = '#000';
+          }
+          infoBox.querySelector('.infoHP').textContent = (d.hp || 5).toFixed(1);
+          infoBox.querySelector('.infoOD').textContent = (d.od || 5).toFixed(1);
+          infoBox.querySelector('.infoAR').textContent = (d.ar || 5).toFixed(1);
+          infoBox.querySelector('.infoCS').textContent = (d.cs || 4).toFixed(1);
+          infoBox.style.display = 'block';
+        }
+      });
+
       diffGroup.appendChild(dbox);
     });
 
@@ -437,6 +468,37 @@
         const topTitle = document.getElementById('songTitle');
         if (topTitle) topTitle.textContent = (map.artist || '') + (map.artist && map.title ? ' - ' : '') + (map.title || 'Unknown');
       } catch(e) { /* ignore */ }
+
+      // Update beatmap info box
+      const infoBox = document.getElementById('beatmapInfoBox');
+      if (infoBox && map.difficulties && map.difficulties.length > 0) {
+        const firstDiff = map.difficulties[0];
+        const stars = firstDiff.starsRounded || firstDiff.stars || 0;
+        let srClass = 'sr-0';
+        if (stars >= 8.71) srClass = 'sr-8-71';
+        else if (stars >= 8.0) srClass = 'sr-8';
+        else if (stars >= 6.5) srClass = 'sr-6-5';
+        else if (stars >= 5.3) srClass = 'sr-5-3';
+        else if (stars >= 4.0) srClass = 'sr-4';
+        else if (stars >= 2.7) srClass = 'sr-2-7';
+        else if (stars >= 2.0) srClass = 'sr-2';
+        infoBox.querySelector('.infoTitle').textContent = map.title || 'Unknown';
+        infoBox.querySelector('.infoArtist').textContent = map.artist || '';
+        const starTag = infoBox.querySelector('.infoStarTag');
+        starTag.textContent = stars.toFixed(1) + '★';
+        starTag.style.background = `var(--${srClass.replace('-', '-')})`;
+        if (srClass === 'sr-8' || srClass === 'sr-8-71') {
+          starTag.style.color = 'gold';
+        } else {
+          starTag.style.color = '#000';
+        }
+        infoBox.querySelector('.infoHP').textContent = (firstDiff.hp || 5).toFixed(1);
+        infoBox.querySelector('.infoOD').textContent = (firstDiff.od || 5).toFixed(1);
+        infoBox.querySelector('.infoAR').textContent = (firstDiff.ar || 5).toFixed(1);
+        infoBox.querySelector('.infoCS').textContent = (firstDiff.cs || 4).toFixed(1);
+        infoBox.style.display = 'block';
+      }
+
       const beatmapBrowser = document.getElementById('beatmapBrowser');
       if (beatmapBrowser) { beatmapBrowser.hidden = false; document.body.classList.add('view-beatmaps'); }
 
@@ -529,8 +591,21 @@
               if (beatmapIDMatch) beatmapID = beatmapIDMatch[1].trim();
               if (beatmapSetIDMatch) beatmapSetID = beatmapSetIDMatch[1].trim();
             }
+            // Difficulty settings
+            let ar = 5, cs = 4, hp = 5, od = 5;
+            const diffMatch = osuText.match(/\[Difficulty\]([\s\S]*?)(?:\n\[|$)/i);
+            if (diffMatch) {
+              const d = diffMatch[1];
+              const arMatch = d.match(/ApproachRate\s*:\s*(.*)/i);
+              const csMatch = d.match(/CircleSize\s*:\s*(.*)/i);
+              const hpMatch = d.match(/HPDrainRate\s*:\s*(.*)/i);
+              const odMatch = d.match(/OverallDifficulty\s*:\s*(.*)/i);
+              if (arMatch) ar = parseFloat(arMatch[1].trim()) || 5;
+              if (csMatch) cs = parseFloat(csMatch[1].trim()) || 4;
+              if (hpMatch) hp = parseFloat(hpMatch[1].trim()) || 5;
+              if (odMatch) od = parseFloat(odMatch[1].trim()) || 5;
+            }
             console.log(`Parsed metadata: title=${title}, artist=${artist}, beatmapSetID=${beatmapSetID}, previewTime=${previewTime}`);
-            // ... existing code ...
             // Difficulty name (Version) and simple star estimate by hitobject count
             const versionMatch = osuText.match(/Version\s*:\s*(.*)/i);
             const diffName = versionMatch ? versionMatch[1].trim() : 'Unknown';
@@ -548,7 +623,7 @@
             const complexity = objCount + sliderCount * 2 + spinnerCount * 0.5;
             const estStars = Math.max(0.5, Math.log10(1 + complexity) * 2.5);
             console.log(`Difficulty ${diffName}: objCount=${objCount}, sliders=${sliderCount}, spinners=${spinnerCount}, complexity=${complexity}, estStars=${estStars}`);
-            difficulties.push({ name: diffName, stars: estStars, starsRounded: Math.round(estStars*10)/10, bid: beatmapID });
+            difficulties.push({ name: diffName, stars: estStars, starsRounded: Math.round(estStars*10)/10, bid: beatmapID, ar: ar, cs: cs, hp: hp, od: od });
           } catch(e){ /* ignore parsing error for this .osu */ }
         }
       }
@@ -626,7 +701,10 @@
       // ensure back button will restore vizWrap when leaving
       try {
         const backBtn = document.querySelector('#beatmapBrowser .backButton');
-        if (backBtn) backBtn.addEventListener('click', ()=>{ const vz = document.getElementById('vizWrap'); if (vz) vz.style.display = ''; });
+        if (backBtn) backBtn.addEventListener('click', ()=>{
+          const vz = document.getElementById('vizWrap'); if (vz) vz.style.display = '';
+          const infoBox = document.getElementById('beatmapInfoBox'); if (infoBox) infoBox.style.display = 'none';
+        });
       } catch(e){}
 
       // auto-select/play (register into playlist and play)
