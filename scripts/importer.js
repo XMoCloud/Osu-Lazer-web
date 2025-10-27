@@ -120,8 +120,8 @@
     loadingOverlay.style.background = 'rgba(0,0,0,0.45)'; loadingOverlay.style.zIndex = '9999';
     loadingOverlay.style.fontFamily = 'Quicksand, sans-serif'; loadingOverlay.style.color = '#fff';
     const inner = document.createElement('div'); inner.style.textAlign = 'center';
-    const spinner = document.createElement('div'); spinner.className = 'spinner';
-    spinner.style.border = '4px solid rgba(255,255,255,0.12)'; spinner.style.borderTop = '4px solid #fff'; spinner.style.borderRadius = '50%'; spinner.style.width = '40px'; spinner.style.height = '40px'; spinner.style.animation = 'spin 1s linear infinite'; spinner.style.margin = '0 auto 12px';
+  const spinner = document.createElement('div'); spinner.className = 'importer-spinner';
+  spinner.style.border = '4px solid rgba(255,255,255,0.12)'; spinner.style.borderTop = '4px solid #fff'; spinner.style.borderRadius = '50%'; spinner.style.width = '40px'; spinner.style.height = '40px'; spinner.style.animation = 'spin 1s linear infinite'; spinner.style.margin = '0 auto 12px';
     const txt = document.createElement('div'); txt.innerText = 'Importing maps...'; txt.style.fontSize = '18px';
     inner.appendChild(spinner); inner.appendChild(txt);
     loadingOverlay.appendChild(inner);
@@ -130,11 +130,28 @@
     // spinner keyframes (inject once)
     if (!document.getElementById('importer-spinner-style')){
       const s = document.createElement('style'); s.id = 'importer-spinner-style';
-      s.textContent = '@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}} .starTag{background:rgba(0,0,0,0.1);padding:2px 6px;border-radius:6px;} .difficultyBox{border:2px solid #444;padding:6px 10px;margin:6px 6px;display:inline-block;border-radius:8px;}';
+      // Only inject spinner keyframes and minimal spinner visuals. Avoid overriding .difficultyBox styles.
+      s.textContent = '@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}} .importer-spinner{border:4px solid rgba(255,255,255,0.12);border-top:4px solid #fff;border-radius:50%;width:40px;height:40px;animation:spin 1s linear infinite;margin:0 auto 12px;}';
       document.head.appendChild(s);
     }
   }
-  function hideLoadingOverlay(){ if (loadingOverlay) { loadingOverlay.remove(); loadingOverlay = null; } }
+  function hideLoadingOverlay(){
+    if (loadingOverlay) { loadingOverlay.remove(); loadingOverlay = null; }
+    // also remove the injected spinner style so it doesn't persist and override styles
+    removeImporterSpinnerStyle();
+  }
+  
+  // Ensure imported spinner style is cleaned up when overlay is hidden
+  function removeImporterSpinnerStyle(){
+    const s = document.getElementById('importer-spinner-style');
+    if (s) s.remove();
+  }
+
+    // Ensure imported spinner style is cleaned up when overlay is hidden
+    function removeImporterSpinnerStyle(){
+      const s = document.getElementById('importer-spinner-style');
+      if (s) s.remove();
+    }
 
   // run initial render
   document.addEventListener('DOMContentLoaded', () => {
@@ -280,25 +297,31 @@
     (map.difficulties || []).forEach((d, idx) => {
       const dbox = document.createElement('div');
       dbox.className = 'difficultyBox';
-      // border color by difficulty name
-      const nameLower = (d.name || '').toLowerCase();
-      let color = '#888';
-      if (nameLower.includes('easy')) color = '#27ae60';
-      else if (nameLower.includes('normal')) color = '#3498db';
-      else if (nameLower.includes('hard')) color = '#f39c12';
-      else if (nameLower.includes('insane') || nameLower.includes('expert') || nameLower.includes('extreme')) color = '#e74c3c';
-      dbox.style.borderColor = color;
+
+      // Star rating class assignment (ranges)
+      const stars = (typeof d.stars === 'number') ? d.stars : parseFloat(d.stars) || 0;
+      let srClass = 'sr-0';
+      if (stars < 2.0) srClass = 'sr-0';
+      else if (stars >= 2.0 && stars < 2.7) srClass = 'sr-2';
+      else if (stars >= 2.7 && stars < 4.0) srClass = 'sr-2-7';
+      else if (stars >= 4.0 && stars < 5.3) srClass = 'sr-4';
+      else if (stars >= 5.3 && stars < 6.5) srClass = 'sr-5-3';
+      else if (stars >= 6.5 && stars < 8.0) srClass = 'sr-6-5';
+      else if (stars >= 8.0 && stars < 8.71) srClass = 'sr-8';
+      else if (stars >= 8.71) srClass = 'sr-8-71';
+      dbox.classList.add(srClass);
+
+      // star tag (egg-shaped) on the left
+      const starTag = document.createElement('span');
+      starTag.className = 'starTag';
+      starTag.innerText = (typeof d.stars === 'number') ? (d.stars.toFixed(1) + '★') : (d.stars || '★');
 
       const dname = document.createElement('span');
       dname.className = 'difficultyName';
       dname.innerText = d.name || 'Unknown';
-      dbox.appendChild(dname);
-
-      const starTag = document.createElement('span');
-      starTag.innerText = (typeof d.stars === 'number') ? (d.stars.toFixed(1) + '★') : (d.stars || '★');
-      starTag.style.marginLeft = '8px';
-      starTag.style.fontWeight = '600';
+      // append star tag first so it's left of the name
       dbox.appendChild(starTag);
+      dbox.appendChild(dname);
 
       // Animate diff box extension on click
       dbox.addEventListener('click', (e) => {
@@ -307,9 +330,12 @@
         if (currentlyExtendedDiff && currentlyExtendedDiff !== dbox) {
           currentlyExtendedDiff.classList.remove('extended');
         }
-        // Animate this diff box
-        dbox.classList.add('extended');
-        currentlyExtendedDiff = dbox;
+          // Animate this diff box
+          dbox.classList.add('extended');
+          // inner click glow
+          dbox.classList.add('clicked');
+          setTimeout(()=>{ dbox.classList.remove('clicked'); }, 300);
+          currentlyExtendedDiff = dbox;
         // Here, you can add logic to launch the game for this difficulty
         if (window.launchGame && item.oszblob) {
           window.launchGame(item.oszblob, d.name || 'Unknown', d.name || 'Unknown');
@@ -348,6 +374,11 @@
         }
       }
       window.currentPlayingMap = map;
+      // update the top bar song title so it reflects the selected map immediately
+      try {
+        const topTitle = document.getElementById('songTitle');
+        if (topTitle) topTitle.textContent = (map.artist || '') + (map.artist && map.title ? ' - ' : '') + (map.title || 'Unknown');
+      } catch(e) { /* ignore */ }
       const beatmapBrowser = document.getElementById('beatmapBrowser');
       if (beatmapBrowser) { beatmapBrowser.hidden = false; document.body.classList.add('view-beatmaps'); }
 
@@ -409,9 +440,10 @@
       const imgName = findBestImageFile(files);
 
       // extract base metadata and collect difficulties from .osu files
-      let title = file.name.replace(/\.osz$/i,'');
-      let artist = '';
-      let beatmapSetID = '';
+  let title = file.name.replace(/\.osz$/i,'');
+  let artist = '';
+  let beatmapSetID = '';
+  let beatmapID = '';
       let previewTime = 0;
       const difficulties = [];
       console.log('Starting to parse .osu files in', file.name);
@@ -491,9 +523,29 @@
       let coverBlob = null;
       if (imgName && files[imgName]) coverBlob = await files[imgName].async('blob');
 
-      // build map object and persist
+      // Check for duplicate by BeatmapSetID, BeatmapID, or matching id stored in DB
+      try {
+        const allMaps = await getAllMapsFromDB();
+        const existing = allMaps.find(m => {
+          try {
+            if (beatmapSetID && ((m.id && String(m.id) === String(beatmapSetID)) || (m.beatmapSetID && String(m.beatmapSetID) === String(beatmapSetID)))) return true;
+            if (beatmapID && ((m.id && String(m.id) === String(beatmapID)) || (m.beatmapID && String(m.beatmapID) === String(beatmapID)))) return true;
+            return false;
+          } catch(e){ return false; }
+        });
+        if (existing) {
+          console.log('Duplicate map found, redirecting to existing', existing.id || existing.beatmapSetID || existing.beatmapID);
+          return { duplicate: true, map: existing };
+        }
+      } catch(e) {
+        console.warn('Error checking duplicates:', e);
+      }
+
+      // build map object and persist (store beatmapSetID for future duplicate checks)
       const map = {
-        id: (title + '-' + Date.now()).replace(/\s+/g,'_'),
+        id: beatmapSetID || beatmapID || (title + '-' + Date.now()).replace(/\s+/g,'_'),
+        beatmapSetID: beatmapSetID || null,
+        beatmapID: beatmapID || null,
         title: title,
         artist: artist,
         audioBlob: audioBlob,
@@ -539,41 +591,76 @@
     if (!fileList || !fileList.length) return;
     showLoadingOverlay();
     const results = [];
+    let hasSuccessful = false;
+    let hasInvalid = false;
     for (let i=0;i<fileList.length;i++){
       const f = fileList[i];
       console.log('Importing file', f.name);
-      if (f.name.toLowerCase().endsWith('.osz') || f.name.toLowerCase().endsWith('.zip')) {
-        results.push(await importOsz(f));
+      if (f.name.toLowerCase().endsWith('.osz')) {
+        const result = await importOsz(f);
+        results.push(result);
+        if (result && !result.duplicate) hasSuccessful = true;
+        else if (result && result.duplicate) hasSuccessful = true; // treat duplicate as successful for redirect
       } else {
         console.warn('unsupported file', f.name);
+        hasInvalid = true;
       }
     }
     hideLoadingOverlay();
+    // Show warning for invalid files
+    if (hasInvalid) {
+      let warningDiv = document.getElementById('importWarning');
+      if (!warningDiv) {
+        warningDiv = document.createElement('div');
+        warningDiv.id = 'importWarning';
+        warningDiv.style.position = 'fixed';
+        warningDiv.style.top = '50%';
+        warningDiv.style.left = '50%';
+        warningDiv.style.transform = 'translate(-50%, -50%)';
+        warningDiv.style.background = 'rgba(255,255,255,0.9)';
+        warningDiv.style.color = '#000';
+        warningDiv.style.padding = '20px';
+        warningDiv.style.borderRadius = '10px';
+        warningDiv.style.zIndex = '1000';
+        warningDiv.style.fontSize = '18px';
+        warningDiv.style.textAlign = 'center';
+        document.body.appendChild(warningDiv);
+      }
+      warningDiv.innerText = 'Please import only .osz format files.';
+      warningDiv.style.display = 'block';
+      setTimeout(() => { warningDiv.style.display = 'none'; }, 5000); // hide after 5 seconds
+    }
     // After import, show beatmap list and play the first successfully imported map
-    const beatmapBrowser = document.getElementById('beatmapBrowser');
-    if (beatmapBrowser) { beatmapBrowser.hidden = false; document.body.classList.add('view-beatmaps'); }
-    // re-render all to ensure consistent ordering
-    await renderAllMaps();
-    // try to auto-play the last successfully imported map
-    try {
-      // Find the last successful import
-      let lastImportedMap = null;
-      for (let i = results.length - 1; i >= 0; i--) {
-        if (results[i]) {
-          lastImportedMap = results[i];
-          break;
+    if (hasSuccessful) {
+      const beatmapBrowser = document.getElementById('beatmapBrowser');
+      if (beatmapBrowser) { beatmapBrowser.hidden = false; document.body.classList.add('view-beatmaps'); }
+      // re-render all to ensure consistent ordering
+      await renderAllMaps();
+      // try to auto-play the last successfully imported map
+      try {
+        // Find the last successful import
+        let lastImportedMap = null;
+        for (let i = results.length - 1; i >= 0; i--) {
+          const result = results[i];
+          if (result && !result.duplicate) {
+            lastImportedMap = result;
+            break;
+          } else if (result && result.duplicate) {
+            lastImportedMap = result.map; // the existing map
+            break;
+          }
         }
-      }
-      if (lastImportedMap && lastImportedMap.audioBlob) {
-        const url = URL.createObjectURL(lastImportedMap.audioBlob);
-        fadeBgm(url, lastImportedMap.previewTime ? lastImportedMap.previewTime / 1000 : 0);
-        window.currentPlayingMap = lastImportedMap;
-        // Select it in UI
-        setTimeout(() => {
-          const newestItem = document.querySelector(`.beatmapItem[data-id="${lastImportedMap.id}"]`);
-          if (newestItem) newestItem.click();
-        }, 100);
-      }
-    } catch(e) { console.warn(e); }
+        if (lastImportedMap && lastImportedMap.audioBlob) {
+          const url = URL.createObjectURL(lastImportedMap.audioBlob);
+          fadeBgm(url, lastImportedMap.previewTime ? lastImportedMap.previewTime / 1000 : 0);
+          window.currentPlayingMap = lastImportedMap;
+          // Select it in UI
+          setTimeout(() => {
+            const newestItem = document.querySelector(`.beatmapItem[data-id="${lastImportedMap.id}"]`);
+            if (newestItem) newestItem.click();
+          }, 100);
+        }
+      } catch(e) { console.warn(e); }
+    }
   };
 

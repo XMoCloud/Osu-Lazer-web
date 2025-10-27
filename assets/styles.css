@@ -263,6 +263,13 @@ body.view-beatmaps #vizWrap {
   pointer-events: none; /* decorative during selection */
 }
 
+/* Ensure visualizer is fully hidden during beatmap selection to avoid layout glitches */
+body.view-beatmaps #vizWrap {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
 /* Do not show the osu logo in the selection (beatmap) page as requested */
 body.view-beatmaps #logo,
 body.view-beatmaps #logo-stable-sibling {

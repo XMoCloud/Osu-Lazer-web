@@ -13,6 +13,15 @@
   --dark-gray: #2a2a2a;
   --trans-gray: rgba(42, 42, 42, 0.75);
   --purple-border: #9c27b0;
+  /* star rating colors */
+  --sr-0: #4BA6FF; /* light blue */
+  --sr-2: #4bff66; /* light green */
+  --sr-2-7: #FFE44B; /* light yellow */
+  --sr-4: #FF6A6A; /* reddish magenta */
+  --sr-5-3: #B34BFF; /* purple magenta */
+  --sr-6-5: #4B4BFF; /* dark purple */
+  --sr-8: #4B0082; /* very dark purple */
+  --sr-8-71: #000000; /* black */
 }
 
 * {
@@ -102,6 +111,21 @@ body {
   z-index: 50;
 }
 
+/* Parallelogram backdrop behind search box to add depth */
+.searchContainer::before {
+  content: '';
+  position: absolute;
+  left: -8px; /* slightly larger than the search box */
+  top: -8px;
+  right: -8px;
+  bottom: -8px;
+  background: rgba(20,20,20,0.55); /* transparent gray */
+  transform: skewX(-8deg);
+  border-radius: 14px;
+  z-index: -1; /* behind the search box */
+  box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+}
+
 .searchBox {
   width: 100%;
   height: 50px;
@@ -172,12 +196,13 @@ body {
 }
 
 .beatmapItem.clicked {
-  box-shadow: 0 0 20px white, 0 4px 12px rgba(0,0,0,0.15);
+  /* inner white glow when clicked */
+  box-shadow: inset 0 0 18px rgba(255,255,255,0.18), 0 4px 12px rgba(0,0,0,0.15);
 }
 
 .beatmapItem:hover {
-  /* keep flush with right edge; only elevate */
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  /* keep flush with right edge; subtle white outer glow */
+  box-shadow: 0 0 8px rgba(255,255,255,0.08), 0 6px 16px rgba(0, 0, 0, 0.5);
 }
 
 /* Beatmap background layer */
@@ -194,6 +219,10 @@ body {
   position: relative;
   z-index: 1;
   padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* center title/artist vertically */
+  height: 100%;
 }
 
 .songTitle {
@@ -214,10 +243,10 @@ body {
 /* Difficulty groups appear as separate rows after each beatmap */
 .difficultyGroup {
   position: relative;
-  padding: 8px 0 12px 0;
+  padding: 0; /* diffs stacked with no extra padding */
   display: none; /* hidden by default so it doesn't overlay */
   flex-direction: column;
-  gap: 8px;
+  gap: 0; /* no gap between diffs */
   width: 100%; /* full width so it pushes other items */
   box-sizing: border-box;
   opacity: 0;
@@ -232,27 +261,72 @@ body {
 
 
 .difficultyBox {
-  background: var(--trans-gray);
-  border: 2px solid var(--purple-border);
-  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.02), #e8e8e8);
+  border: 2px solid rgba(255,255,255,0.08);
+  border-radius: 8px 0 0 8px; /* left side rounded, right side flush to container */
   padding: 8px 12px;
   margin: 0;
-  transition: width 220ms cubic-bezier(.4,1.2,.6,1), background 160ms ease;
+  transition: width 220ms cubic-bezier(.4,1.2,.6,1), box-shadow 160ms ease;
   cursor: pointer;
-  min-height: 38px;
-  width: 80%; /* longer */
+  min-height: 40px;
+  width: 30%; /* shorter than default song box */
   display: block;
   box-sizing: border-box;
   margin-left: auto; /* align diffs to right under the song box */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 16px;
 }
 
 .difficultyBox.extended {
-  width: 90%;
+  width: 50%; /* a little shorter than the song box when selected */
 }
 
+/* star tag (egg-shaped) */
+.starTag {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  color: #000;
+  background: rgba(255,255,255,0.9);
+  min-width: 30px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+}
+
+/* colors by star ranges */
+.difficultyBox.sr-0 { border-color: var(--sr-0); background: linear-gradient(90deg, var(--dark-gray) 0%, var(--dark-gray) 60%, var(--sr-0) 100%); }
+.difficultyBox.sr-2 { border-color: var(--sr-2); background: linear-gradient(90deg, var(--dark-gray) 0%, var(--dark-gray) 60%, var(--sr-2) 100%); }
+.difficultyBox.sr-2-7 { border-color: var(--sr-2-7); background: linear-gradient(90deg, var(--dark-gray) 0%, var(--dark-gray) 60%, var(--sr-2-7) 100%); }
+.difficultyBox.sr-4 { border-color: var(--sr-4); background: linear-gradient(90deg, var(--dark-gray) 0%, var(--dark-gray) 60%, var(--sr-4) 100%); }
+.difficultyBox.sr-5-3 { border-color: var(--sr-5-3); background: linear-gradient(90deg, var(--dark-gray) 0%, var(--dark-gray) 60%, var(--sr-5-3) 100%); }
+.difficultyBox.sr-6-5 { border-color: var(--sr-6-5); background: linear-gradient(90deg, var(--dark-gray) 0%, var(--dark-gray) 60%, var(--sr-6-5) 100%); }
+.difficultyBox.sr-8 { border-color: var(--sr-8); background: linear-gradient(90deg, var(--dark-gray) 0%, var(--dark-gray) 60%, var(--sr-8) 100%); }
+.difficultyBox.sr-8-71 { border-color: var(--sr-8-71); background: linear-gradient(90deg, var(--dark-gray) 0%, var(--dark-gray) 60%, var(--sr-8-71) 100%); }
+
+/* star tag colors (use same color as border for background) */
+.sr-0 .starTag { background: var(--sr-0); }
+.sr-2 .starTag { background: var(--sr-2); }
+.sr-2-7 .starTag { background: var(--sr-2-7); }
+.sr-4 .starTag { background: var(--sr-4); }
+.sr-5-3 .starTag { background: var(--sr-5-3); }
+.sr-6-5 .starTag { background: var(--sr-6-5); }
+.sr-8 .starTag { background: var(--sr-8); color: gold; }
+.sr-8-71 .starTag { background: var(--sr-8-71); color: gold; }
+
 .difficultyBox:hover {
-  background: rgba(156, 39, 176, 0.2);
+  /* subtle outward white glow on hover */
+  box-shadow: 0 0 12px rgba(255,255,255,0.14), 0 4px 10px rgba(0,0,0,0.28);
   transform: translateX(3px);
+}
+
+.difficultyBox.clicked {
+  /* inner white glow on click */
+  box-shadow: inset 0 0 18px rgba(255,255,255,0.22), 0 4px 8px rgba(0,0,0,0.25);
 }
 
 .difficultyName {
