@@ -5,6 +5,7 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Osu!</title>
 		<link rel="stylesheet" href="assets/styles.css" />
+		<link rel="stylesheet" href="assets/beatmapList.css" />
 		<!-- Icons (Font Awesome) for audio controls -->
 		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-1ycn6IcaQQ40/J6MdG4CkXwEHB0f0v1b1r1Y5b0l9+2tmr7n3Z2xJtO8C8M3F5f7pR3N6C1J2eBzH1Z8m+9+ug==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 	</head>
@@ -26,6 +27,8 @@
 
 		<!-- Main page content (shown after intro ends) -->
 		<main id="main" aria-label="Main menu">
+			<!-- Quick selection fade overlay (used to mask background when opening selection) -->
+			<div id="selectionFade" aria-hidden="true"></div>
 			<!-- Top gray thin bar with song info and audio controls -->
 			<div id="topBar" aria-hidden="true">
 				<div class="left">
@@ -40,8 +43,15 @@
 					<button id="ctrlNext" class="ctrlBtn" type="button" title="Next" aria-label="Next">
 						<svg class="icon icon-next" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 6h2v12h-2V6zM6 18l8.5-6L6 6v12z"/></svg>
 					</button>
+					<!-- Thin progress bar under title+controls -->
+					<div class="progress" aria-hidden="true">
+						<div class="progressFill" id="progressFill"></div>
+						<div class="progressTime" id="timeLeft" aria-live="polite"></div>
+					</div>
 				</div>
-				<div class="controls"></div>
+				<div class="right">
+					<div id="clock" class="clock" aria-live="polite"></div>
+				</div>
 			</div>
 			<img id="logo" src="assets/Osu-Logo.png" alt="osu! logo" />
 			<div id="logo-stable-sibling"></div>
@@ -71,6 +81,90 @@
 			<!-- Rotating circular audio visualizer around the logo -->
 			<div id="vizWrap" aria-hidden="true"></div>
 
+			<!-- Beatmap selection view (hidden by default; shown on Play) -->
+			<section id="beatmapBrowser" aria-label="Beatmap selection" hidden>
+				<div class="pageBackground"></div>
+
+				<!-- Right-side search box -->
+				<div class="searchContainer">
+					<input type="text" class="searchBox" placeholder="Search..." aria-label="Search beatmaps" />
+				</div>
+
+				<!-- Right-side beatmap list -->
+				<div class="beatmapListContainer">
+					<div class="beatmapItem">
+						<div class="beatmapItemBg"></div>
+						<div class="beatmapContent">
+							<div class="songTitle">Triangles</div>
+							<div class="artistName">cYsmix</div>
+						</div>
+					</div>
+					<div class="difficultyGroup">
+						<div class="difficultyBox"><span class="difficultyName">Easy</span></div>
+						<div class="difficultyBox"><span class="difficultyName">Normal</span></div>
+						<div class="difficultyBox"><span class="difficultyName">Hard</span></div>
+						<div class="difficultyBox"><span class="difficultyName">Insane</span></div>
+					</div>
+
+					<div class="beatmapItem">
+						<div class="beatmapItemBg"></div>
+						<div class="beatmapContent">
+							<div class="songTitle">Sample Song 2</div>
+							<div class="artistName">Sample Artist</div>
+						</div>
+					</div>
+					<div class="difficultyGroup">
+						<div class="difficultyBox"><span class="difficultyName">Easy</span></div>
+						<div class="difficultyBox"><span class="difficultyName">Normal</span></div>
+					</div>
+
+					<div class="beatmapItem">
+						<div class="beatmapItemBg"></div>
+						<div class="beatmapContent">
+							<div class="songTitle">Another Track</div>
+							<div class="artistName">Another Artist</div>
+						</div>
+					</div>
+					<div class="difficultyGroup">
+						<div class="difficultyBox"><span class="difficultyName">Normal</span></div>
+						<div class="difficultyBox"><span class="difficultyName">Hard</span></div>
+						<div class="difficultyBox"><span class="difficultyName">Expert</span></div>
+					</div>
+				</div>
+
+				<!-- Left-side leaderboard -->
+				<div class="leaderboardContainer">
+					<div class="leaderboardHeader"><span>Local Leaderboard</span></div>
+					<div class="leaderboardList">
+						<div class="scoreEntry">
+							<div class="playerInfo">
+								<div class="playerName">osuPlayer1</div>
+								<div class="playerScore">100000</div>
+							</div>
+							<img src="assets/pfp.png" alt="Player avatar" class="playerAvatar" />
+						</div>
+						<div class="scoreEntry">
+							<div class="playerInfo">
+								<div class="playerName">osuPlayer1</div>
+								<div class="playerScore">95420</div>
+							</div>
+							<img src="assets/pfp.png" alt="Player avatar" class="playerAvatar" />
+						</div>
+						<div class="scoreEntry">
+							<div class="playerInfo">
+								<div class="playerName">osuPlayer1</div>
+								<div class="playerScore">87650</div>
+							</div>
+							<img src="assets/pfp.png" alt="Player avatar" class="playerAvatar" />
+						</div>
+					</div>
+				</div>
+
+				<!-- Bottom bar and long Back button -->
+				<div class="bottomBar"></div>
+				<button class="backButton" aria-label="Back to menu"><span class="backButtonContent">Back</span></button>
+			</section>
+
 			<!-- Black fade and outro video -->
 			<div id="blackFade" aria-hidden="true"></div>
 			<section id="outro" aria-label="Outro video" hidden>
@@ -82,6 +176,7 @@
 		<audio id="sfxOpen" src="sounds/logoClick.mp3" preload="auto"></audio>
 		<audio id="sfxBack" src="sounds/backToMenu.mp3" preload="auto"></audio>
 		<audio id="sfxHover" src="sounds/menuHover.mp3" preload="auto"></audio>
+		<audio id="sfxPlayClick" src="sounds/PlayClick.mp3" preload="auto"></audio>
 
 		<script src="scripts/intro.js" defer></script>
 	</body>

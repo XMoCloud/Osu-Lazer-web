@@ -11,6 +11,7 @@
   const sfxOpen = document.getElementById('sfxOpen');
   const sfxBack = document.getElementById('sfxBack');
   const sfxHover = document.getElementById('sfxHover');
+  const sfxPlayClick = document.getElementById('sfxPlayClick');
   const menuRight = document.querySelector('#menuStrip .menuRight');
   const topBar = document.getElementById('topBar');
   const songTitleEl = document.getElementById('songTitle');
@@ -18,6 +19,11 @@
   const ctrlToggle = document.getElementById('ctrlToggle');
   // We no longer rely on font icon node; we'll toggle class on ctrlToggle instead
   const ctrlNext = document.getElementById('ctrlNext');
+  const clockEl = document.getElementById('clock');
+  const progressFillEl = document.getElementById('progressFill');
+  const timeLeftEl = document.getElementById('timeLeft');
+  const beatmapBrowser = document.getElementById('beatmapBrowser');
+  const selectionFade = document.getElementById('selectionFade');
 
   let audioReady = false;
   let videoReady = false;
@@ -61,6 +67,8 @@
 
   // Web Audio analysis for real-time bass kick detection (bass-only, no BPM baseline)
   let audioCtx = null, analyser = null, freqData = null;
+  // Low-latency click SFX buffer
+  let clickBuffer = null;
   // Spectral flux state (bass band only)
   let prevSpec = null;              // Float32Array storing previous normalized magnitudes (0..1)
   let fluxHistory = [];             // rolling window of past flux values
@@ -110,6 +118,10 @@
   let menuV = 0;
   const menuSpring = { k: 32, c: 5 };
 
+  // View state: whether beatmap browser is open
+  let viewBeatmaps = false;
+  const beatmapsScale = 0.72; // shrink cluster in beatmaps view
+
   // Menu left shift for making space for buttons
   let menuShiftTarget = 0; // px
   let menuShiftX = 0;
@@ -157,9 +169,37 @@
       src.connect(analyser);
       src.connect(audioCtx.destination);
       freqData = new Uint8Array(analyser.frequencyBinCount);
+      // Preload low-latency click sound buffer
+      preloadClickBuffer();
     } catch (e) {
       console.warn('Audio analysis unavailable:', e);
     }
+  }
+
+  async function preloadClickBuffer(){
+    try {
+      const res = await fetch('sounds/PlayClick.mp3');
+      const arr = await res.arrayBuffer();
+      clickBuffer = await audioCtx.decodeAudioData(arr);
+    } catch (e) {
+      // Fallback to HTMLAudioElement will still work
+    }
+  }
+
+  function playClickSfx(){
+    try {
+      if (audioCtx && clickBuffer) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = clickBuffer;
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.9;
+        src.connect(gain).connect(audioCtx.destination);
+        src.start(0);
+        return;
+      }
+    } catch(e) {}
+    // Fallback
+    try { if (sfxPlayClick) { sfxPlayClick.currentTime = 0; sfxPlayClick.play(); } } catch(e) {}
   }
 
   function updateBassKick(dt) {
@@ -228,9 +268,23 @@
 
   function applyLogoTransform(scale, stableScale) {
     const tx = menuShiftX | 0; // integer px
-    logo.style.transform = `translate3d(${tx}px,0,0) scale(${scale.toFixed(4)})`;
+    // Compute additional shift to bottom-right in beatmaps view
+    let shiftX = 0, shiftY = 0;
+    if (viewBeatmaps) {
+      const margin = 16;
+      const bottomBar = 56; // must match CSS in beatmap view
+      const scaleNow = scale;
+      const lw = logo.offsetWidth || 400;
+      const lh = logo.offsetHeight || lw;
+      const halfW = (lw * scaleNow) / 2;
+      const halfH = (lh * scaleNow) / 2;
+      shiftX = Math.max(0, (window.innerWidth / 2) - margin - halfW);
+      shiftY = Math.max(0, (window.innerHeight / 2) - bottomBar - margin - halfH);
+    }
+    const extraScale = viewBeatmaps ? beatmapsScale : 1;
+    logo.style.transform = `translate3d(${(tx + (shiftX|0))}px,${(shiftY|0)}px,0) scale(${(scale * extraScale).toFixed(4)})`;
     if (logoStable) {
-      logoStable.style.transform = `translate3d(${tx}px,0,0) scale(${stableScale.toFixed(4)})`;
+      logoStable.style.transform = `translate3d(${(tx + (shiftX|0))}px,${(shiftY|0)}px,0) scale(${(stableScale * extraScale).toFixed(4)})`;
     }
     // Visualizer translation/scale is applied in frame() based on menuScale/hoverScale
   }
@@ -262,11 +316,20 @@
     // Update visualizer rotation and bars
     updateVisualizer(dt);
 
-    // Move and scale the visualizer with the logo's click-driven shrink and hover (but not beat)
+    // Move and scale the visualizer with the logo; also shift to bottom-right in beatmaps view
     if (vizWrap) {
       const tx = menuShiftX | 0;
-      const vizScale = (hoverScale * menuScale);
-      vizWrap.style.transform = `translate(calc(-50% + ${tx}px), -50%) scale(${vizScale.toFixed(4)})`;
+      const vizScale = (hoverScale * menuScale) * (viewBeatmaps ? beatmapsScale : 1);
+      let shiftX = 0, shiftY = 0;
+      if (viewBeatmaps) {
+        const margin = 16;
+        const bottomBar = 56;
+        // approximate ring size by wrap size and vizScale
+        const half = (viz.size * vizScale) / 2;
+        shiftX = Math.max(0, (window.innerWidth / 2) - margin - half);
+        shiftY = Math.max(0, (window.innerHeight / 2) - bottomBar - margin - half);
+      }
+      vizWrap.style.transform = `translate(calc(-50% + ${tx + (shiftX|0)}px), calc(-50% + ${(shiftY|0)}px)) scale(${vizScale.toFixed(4)})`;
       vizWrap.style.transformOrigin = 'center center';
     }
 
@@ -278,6 +341,20 @@
       const overlap = 12; 
       const left = Math.max(0, Math.round(logoRect.right - stripRect.left - overlap));
       menuRight.style.left = left + 'px';
+    }
+
+    // --- Top bar progress update ---
+    if (progressFillEl) {
+      const dur = isFinite(audio.duration) ? audio.duration : 0;
+      const cur = audio.currentTime || 0;
+      const frac = dur > 0 ? Math.min(1, Math.max(0, cur / dur)) : 0;
+      progressFillEl.style.width = (frac * 100).toFixed(2) + '%';
+      if (timeLeftEl && dur > 0) {
+        const remain = Math.max(0, dur - cur);
+        const mins = Math.floor(remain / 60);
+        const secs = Math.floor(remain % 60).toString().padStart(2, '0');
+        timeLeftEl.textContent = `-${mins}:${secs}`;
+      }
     }
   }
 
@@ -329,7 +406,8 @@
   logo.addEventListener('mouseleave', () => { hoverTarget = 0; hoverV -= 4; });
 
   // Menu open/close interactions
-  function openMenu() {
+  function openMenu(opts = {}) {
+    const { suppressSfx = false } = opts;
     if (menuStrip.classList.contains('open')) return;
     menuStrip.classList.add('open');
     menuTarget = 0.68; // shrink logo while menu is open
@@ -337,7 +415,9 @@
     const target = -Math.min(320, Math.round(window.innerWidth * 0.18));
     menuShiftTarget = target;
     // Play open SFX
-    try { if (sfxOpen) { sfxOpen.currentTime = 0; sfxOpen.play(); } } catch(e) {}
+    if (!suppressSfx) {
+      try { if (sfxOpen) { sfxOpen.currentTime = 0; sfxOpen.play(); } } catch(e) {}
+    }
     if (topBar) {
       updateSongTitle();
       topBar.classList.add('active');
@@ -371,7 +451,12 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      closeMenu();
+      if (viewBeatmaps) {
+        // Same as back action from beatmap browser
+        leaveBeatmapBrowser();
+      } else {
+        closeMenu();
+      }
     }
   });
 
@@ -448,10 +533,37 @@
     btnExit.addEventListener('mouseleave', leaveExit);
 
     // Optional: Click handlers (stub)
+    function clickFlash(el){
+      if (!el) return;
+      el.classList.remove('flash');
+      // reflow to restart animation
+      void el.offsetWidth;
+      el.classList.add('flash');
+      playClickSfx();
+    }
+
     btnPlay.addEventListener('click', () => {
-      // TODO: start game flow
+      clickFlash(btnPlay);
+      // Start hiding the menu immediately so its hide animation finishes
+      // while the selection fade is running.
+      closeMenu();
+      // Run the fade-to-black overlay
+      if (selectionFade) {
+        selectionFade.classList.remove('anim');
+        void selectionFade.offsetWidth;
+        selectionFade.classList.add('anim');
+      }
+      // Immediately reveal the beatmap browser so it can layout/load while
+      // the overlay is running (the overlay masks this change). The menu
+      // was already told to close, so its hide animation will run under the
+      // overlay.
+      viewBeatmaps = true;
+      document.body.classList.add('view-beatmaps');
+      if (topBar) topBar.classList.add('active');
+      if (beatmapBrowser) beatmapBrowser.hidden = false;
     });
     btnImport.addEventListener('click', () => {
+      clickFlash(btnImport);
       // TODO: open file picker/import maps flow
     });
     btnExit.addEventListener('click', () => {
@@ -497,6 +609,28 @@
     });
   })();
 
+  // Reusable back action to leave beatmap browser
+  function leaveBeatmapBrowser(){
+    // Play back-to-menu SFX immediately for snappy feedback
+    try { if (sfxBack) { sfxBack.currentTime = 0; sfxBack.play(); } } catch(e) {}
+    viewBeatmaps = false;
+    document.body.classList.remove('view-beatmaps');
+    // Show menu again but suppress the open SFX to avoid overlap with back SFX
+    openMenu({ suppressSfx: true });
+    // hide the section after transition for accessibility
+    setTimeout(() => { if (beatmapBrowser) beatmapBrowser.hidden = true; }, 320);
+  }
+
+  // Back button from beatmap browser
+  (function setupBack(){
+    if (!beatmapBrowser) return;
+    const backBtn = beatmapBrowser.querySelector('.backButton');
+    if (!backBtn) return;
+    backBtn.addEventListener('click', () => {
+      leaveBeatmapBrowser();
+    });
+  })();
+
   // ---------- Top bar controls ----------
   (function setupTopBar(){
     if (!topBar) return;
@@ -521,6 +655,20 @@
         audio.pause();
       }
     });
+
+    // Clock (12h AM/PM, local timezone)
+    function updateClock(){
+      if (!clockEl) return;
+      const d = new Date();
+      let h = d.getHours();
+      const m = d.getMinutes().toString().padStart(2,'0');
+      const s = d.getSeconds().toString().padStart(2,'0');
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12; if (h === 0) h = 12;
+      clockEl.textContent = `${h}:${m}:${s} ${ampm}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
   })();
 
   // Initialize current song title on load

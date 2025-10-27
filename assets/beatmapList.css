@@ -1,0 +1,316 @@
+/* Beatmap List Page Styles */
+/* Load Quicksand locally */
+@font-face {
+  font-family: 'Quicksand';
+  src: url('../fonts/Quicksand-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --magenta: #E91E63;
+  --dark-gray: #2a2a2a;
+  --trans-gray: rgba(42, 42, 42, 0.75);
+  --purple-border: #9c27b0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Quicksand', system-ui, -apple-system, sans-serif;
+  color: #fff;
+  overflow: hidden;
+  height: 100vh;
+  position: relative;
+}
+
+/* Full-page background with beatmap image */
+.pageBackground {
+  position: fixed;
+  inset: 0;
+  background: url('../assets/Placeholder.png') center/cover no-repeat;
+  /* No blur or glow */
+  filter: none;
+  z-index: -1;
+}
+
+/* Bottom bar */
+.bottomBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 56px; /* thinner */
+  background: var(--dark-gray);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  z-index: 100;
+  box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Back button (magenta parallelogram) */
+.backButton {
+  appearance: none;
+  border: 0;
+  background: linear-gradient(135deg, var(--magenta), #c2185b);
+  color: #fff;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 800;
+  font-size: clamp(14px, 2vmin, 18px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0 clamp(40px, 6vmin, 72px); /* longer */
+  height: 54px;
+  cursor: pointer;
+  transform: skewX(-12deg);
+  transition: transform 180ms ease, filter 160ms ease;
+  box-shadow: 0 4px 10px rgba(233, 30, 99, 0.4);
+  position: fixed;
+  left: 20px;
+  bottom: 10px; /* sits just above the bar */
+  z-index: 120; /* above bottom bar so it's visible */
+  display: grid;
+  place-items: center; /* center the text */
+}
+
+.backButton:hover {
+  filter: brightness(1.15);
+  transform: skewX(-12deg) scale(1.03);
+}
+
+.backButtonContent {
+  display: block;
+  transform: skewX(12deg);
+}
+
+/* Right-side search box (parallelogram) */
+.searchContainer {
+  position: fixed;
+  top: 58px; /* leave space for top bar */
+  right: 0; /* flush to the right side */
+  width: clamp(280px, 40vw, 600px);
+  z-index: 50;
+}
+
+.searchBox {
+  width: 100%;
+  height: 50px;
+  background: var(--dark-gray); /* solid dark gray */
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px; /* curved edges */
+  color: #fff;
+  font-family: 'Quicksand', sans-serif;
+  font-size: 16px;
+  padding: 0 20px;
+  transform: skewX(-8deg);
+  transition: background 180ms ease, border-color 180ms ease;
+  outline: none;
+}
+
+.searchBox::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+}
+
+.searchBox:focus {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Beatmap list container (scrollable) */
+.beatmapListContainer {
+  position: fixed;
+  top: 120px; /* push list further below the top bar */
+  right: 0; /* touch the right edge */
+  bottom: 100px; /* room above bottom bar */
+  width: clamp(300px, 48vw, 650px);
+  overflow-y: auto;
+  padding-right: 0;
+  z-index: 10;
+  /* Hide scrollbars for app-like feel */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+.beatmapListContainer::-webkit-scrollbar { display: none; }
+
+/* Individual beatmap item */
+.beatmapItem {
+  position: relative;
+  width: 100%;
+  min-height: 80px;
+  margin: 0; /* no gap between items */
+  border-radius: 12px 0 0 12px; /* touch right edge (no rounding there) */
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+  isolation: isolate;
+}
+
+.beatmapItem:hover {
+  /* keep flush with right edge; only elevate */
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+/* Beatmap background layer */
+.beatmapItemBg {
+  position: absolute;
+  inset: 0;
+  background: url('../assets/Placeholder.png') center/cover no-repeat;
+  filter: brightness(0.5);
+  z-index: 0;
+}
+
+/* Beatmap content */
+.beatmapContent {
+  position: relative;
+  z-index: 1;
+  padding: 16px 20px;
+}
+
+.songTitle {
+  font-weight: 800;
+  font-size: clamp(16px, 2.5vmin, 22px);
+  letter-spacing: 0.02em;
+  margin-bottom: 4px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.artistName {
+  font-weight: 600;
+  font-size: clamp(13px, 1.8vmin, 16px);
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* Difficulty groups appear as separate rows after each beatmap */
+.difficultyGroup {
+  position: relative;
+  padding: 8px 0 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Individual difficulty box */
+.difficultyBox {
+  background: var(--trans-gray);
+  border: 2px solid var(--purple-border);
+  border-radius: 8px;
+  padding: 10px 16px;
+  transition: background 160ms ease, transform 140ms ease;
+  cursor: pointer;
+}
+
+.difficultyBox:hover {
+  background: rgba(156, 39, 176, 0.2);
+  transform: translateX(3px);
+}
+
+.difficultyName {
+  font-weight: 700;
+  font-size: clamp(13px, 1.8vmin, 16px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* Leaderboard (left side) */
+.leaderboardContainer {
+  position: fixed;
+  top: 58px; /* below the top bar */
+  left: 20px;
+  width: clamp(260px, 28vw, 400px);
+  bottom: 100px; /* room above bottom bar */
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Leaderboard header (parallelogram) */
+.leaderboardHeader {
+  background: var(--dark-gray);
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(14px, 2vmin, 18px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 14px 24px;
+  transform: skewX(-8deg);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  text-align: center;
+}
+
+.leaderboardHeader span {
+  display: block;
+  transform: skewX(8deg);
+}
+
+/* Leaderboard list */
+.leaderboardList {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 0;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+.leaderboardList::-webkit-scrollbar { display: none; }
+
+/* Score entry (parallelogram) */
+.scoreEntry {
+  background: var(--trans-gray);
+  padding: 12px 16px;
+  transform: skewX(-6deg);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: background 160ms ease, transform 140ms ease;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.scoreEntry:hover {
+  background: rgba(42, 42, 42, 0.9);
+  transform: skewX(-6deg) translateX(-3px);
+}
+
+/* Player avatar */
+.playerAvatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  transform: skewX(6deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  margin-left: auto; /* move avatar to the right within the score row */
+}
+
+/* Player info */
+.playerInfo {
+  flex: 1;
+  transform: skewX(6deg);
+}
+
+.playerName {
+  font-weight: 700;
+  font-size: clamp(13px, 1.8vmin, 16px);
+  letter-spacing: 0.03em;
+  margin-bottom: 2px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.playerScore {
+  font-weight: 600;
+  font-size: clamp(12px, 1.6vmin, 14px);
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
