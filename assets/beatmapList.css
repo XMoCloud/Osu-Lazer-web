@@ -157,7 +157,7 @@ body {
   position: fixed;
   top: 120px;
   right: 0;
-  bottom: 100px;
+  bottom: 56px;
   width: clamp(500px, 70vw, 1100px);
   overflow-y: auto;
   padding-right: 0;

@@ -88,11 +88,69 @@
       }
       // Add keyboard navigation
       document.addEventListener('keydown', handleKeydown);
+
+      // Add smooth scrolling for mouse wheel
+      let scrollVelocity = 0;
+      let isScrolling = false;
+      let lastTime = 0;
+      const friction = 0.9;
+      const sensitivity = 0.9; // adjust for scroll speed
+
+      function smoothScroll(timestamp) {
+        if (!isScrolling) return;
+        const deltaTime = timestamp - lastTime;
+        lastTime = timestamp;
+
+        scrollVelocity *= friction;
+        pBeatmapList.scrollTop += scrollVelocity * deltaTime * 0.01;
+
+        if (Math.abs(scrollVelocity) > 0.1) {
+          requestAnimationFrame(smoothScroll);
+        } else {
+          isScrolling = false;
+        }
+      }
+
+      pBeatmapList.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        scrollVelocity += e.deltaY * sensitivity;
+        if (!isScrolling) {
+          isScrolling = true;
+          lastTime = performance.now();
+          requestAnimationFrame(smoothScroll);
+        }
+      });
+
     } catch(e){ console.warn('renderAllMaps err', e); }
   }
 
   function handleKeydown(e) {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if (currentlyExtendedBeatmap) {
+        // Navigate difficulties within the selected beatmap
+        const diffGroup = currentlyExtendedBeatmap.nextElementSibling;
+        if (diffGroup && diffGroup.classList.contains('difficultyGroup')) {
+          const diffs = diffGroup.querySelectorAll('.difficultyBox');
+          if (diffs.length > 0) {
+            let currentDiffIndex = -1;
+            diffs.forEach((diff, idx) => {
+              if (diff === currentlyExtendedDiff) currentDiffIndex = idx;
+            });
+            if (currentDiffIndex === -1) currentDiffIndex = 0; // if none selected, start with first
+            if (e.key === 'ArrowDown') {
+              currentDiffIndex = (currentDiffIndex + 1) % diffs.length;
+            } else {
+              currentDiffIndex = (currentDiffIndex - 1 + diffs.length) % diffs.length;
+            }
+            const nextDiff = diffs[currentDiffIndex];
+            if (nextDiff) {
+              nextDiff.click();
+            }
+            return; // handled, don't navigate beatmaps
+          }
+        }
+      }
+      // Navigate beatmap items
       const items = document.querySelectorAll('.beatmapItem');
       let currentIndex = -1;
       items.forEach((item, idx) => {
