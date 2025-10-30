@@ -37,6 +37,7 @@
   let audioReady = false;
   let videoReady = false;
   let rafId = 0;
+  let mainRevealed = false;
 
   // Simple playlist model to support future imports
   const playlist = [
@@ -396,38 +397,56 @@
     setTimeout(() => { if (bothReady()) tryAutoplay(); }, 500);
   }
 
+  // If requested by other pages (e.g. quitting from gameplay), skip the intro
+  // and reveal the main/beatmap selection immediately.
+  if (autoOpenBeatmaps) {
+    // ensure UI updates happen after any synchronous setup
+    setTimeout(() => {
+      // show the white fade briefly to match normal transition
+      whiteFade.classList.add('active');
+      // reveal now
+      revealMainAndOpenBeatmaps();
+    }, 60);
+  }
+
   // User gesture fallback: click anywhere on overlay to start
   startOverlay.addEventListener('click', begin);
 
+  function revealMainAndOpenBeatmaps() {
+    if (mainRevealed) return; // prevent double-invoke
+    mainRevealed = true;
+    // instantly reveal the main UI and prepare audio/visuals
+    document.body.style.overflow = 'hidden';
+    document.getElementById('intro').style.display = 'none';
+    main.classList.add('active');
+    // Remove the fade shortly after in case of lingering white layer
+    setTimeout(() => { whiteFade.classList.remove('active'); }, 80);
+    // Start analysis and rAF once main is visible
+    setupAudioAnalysis();
+    if (audioCtx && audioCtx.state === 'suspended') {
+      const resume = () => { audioCtx.resume(); window.removeEventListener('click', resume); };
+      window.addEventListener('click', resume);
+    }
+    // Build the circular audio visualizer around the logo
+    buildVisualizer();
+    layoutVisualizer();
+    if (!rafId) rafId = requestAnimationFrame(frame);
+    if (autoOpenBeatmaps) {
+      const playBtn = document.querySelector("#menuStrip .menuBtn.play");
+      if (playBtn) {
+        setTimeout(() => playBtn.click(), 450);
+      }
+    }
+  }
+
   // When the intro video ends, fade to white quickly, then reveal main page
   video.addEventListener('ended', () => {
+    if (mainRevealed) return;
     whiteFade.classList.add('active');
-    // After fade, hide intro and show main
-    const done = () => {
-      document.body.style.overflow = 'hidden';
-      document.getElementById('intro').style.display = 'none';
-      main.classList.add('active');
-      // Remove the fade shortly after in case of lingering white layer
-      setTimeout(() => { whiteFade.classList.remove('active'); }, 80);
-      // Start analysis and rAF once main is visible
-      setupAudioAnalysis();
-      if (audioCtx && audioCtx.state === 'suspended') {
-        const resume = () => { audioCtx.resume(); window.removeEventListener('click', resume); };
-        window.addEventListener('click', resume);
-      }
-      // Build the circular audio visualizer around the logo
-      buildVisualizer();
-      layoutVisualizer();
-      if (!rafId) rafId = requestAnimationFrame(frame);
-      if (autoOpenBeatmaps) {
-        const playBtn = document.querySelector("#menuStrip .menuBtn.play");
-        if (playBtn) {
-          setTimeout(() => playBtn.click(), 450);
-        }
-      }
-    };
     // Wait for the CSS transition to finish
-    whiteFade.addEventListener('transitionend', done, { once: true });
+    whiteFade.addEventListener('transitionend', () => {
+      if (!mainRevealed) revealMainAndOpenBeatmaps();
+    }, { once: true });
   });
 
   // Hover interactions for bouncy effect

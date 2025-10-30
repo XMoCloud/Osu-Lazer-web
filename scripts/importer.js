@@ -436,10 +436,11 @@
       else if (stars >= 8.71) srClass = 'sr-8-71';
       dbox.classList.add(srClass);
 
-      // star tag (egg-shaped) on the left
-      const starTag = document.createElement('span');
-      starTag.className = 'starTag';
-      starTag.innerText = (typeof d.stars === 'number') ? (d.stars.toFixed(1) + 'â˜…') : (d.stars || 'â˜…');
+  // star tag (egg-shaped) on the left
+  const starTag = document.createElement('span');
+  starTag.className = 'starTag';
+  // Use inline SVG star to avoid encoding/font issues (was rendering as mojibake)
+  starTag.innerHTML = (typeof d.stars === 'number') ? (d.stars.toFixed(1) + ' <svg class="star-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle;margin-left:6px;fill:currentColor;"><path d="M12 .587l3.668 7.431L24 9.748l-6 5.847L19.335 24 12 20.201 4.665 24 6 15.595 0 9.748l8.332-1.73z"></path></svg>') : (String(d.stars) || ' <svg class="star-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle;margin-left:6px;fill:currentColor;"><path d="M12 .587l3.668 7.431L24 9.748l-6 5.847L19.335 24 12 20.201 4.665 24 6 15.595 0 9.748l8.332-1.73z"></path></svg>');
 
       const dname = document.createElement('span');
       dname.className = 'difficultyName';
@@ -448,27 +449,44 @@
       dbox.appendChild(starTag);
       dbox.appendChild(dname);
 
-      // Animate diff box extension on click
+      // Animate diff box extension on click. Important: only launch the game when
+      // the diff box is already expanded and the click is a real user mouse click
+      // (event.isTrusted === true). Programmatic clicks (element.click()) used for
+      // keyboard navigation will only select/expand diffs and must NOT launch.
       dbox.addEventListener('click', (e) => {
         e.stopPropagation();
-        // Animate previous extended diff back
-        if (currentlyExtendedDiff && currentlyExtendedDiff !== dbox) {
-          currentlyExtendedDiff.classList.remove('extended');
-        }
-          // Animate this diff box
+        // If this diff is not yet extended, expand it and mark as selected.
+        if (!dbox.classList.contains('extended')) {
+          // Collapse previous extended diff
+          if (currentlyExtendedDiff && currentlyExtendedDiff !== dbox) {
+            currentlyExtendedDiff.classList.remove('extended');
+          }
           dbox.classList.add('extended');
           // inner click glow
           dbox.classList.add('clicked');
           setTimeout(()=>{ dbox.classList.remove('clicked'); }, 300);
           currentlyExtendedDiff = dbox;
-        const version = d.name || d.version || 'Unknown';
-        const beatmapId = d.bid || map.beatmapID || map.id || version;
-        const params = new URLSearchParams({
-          map: map.id,
-          diff: version,
-          bid: beatmapId ? String(beatmapId) : ''
-        });
-        window.location.href = `game.html?${params.toString()}`;
+          // Do not launch game on the initial expansion
+          return;
+        }
+
+        // If it's already extended, only launch on a trusted (user-generated) click.
+        if (e && e.isTrusted) {
+          const version = d.name || d.version || 'Unknown';
+          const beatmapId = d.bid || map.beatmapID || map.id || version;
+          const params = new URLSearchParams({
+            map: map.id,
+            diff: version,
+            bid: beatmapId ? String(beatmapId) : ''
+          });
+          window.location.href = `game.html?${params.toString()}`;
+        } else {
+          // Synthetic/programmatic click: treat as selection only (no navigation).
+          // Keep the extended state and visual feedback.
+          dbox.classList.add('clicked');
+          setTimeout(()=>{ dbox.classList.remove('clicked'); }, 200);
+          currentlyExtendedDiff = dbox;
+        }
       });
 
       // Update beatmap info box when a diff is selected
@@ -487,7 +505,8 @@
           infoBox.querySelector('.infoTitle').textContent = map.title || 'Unknown';
           infoBox.querySelector('.infoArtist').textContent = map.artist || '';
           const starTag = infoBox.querySelector('.infoStarTag');
-          starTag.textContent = stars.toFixed(1) + 'â˜…';
+          // Inline SVG star for reliability (avoids external font dependency and encoding issues)
+          starTag.innerHTML = stars.toFixed(1) + ' <svg class="star-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle;margin-left:6px;fill:currentColor;"><path d="M12 .587l3.668 7.431L24 9.748l-6 5.847L19.335 24 12 20.201 4.665 24 6 15.595 0 9.748l8.332-1.73z"></path></svg>';
           starTag.style.background = `var(--${srClass})`;
           if (srClass === 'sr-8' || srClass === 'sr-8-71') {
             starTag.style.color = 'gold';
@@ -499,6 +518,7 @@
           infoBox.querySelector('.infoAR').textContent = (d.ar || 5).toFixed(1);
           infoBox.querySelector('.infoCS').textContent = (d.cs || 4).toFixed(1);
           infoBox.style.display = 'block';
+          try { renderLeaderboard(map.id, d.name, d.bid); } catch(e) { console.warn('renderLeaderboard error', e); }
         }
       });
 
@@ -553,9 +573,10 @@
         else if (stars >= 2.0) srClass = 'sr-2';
         infoBox.querySelector('.infoTitle').textContent = map.title || 'Unknown';
         infoBox.querySelector('.infoArtist').textContent = map.artist || '';
-        const starTag = infoBox.querySelector('.infoStarTag');
-        starTag.textContent = stars.toFixed(1) + 'â˜…';
-        starTag.style.background = `var(--${srClass.replace('-', '-')})`;
+  const starTag = infoBox.querySelector('.infoStarTag');
+  // Inline SVG star for reliability (avoids external font dependency and encoding issues)
+  starTag.innerHTML = stars.toFixed(1) + ' <svg class="star-icon" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="vertical-align:middle;margin-left:6px;fill:currentColor;"><path d="M12 .587l3.668 7.431L24 9.748l-6 5.847L19.335 24 12 20.201 4.665 24 6 15.595 0 9.748l8.332-1.73z"></path></svg>';
+  starTag.style.background = `var(--${srClass.replace('-', '-')})`;
         if (srClass === 'sr-8' || srClass === 'sr-8-71') {
           starTag.style.color = 'gold';
         } else {
@@ -566,6 +587,7 @@
         infoBox.querySelector('.infoAR').textContent = (firstDiff.ar || 5).toFixed(1);
         infoBox.querySelector('.infoCS').textContent = (firstDiff.cs || 4).toFixed(1);
         infoBox.style.display = 'block';
+        try { renderLeaderboard(map.id, firstDiff.name, firstDiff.bid); } catch(e) { console.warn('renderLeaderboard error', e); }
       }
 
       const beatmapBrowser = document.getElementById('beatmapBrowser');
@@ -616,6 +638,83 @@
     wrapperFragment.appendChild(item);
     wrapperFragment.appendChild(diffGroup);
     return wrapperFragment;
+  }
+
+  // Renders the local leaderboard for a specific map + diff into #leaderboardList
+  async function renderLeaderboard(mapId, diffName, diffBid) {
+    try {
+      const container = document.getElementById('leaderboardList');
+      if (!container) return;
+      // clear existing
+      container.innerHTML = '';
+      if (!window.osuMapStore || typeof window.osuMapStore.getMap !== 'function') {
+        const placeholder = document.createElement('div'); placeholder.className = 'scoreEntry placeholder'; placeholder.innerHTML = '<div class="playerInfo"><div class="playerName">No scores</div></div>';
+        container.appendChild(placeholder);
+        return;
+      }
+      const map = await window.osuMapStore.getMap(mapId);
+      if (!map || !map.leaderboard || !map.leaderboard.length) {
+        const placeholder = document.createElement('div'); placeholder.className = 'scoreEntry placeholder'; placeholder.innerHTML = '<div class="playerInfo"><div class="playerName">No scores</div></div>';
+        container.appendChild(placeholder);
+        return;
+      }
+      // filter by diff (prefer diffBid when available) and sort by score desc
+      let items = map.leaderboard.filter(e => {
+        if (diffBid) return String(e.diffBid || '') === String(diffBid);
+        return (e.diffName || '').toLowerCase() === (diffName || '').toLowerCase();
+      });
+      items = items.sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 20);
+      if (!items.length) {
+        const placeholder = document.createElement('div'); placeholder.className = 'scoreEntry placeholder'; placeholder.innerHTML = '<div class="playerInfo"><div class="playerName">No scores for this difficulty</div></div>';
+        container.appendChild(placeholder);
+        return;
+      }
+      // Render each entry as requested: parallelogram gray transparent box with rank, pfp, player, combo, accuracy, score, and rank image
+      items.forEach((it, idx) => {
+        const row = document.createElement('div'); row.className = 'scoreEntry';
+        // left: rank number + pfp
+        const left = document.createElement('div'); left.className = 'entryLeft';
+        const rankEl = document.createElement('div'); rankEl.className = 'rankNum'; rankEl.textContent = `#${idx + 1}`;
+        const pfp = document.createElement('img'); pfp.className = 'entryPfp'; pfp.src = it.pfp || 'assets/pfp.png'; pfp.alt = it.player || 'player';
+        left.appendChild(rankEl); left.appendChild(pfp);
+
+        // middle: player name and meta (max combo, accuracy)
+        const middle = document.createElement('div'); middle.className = 'entryMiddle';
+        const nameEl = document.createElement('div'); nameEl.className = 'playerName'; nameEl.textContent = it.player || 'osuPlayer1';
+        const meta = document.createElement('div'); meta.className = 'playerMeta';
+        const comboMeta = document.createElement('div'); comboMeta.className = 'metaItem';
+        const comboLabel = document.createElement('div'); comboLabel.className = 'metaLabel'; comboLabel.textContent = 'MAX COMBO';
+        const comboValue = document.createElement('div'); comboValue.className = 'metaValue'; comboValue.textContent = `${it.combo || 0}x`;
+        comboMeta.appendChild(comboLabel); comboMeta.appendChild(comboValue);
+        const accMeta = document.createElement('div'); accMeta.className = 'metaItem';
+        const accLabel = document.createElement('div'); accLabel.className = 'metaLabel'; accLabel.textContent = 'ACCURACY';
+        const accValue = document.createElement('div'); accValue.className = 'metaValue'; accValue.textContent = `${(Number(it.accuracy) || 0).toFixed(2)}%`;
+        accMeta.appendChild(accLabel); accMeta.appendChild(accValue);
+        meta.appendChild(comboMeta); meta.appendChild(accMeta);
+        middle.appendChild(nameEl); middle.appendChild(meta);
+
+        // right: big score pill and rank badge
+        const right = document.createElement('div'); right.className = 'entryRight';
+        const scorePill = document.createElement('div'); scorePill.className = 'scorePill';
+        // format score with commas
+        const formattedScore = (Number(it.score) || 0).toLocaleString('en-US');
+        scorePill.textContent = formattedScore;
+        const rankImg = document.createElement('img'); rankImg.className = 'entryRankImg';
+        const rankName = (it.rank || '').toUpperCase() || '';
+        if (rankName) {
+          rankImg.src = `sprites/ranking-${rankName}.png`;
+          rankImg.alt = rankName;
+        } else {
+          rankImg.style.display = 'none';
+        }
+        right.appendChild(scorePill); right.appendChild(rankImg);
+
+        row.appendChild(left); row.appendChild(middle); row.appendChild(right);
+        container.appendChild(row);
+      });
+    } catch (e) {
+      console.warn('renderLeaderboard failed', e);
+    }
   }
 
   async function importOsz(file){

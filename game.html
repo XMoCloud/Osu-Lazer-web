@@ -11,11 +11,7 @@
 	<body class="game-page">
 		<div id="game-area" hidden aria-label="Gameplay area"></div>
 
-		<div id="game-loader" aria-hidden="true">
-			<div class="game-loader-row" id="skin-progress"><span>Skin</span></div>
-			<div class="game-loader-row" id="sound-progress"><span>Sound</span></div>
-			<div class="game-loader-row" id="script-progress"><span>Scripts</span></div>
-		</div>
+
 
 		<div id="pause-menu" hidden role="dialog" aria-modal="true" aria-label="Paused">
 			<div class="pause-menu-content">
@@ -23,6 +19,15 @@
 				<button id="pausebtn-continue" type="button">Continue</button>
 				<button id="pausebtn-retry" type="button">Retry</button>
 				<button id="pausebtn-quit" type="button">Quit</button>
+			</div>
+		</div>
+
+		<!-- Fail menu (shown when HP reaches 0). Similar to pause menu but red colored and only Retry/Quit -->
+		<div id="fail-menu" hidden role="dialog" aria-modal="true" aria-label="Failed">
+			<div class="pause-menu-content">
+				<h2 class="pause-title">You Failed</h2>
+				<button id="failbtn-retry" type="button">Retry</button>
+				<button id="failbtn-quit" type="button">Quit</button>
 			</div>
 		</div>
 

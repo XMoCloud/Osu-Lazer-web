@@ -285,7 +285,9 @@ body {
 
 /* star tag (egg-shaped) */
 .starTag {
-  display: inline-block;
+  display: inline-flex; /* keep number and icon on a single row */
+  align-items: center;   /* vertical center the contents */
+  justify-content: center;           /* spacing between number and star (reduced) */
   padding: 4px 8px;
   border-radius: 999px;
   font-weight: 700;
@@ -295,6 +297,7 @@ body {
   background: rgba(255,255,255,0.9);
   min-width: 30px;
   text-align: center;
+  white-space: nowrap;   /* prevent the star from dropping to next line */
   box-shadow: 0 2px 6px rgba(0,0,0,0.35);
 }
 
@@ -485,7 +488,10 @@ body {
 }
 
 #beatmapInfoBox .infoStarTag {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   padding: 6px 14px;
   border-radius: 999px;
   font-weight: 700;
@@ -495,10 +501,154 @@ body {
   background: rgba(255,255,255,0.9);
   min-width: 44px;
   text-align: center;
+  white-space: nowrap;
+}
+
+/* Leaderboard styles */
+.leaderboardContainer { position: absolute; right: 24px; top: 120px; width: 520px; }
+.leaderboardHeader { font-weight:700; color:#fff; margin-bottom:8px; }
+.leaderboardList { display:flex; flex-direction:column; gap:12px; }
+.scoreEntry { background: rgba(40, 40, 40, 0.732); color:#fff; padding:14px 16px; display:flex; align-items:center; border-radius:10px; box-shadow: 0 6px 18px rgba(0,0,0,0.45); position:relative; overflow:hidden; }
+.scoreEntry::before { content: ''; position:absolute; left:-40px; top:0; bottom:0; width:160%; background: rgba(255,255,255,0.01); transform: skewX(-18deg); }
+.scoreEntry .entryLeft { display:flex; align-items:center; gap:12px; width:140px; z-index:2; padding-left:10px; }
+.scoreEntry .rankNum { font-weight:700; width:36px; text-align:center; margin-right:4px; color:#d8dfe6; font-size:14px; }
+.scoreEntry .entryPfp { width:48px; height:48px; border-radius:10px; object-fit:cover; box-shadow:0 2px 6px rgba(0,0,0,0.4); }
+.scoreEntry .entryMiddle { display:flex; flex-direction:column; flex:1; padding-left:12px; z-index:2; }
+.scoreEntry .playerName { font-weight:800; font-size:14px; color:#ffffff; }
+.playerMeta { display:flex; gap:16px; margin-top:6px; }
+.metaItem { display:flex; flex-direction:column; }
+.metaLabel { font-size:10px; color:#b6c1c8; letter-spacing:0.06em; }
+.metaValue { font-weight:700; color:#eaf6ff; font-size:13px; }
+.scoreEntry .entryRight { display:flex; flex-direction:row; align-items:center; gap:10px; z-index:2; min-width:160px; justify-content:flex-end; }
+.scorePill { background: linear-gradient(90deg,#1ec7c7,#1aa3ff); padding:10px 18px; border-radius:18px; font-weight:800; font-size:20px; color:#fff; box-shadow:0 4px 10px rgba(26,163,255,0.18); }
+.entryRankImg { width:64px; height:48px; object-fit:contain; }
+.scoreEntry.placeholder {
+  /* Use the same parallelogram visual as regular entries but styled for a neutral "no score" state */
+  background: rgba(40, 40, 40, 0.732);
+  color: #d7dfe6;
+  padding: 20px 18px;
+  transform: skewX(-6deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  position: relative;
+  overflow: hidden;
+}
+
+/* subtle diagonal sheen retained from normal entries */
+.scoreEntry.placeholder::before {
+  content: '';
+  position: absolute;
+  left: -40px;
+  top: 0;
+  bottom: 0;
+  width: 160%;
+  background: rgba(255,255,255,0.01);
+  transform: skewX(-18deg);
+}
+
+/* Centered, unskewed text inside the skewed container. If your markup wraps the placeholder text
+   in an element (recommended), give it the class `.placeholderText` for the neater rendering. */
+.scoreEntry.placeholder .placeholderText,
+.scoreEntry.placeholder span.placeholderText {
+  transform: skewX(6deg);
+  z-index: 2;
+  font-weight: 700;
+  font-size: 14px;
+  color: #eaf6ff;
+  letter-spacing: 0.02em;
+}
+
+/* Fallback: if the placeholder text isn't wrapped, ensure plain text is still centered and readable. */
+.scoreEntry.placeholder { text-align: center; }
+
+/* star SVG sizing and alignment */
+.star-icon {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 0; /* gap handled by flex gap */
+  fill: currentColor;
 }
 
 #beatmapInfoBox .infoStat {
   font-size: 16px;
   font-weight: 600;
   color: #fff;
+}
+
+/* 1. Define the custom font from your local 'fonts' folder.
+  Adjust the 'src' path if your font file is located elsewhere.
+*/
+@font-face {
+  font-family: 'Quicksand';
+  src: url('fonts/Quicksand-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900; /* Define the variable weight range */
+}
+
+/* 2. Base styles for the loading menu elements.
+*/
+
+/* The main container that holds everything */
+.loading-menu-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* Use the loaded font */
+  font-family: 'Quicksand', sans-serif;
+  color: white; /* Default text color, adjust as needed */
+}
+
+/* The vertical background bar */
+.loading-menu-bg {
+  position: absolute;
+  background-color: rgba(30, 30, 30, 0.8); /* Replaced sprite with a dark bar */
+  width: 50px; /* Arbitrary width, adjust as needed */
+  height: 200%; /* Emulates the 'scale.set(0.6, 500)' for a very tall bar */
+  transform: translate(-50%, -50%); /* Center the bar */
+  /* Note: The original rotation is skipped as this bar is already vertical */
+}
+
+/* Common styles for all text elements */
+.loading-menu-text {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  transform: translateX(-50%); /* Center horizontally */
+  left: 50%;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7); /* Added for readability */
+}
+
+/* Specific font sizes from the original code */
+.loading-title {
+  font-size: 24px;
+  font-weight: 700; /* Bolder for the title */
+}
+
+.loading-artist {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.loading-version,
+.loading-source,
+.loading-mapper {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* The rotating loading spinner */
+.loading-spinner {
+  position: absolute;
+  /* Assumes 'dot.png' is 100x100, adjust as needed */
+  width: 100px;
+  height: 60px; /* Emulates 'scale.set(1, 0.6)' */
+  /* Emulates 'anchor.set(0.5, 0.3)' */
+  transform-origin: 50% 30%;
 }

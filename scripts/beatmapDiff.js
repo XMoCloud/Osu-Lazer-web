@@ -124,6 +124,17 @@ function createDifficultyList(boxclicked, event) {
             if (!window.scriptReady || !window.soundReady || !window.skinReady || !boxclicked.oszblob) {
                 return;
             }
+            // Only launch the game on a real user mouse click (trusted event).
+            // Programmatic clicks (e.g. from keyboard navigation) should only
+            // select/preview the difficulty, not launch immediately.
+            if (!e || !e.isTrusted) {
+                // provide visual feedback for selection but do not launch
+                try {
+                    difficultyItem.classList.add('selected');
+                    setTimeout(() => difficultyItem.classList.remove('selected'), 200);
+                } catch (err) {}
+                return;
+            }
             // call launchGame with the original box's osz blob
             launchGame(boxclicked.oszblob, this.data.bid, this.data.version);
         }

@@ -515,3 +515,189 @@ body.view-beatmaps #logo-stable-sibling {
   object-fit: cover;
   display: block;
 }
+
+/* Gameplay overlay */
+body.gaming {
+  overflow: hidden;
+  cursor: none;
+}
+
+#game-area {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  z-index: 1000;
+}
+
+#game-area[hidden] {
+  display: none;
+}
+
+#game-area,
+#game-area * {
+  cursor: none !important;
+}
+
+#game-loader {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 6px;
+  max-width: 240px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  z-index: 1050;
+  font-family: 'Quicksand', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+}
+
+body.game-loading #game-loader {
+  opacity: 1;
+}
+
+.game-loader-row {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.game-loader-row.finished {
+  background: rgba(40, 167, 69, 0.38);
+  border-color: rgba(72, 201, 127, 0.65);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+#pause-menu {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 1500;
+}
+
+#pause-menu[hidden] {
+  display: none;
+}
+
+#pause-menu,
+#pause-menu * {
+  cursor: auto !important;
+}
+
+.pause-menu-content {
+  background: rgba(18, 20, 32, 0.92);
+  padding: clamp(24px, 4vw, 40px);
+  border-radius: 20px;
+  display: grid;
+  gap: 14px;
+  min-width: clamp(220px, 30vw, 320px);
+  text-align: center;
+  box-shadow: 0 22px 42px rgba(0, 0, 0, 0.35);
+}
+
+.pause-title {
+  margin: 0;
+  font-size: clamp(22px, 4vmin, 30px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#pause-menu button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(135deg, #7b44c9, #5a24a8);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+#pause-menu button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(66, 13, 133, 0.35);
+}
+
+#pause-menu button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 3px;
+}
+
+/* Fail menu styling: reuse pause menu layout but red theming */
+#fail-menu {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 1500;
+}
+
+#fail-menu[hidden] {
+  display: none;
+}
+
+#fail-menu,
+#fail-menu * {
+  cursor: auto !important;
+}
+
+#fail-menu .pause-menu-content {
+  background: rgba(40, 6, 6, 0.94);
+  padding: clamp(24px, 4vw, 40px);
+  border-radius: 20px;
+  display: grid;
+  gap: 14px;
+  min-width: clamp(220px, 30vw, 320px);
+  text-align: center;
+  box-shadow: 0 22px 42px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(180,20,20,0.25);
+}
+
+#fail-menu .pause-title {
+  margin: 0;
+  font-size: clamp(22px, 4vmin, 30px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffdddd;
+}
+
+#fail-menu button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(135deg, #d04444, #9b1f1f);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+#fail-menu button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(150, 20, 20, 0.45);
+}
+
+#fail-menu button:focus-visible {
+  outline: 2px solid rgba(255, 200, 200, 0.85);
+  outline-offset: 3px;
+}
