@@ -6,6 +6,7 @@
 		<title>Osu!</title>
 		<link rel="stylesheet" href="assets/styles.css" />
 		<link rel="stylesheet" href="assets/beatmapList.css" />
+		<link rel="icon" href="assets/Osu-Logo.png" type="image/png" />
 		<!-- Icons (Font Awesome) for audio controls -->
 		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-1ycn6IcaQQ40/J6MdG4CkXwEHB0f0v1b1r1Y5b0l9+2tmr7n3Z2xJtO8C8M3F5f7pR3N6C1J2eBzH1Z8m+9+ug==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 		<style>
@@ -137,7 +138,32 @@
 		<audio id="sfxHover" src="sounds/menuHover.mp3" preload="auto"></audio>
 		<audio id="sfxPlayClick" src="sounds/PlayClick.mp3" preload="auto"></audio>
 
+		<!-- Gameplay canvas container (populated when a beatmap launches) -->
+		<div id="game-area" hidden aria-label="Gameplay area"></div>
+
+		<!-- Lightweight loading indicators for the game engine -->
+		<div id="game-loader" aria-hidden="true">
+			<div class="game-loader-row" id="skin-progress"><span>Skin</span></div>
+			<div class="game-loader-row" id="sound-progress"><span>Sound</span></div>
+			<div class="game-loader-row" id="script-progress"><span>Scripts</span></div>
+		</div>
+
+		<!-- Minimal pause menu to satisfy playback controls -->
+		<div id="pause-menu" hidden role="dialog" aria-modal="true" aria-label="Paused">
+			<div class="pause-menu-content">
+				<h2 class="pause-title">Paused</h2>
+				<button id="pausebtn-continue" type="button">Continue</button>
+				<button id="pausebtn-retry" type="button">Retry</button>
+				<button id="pausebtn-quit" type="button">Quit</button>
+			</div>
+		</div>
+
 		<script src="scripts/intro.js" defer></script>
+		<script src="scripts/mapStore.js" defer></script>
+		<script src="scripts/jsloader.js" defer></script>
+		<script src="scripts/gameEngineLoader.js" defer></script>
+		<script src="scripts/settings.js" defer></script>
+		<script src="scripts/launchgame.js" defer></script>
 		<script src="scripts/importer.js" defer></script>
 	</body>
 </html>

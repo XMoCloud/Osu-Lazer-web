@@ -25,6 +25,14 @@
   const timeLeftEl = document.getElementById('timeLeft');
   const beatmapBrowser = document.getElementById('beatmapBrowser');
   const selectionFade = document.getElementById('selectionFade');
+  const autoOpenBeatmaps = (() => {
+    const flag = sessionStorage.getItem('osu:autoOpenBeatmaps');
+    if (flag === '1') {
+      sessionStorage.removeItem('osu:autoOpenBeatmaps');
+      return true;
+    }
+    return false;
+  })();
 
   let audioReady = false;
   let videoReady = false;
@@ -411,6 +419,12 @@
       buildVisualizer();
       layoutVisualizer();
       if (!rafId) rafId = requestAnimationFrame(frame);
+      if (autoOpenBeatmaps) {
+        const playBtn = document.querySelector("#menuStrip .menuBtn.play");
+        if (playBtn) {
+          setTimeout(() => playBtn.click(), 450);
+        }
+      }
     };
     // Wait for the CSS transition to finish
     whiteFade.addEventListener('transitionend', done, { once: true });
@@ -576,33 +590,43 @@
       document.body.classList.add('view-beatmaps');
       if (topBar) topBar.classList.add('active');
       if (beatmapBrowser) beatmapBrowser.hidden = false;
-      // Select beatmap
+      document.dispatchEvent(new CustomEvent('osu:beatmaps-opened'));
       setTimeout(() => {
-        const items = document.querySelectorAll('.beatmapItem');
-        if (items.length > 0) {
-          if (firstPlay) {
-            // Pick random on first play
-            const randomIndex = Math.floor(Math.random() * items.length);
-            items[randomIndex].click();
-            firstPlay = false;
-          } else if (window.currentPlayingMap) {
-            // Find and select currently playing map
-            const currentItem = document.querySelector(`.beatmapItem[data-id="${window.currentPlayingMap.id}"]`);
-            if (currentItem) {
-              currentItem.scrollIntoView({ behavior: 'smooth' });
-              currentItem.click();
+        const pendingSelection = sessionStorage.getItem('osu:autoSelectMap');
+        const chooseFallbackBeatmap = () => {
+          const items = document.querySelectorAll('.beatmapItem');
+          if (items.length > 0) {
+            if (firstPlay) {
+              const randomIndex = Math.floor(Math.random() * items.length);
+              items[randomIndex].click();
+              firstPlay = false;
+            } else if (window.currentPlayingMap) {
+              const currentItem = document.querySelector(`.beatmapItem[data-id="${window.currentPlayingMap.id}"]`);
+              if (currentItem) {
+                currentItem.scrollIntoView({ behavior: 'smooth' });
+                currentItem.click();
+              } else {
+                const randomIndex = Math.floor(Math.random() * items.length);
+                items[randomIndex].click();
+              }
             } else {
-              // Fallback to random
               const randomIndex = Math.floor(Math.random() * items.length);
               items[randomIndex].click();
             }
-          } else {
-            // Fallback
-            const randomIndex = Math.floor(Math.random() * items.length);
-            items[randomIndex].click();
           }
+        };
+
+        if (pendingSelection) {
+          setTimeout(() => {
+            if (!sessionStorage.getItem('osu:autoSelectMap')) return;
+            sessionStorage.removeItem('osu:autoSelectMap');
+            chooseFallbackBeatmap();
+          }, 240);
+          return;
         }
-      }, 100); // small delay to ensure rendering
+
+        chooseFallbackBeatmap();
+      }, 120); // small delay to ensure rendering
     });
     btnImport.addEventListener('click', () => {
       clickFlash(btnImport);

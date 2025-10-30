@@ -1,5 +1,63 @@
-// importer.js
+﻿// importer.js
 // Lightweight OSZ importer using JSZip (loaded on demand).
+
+  function escapeAttr(value) {
+    return String(value == null ? '' : value).replace(/"/g, '\\"');
+  }
+
+  function getPendingSelection() {
+    try {
+      const raw = sessionStorage.getItem('osu:autoSelectMap');
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !data.mapId) return null;
+      return data;
+    } catch (err) {
+      console.warn('Failed to parse pending selection', err);
+      return null;
+    }
+  }
+
+  function clearPendingSelection() {
+    sessionStorage.removeItem('osu:autoSelectMap');
+  }
+
+  function applyPendingSelection() {
+    const pending = getPendingSelection();
+    if (!pending) return false;
+    if (!document.body.classList.contains('view-beatmaps')) return false;
+    const selector = '.beatmapItem[data-id="' + escapeAttr(pending.mapId) + '"]';
+    const item = document.querySelector(selector);
+    if (!item) return false;
+    try { item.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    item.click();
+    if (pending.diffName) {
+      setTimeout(() => {
+        const diffGroup = item.nextElementSibling && item.nextElementSibling.classList && item.nextElementSibling.classList.contains('difficultyGroup') ? item.nextElementSibling : null;
+        if (diffGroup) {
+          const lowerTarget = pending.diffName.toLowerCase();
+          const diffs = Array.from(diffGroup.querySelectorAll('.difficultyBox'));
+          const target = diffs.find((box) => {
+            const nameEl = box.querySelector('.difficultyName');
+            return nameEl && nameEl.textContent && nameEl.textContent.trim().toLowerCase() === lowerTarget;
+          });
+          if (target) target.click();
+        }
+      }, 140);
+    }
+    clearPendingSelection();
+    return true;
+  }
+
+  document.addEventListener('osu:beatmaps-opened', () => {
+    setTimeout(applyPendingSelection, 90);
+  });
+
+  const mapStore = window.osuMapStore || null;
+  if (!mapStore) {
+    console.error('osuMapStore is not available. Ensure scripts/mapStore.js is loaded.');
+  }
+
   // Fetch star ratings from API
   function fetchStarsFromAPI(beatmapSetID) {
     return new Promise((resolve, reject) => {
@@ -27,40 +85,14 @@
       xhr.send();
     });
   }
-
-  // --- IndexedDB persistence helpers ---
-  function openDB(){
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open('osuMaps', 1);
-      req.onupgradeneeded = function(e){
-        const db = req.result;
-        if (!db.objectStoreNames.contains('maps')) db.createObjectStore('maps', { keyPath: 'id' });
-      };
-      req.onsuccess = function(){ resolve(req.result); };
-      req.onerror = function(){ reject(req.error); };
-    });
-  }
-
   async function saveMapToDB(map){
-    const db = await openDB();
-    return new Promise((resolve,reject)=>{
-      const tx = db.transaction('maps','readwrite');
-      const store = tx.objectStore('maps');
-      const req = store.put(map);
-      req.onsuccess = ()=>{ resolve(true); };
-      req.onerror = ()=>{ reject(req.error); };
-    });
+    if (!mapStore) throw new Error('Map store unavailable');
+    return mapStore.saveMap(map);
   }
 
   async function getAllMapsFromDB(){
-    const db = await openDB();
-    return new Promise((resolve,reject)=>{
-      const tx = db.transaction('maps','readonly');
-      const store = tx.objectStore('maps');
-      const req = store.getAll();
-      req.onsuccess = ()=>resolve(req.result || []);
-      req.onerror = ()=>reject(req.error);
-    });
+    if (!mapStore) throw new Error('Map store unavailable');
+    return mapStore.getAllMaps();
   }
 
   // render persisted maps on startup
@@ -120,6 +152,8 @@
           requestAnimationFrame(smoothScroll);
         }
       });
+
+      setTimeout(applyPendingSelection, 0);
 
     } catch(e){ console.warn('renderAllMaps err', e); }
   }
@@ -243,15 +277,46 @@
     return candidates.length?candidates[0]:null;
   }
 
-  // Dynamically load JSZip when needed. Returns Promise resolving to JSZip.
-  function loadJSZip(){
-    if (window.JSZip) return Promise.resolve(window.JSZip);
-    return new Promise((resolve, reject)=>{
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js';
-      s.onload = ()=>resolve(window.JSZip);
-      s.onerror = (e)=>{ console.error('Failed to load JSZip', e); reject(e); };
-      document.head.appendChild(s);
+  function guessMimeType(name){
+    const lower = name.toLowerCase();
+    if (lower.endsWith('.mp3')) return 'audio/mpeg';
+    if (lower.endsWith('.ogg')) return 'audio/ogg';
+    if (lower.endsWith('.wav')) return 'audio/wav';
+    if (lower.endsWith('.m4a')) return 'audio/mp4';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    return 'application/octet-stream';
+  }
+
+  function collectZipEntries(entry, out){
+    if (!entry) return;
+    entry.children.forEach(child => {
+      if (child.directory) {
+        collectZipEntries(child, out);
+      } else {
+        out[child.getFullname()] = child;
+      }
+    });
+  }
+
+  function entryGetText(entry){
+    return new Promise((resolve, reject) => {
+      try {
+        entry.getText((text) => resolve(text));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function entryGetBlob(entry, mimeType){
+    return new Promise((resolve, reject) => {
+      try {
+        entry.getBlob(mimeType || 'application/octet-stream', (blob) => resolve(blob));
+      } catch (err) {
+        reject(err);
+      }
     });
   }
 
@@ -336,6 +401,8 @@
 
     const item = document.createElement('div');
     item.className = 'beatmapItem';
+    item.oszblob = map.oszBlob || map.oszblob || null;
+    item._beatmapData = map;
     item.dataset.id = map.id;
   // No inline width, use CSS for default
     const bg = document.createElement('div'); bg.className = 'beatmapItemBg';
@@ -372,7 +439,7 @@
       // star tag (egg-shaped) on the left
       const starTag = document.createElement('span');
       starTag.className = 'starTag';
-      starTag.innerText = (typeof d.stars === 'number') ? (d.stars.toFixed(1) + '★') : (d.stars || '★');
+      starTag.innerText = (typeof d.stars === 'number') ? (d.stars.toFixed(1) + 'â˜…') : (d.stars || 'â˜…');
 
       const dname = document.createElement('span');
       dname.className = 'difficultyName';
@@ -394,12 +461,14 @@
           dbox.classList.add('clicked');
           setTimeout(()=>{ dbox.classList.remove('clicked'); }, 300);
           currentlyExtendedDiff = dbox;
-        // Here, you can add logic to launch the game for this difficulty
-        if (window.launchGame && item.oszblob) {
-          window.launchGame(item.oszblob, d.name || 'Unknown', d.name || 'Unknown');
-        } else {
-          console.log('Launching difficulty:', d.name, 'with stars:', d.stars);
-        }
+        const version = d.name || d.version || 'Unknown';
+        const beatmapId = d.bid || map.beatmapID || map.id || version;
+        const params = new URLSearchParams({
+          map: map.id,
+          diff: version,
+          bid: beatmapId ? String(beatmapId) : ''
+        });
+        window.location.href = `game.html?${params.toString()}`;
       });
 
       // Update beatmap info box when a diff is selected
@@ -418,7 +487,7 @@
           infoBox.querySelector('.infoTitle').textContent = map.title || 'Unknown';
           infoBox.querySelector('.infoArtist').textContent = map.artist || '';
           const starTag = infoBox.querySelector('.infoStarTag');
-          starTag.textContent = stars.toFixed(1) + '★';
+          starTag.textContent = stars.toFixed(1) + 'â˜…';
           starTag.style.background = `var(--${srClass})`;
           if (srClass === 'sr-8' || srClass === 'sr-8-71') {
             starTag.style.color = 'gold';
@@ -485,7 +554,7 @@
         infoBox.querySelector('.infoTitle').textContent = map.title || 'Unknown';
         infoBox.querySelector('.infoArtist').textContent = map.artist || '';
         const starTag = infoBox.querySelector('.infoStarTag');
-        starTag.textContent = stars.toFixed(1) + '★';
+        starTag.textContent = stars.toFixed(1) + 'â˜…';
         starTag.style.background = `var(--${srClass.replace('-', '-')})`;
         if (srClass === 'sr-8' || srClass === 'sr-8-71') {
           starTag.style.color = 'gold';
@@ -553,78 +622,92 @@
     console.log('Starting importOsz for', file.name);
     // Import and persist the map into IndexedDB, parse difficulties
     try {
-      const JSZip = await loadJSZip();
-      const content = await JSZip.loadAsync(file);
-      const files = content.files;
-      const audioName = findBestAudioFile(files);
-      const imgName = findBestImageFile(files);
+      await ensureGameEngineLoaded();
+      if (!window.zip || !window.zip.fs) throw new Error('zip.fs not available');
+      const fs = new window.zip.fs.FS();
+      await new Promise((resolve, reject)=>{
+        fs.root.importBlob(file, resolve, (err)=>reject(err));
+      });
+      const entries = {};
+      collectZipEntries(fs.root, entries);
+      const audioName = findBestAudioFile(entries);
+      const imgName = findBestImageFile(entries);
 
       // extract base metadata and collect difficulties from .osu files
-  let title = file.name.replace(/\.osz$/i,'');
-  let artist = '';
-  let beatmapSetID = '';
-  let beatmapID = '';
+      let title = file.name.replace(/\.osz$/i,'');
+      let artist = '';
+      let beatmapSetID = '';
+      let beatmapID = '';
       let previewTime = 0;
       const difficulties = [];
       console.log('Starting to parse .osu files in', file.name);
-      for (const name in files) {
-        if (name.toLowerCase().endsWith('.osu')) {
-          try {
-            const osuText = await files[name].async('text');
-            // General section for PreviewTime
-            const generalMatch = osuText.match(/\[General\]([\s\S]*?)(?:\n\[|$)/i);
-            if (generalMatch) {
-              const g = generalMatch[1];
-              const previewMatch = g.match(/PreviewTime\s*:\s*(.*)/i);
-              if (previewMatch) previewTime = parseInt(previewMatch[1].trim()) || 0;
+      const osuEntries = Object.keys(entries).filter(name => name.toLowerCase().endsWith('.osu'));
+      for (const name of osuEntries) {
+        try {
+          const osuText = await entryGetText(entries[name]);
+          if (!osuText) continue;
+          const generalMatch = osuText.match(/\[General\]([\s\S]*?)(?:\[|$)/i);
+          if (generalMatch) {
+            const g = generalMatch[1];
+            const previewMatch = g.match(/PreviewTime\s*:\s*(.*)/i);
+            if (previewMatch) previewTime = parseInt(previewMatch[1].trim()) || 0;
+          }
+          const metaMatch = osuText.match(/\[Metadata\]([\s\S]*?)(?:\[|$)/i);
+          let diffBeatmapID = '';
+          if (metaMatch) {
+            const m = metaMatch[1];
+            const titleMatch = m.match(/Title\s*:\s*(.*)/i);
+            const artistMatch = m.match(/Artist\s*:\s*(.*)/i);
+            const beatmapIDMatch = m.match(/BeatmapID\s*:\s*(.*)/i);
+            const beatmapSetIDMatch = m.match(/BeatmapSetID\s*:\s*(.*)/i);
+            if (titleMatch) title = titleMatch[1].trim();
+            if (artistMatch) artist = artistMatch[1].trim();
+            if (beatmapIDMatch) diffBeatmapID = beatmapIDMatch[1].trim();
+            if (beatmapSetIDMatch) beatmapSetID = beatmapSetIDMatch[1].trim();
+            if (diffBeatmapID && !beatmapID) beatmapID = diffBeatmapID;
+          }
+          let ar = 5, cs = 4, hp = 5, od = 5;
+          const diffMatch = osuText.match(/\[Difficulty\]([\s\S]*?)(?:\[|$)/i);
+          if (diffMatch) {
+            const d = diffMatch[1];
+            const arMatch = d.match(/ApproachRate\s*:\s*(.*)/i);
+            const csMatch = d.match(/CircleSize\s*:\s*(.*)/i);
+            const hpMatch = d.match(/HPDrainRate\s*:\s*(.*)/i);
+            const odMatch = d.match(/OverallDifficulty\s*:\s*(.*)/i);
+            if (arMatch) ar = parseFloat(arMatch[1].trim()) || 5;
+            if (csMatch) cs = parseFloat(csMatch[1].trim()) || 4;
+            if (hpMatch) hp = parseFloat(hpMatch[1].trim()) || 5;
+            if (odMatch) od = parseFloat(odMatch[1].trim()) || 5;
+          }
+          console.log(`Parsed metadata: title=${title}, artist=${artist}, beatmapSetID=${beatmapSetID}, previewTime=${previewTime}`);
+          const versionMatch = osuText.match(/Version\s*:\s*(.*)/i);
+          const diffName = versionMatch ? versionMatch[1].trim() : 'Unknown';
+          const hitMatch = osuText.match(/\[HitObjects\]([\s\S]*?)$/i);
+          let objCount = 0, sliderCount = 0, spinnerCount = 0;
+          if (hitMatch) {
+            const lines = hitMatch[1].trim().split(/\r?/).filter(Boolean);
+            objCount = lines.length;
+            for (const L of lines) {
+              if (L.indexOf('|') !== -1) sliderCount++;
+              if (L.indexOf('spinner') !== -1) spinnerCount++;
             }
-            // Metadata
-            const metaMatch = osuText.match(/\[Metadata\]([\s\S]*?)(?:\n\[|$)/i);
-            if (metaMatch) {
-              const m = metaMatch[1];
-              const titleMatch = m.match(/Title\s*:\s*(.*)/i);
-              const artistMatch = m.match(/Artist\s*:\s*(.*)/i);
-              const beatmapIDMatch = m.match(/BeatmapID\s*:\s*(.*)/i);
-              const beatmapSetIDMatch = m.match(/BeatmapSetID\s*:\s*(.*)/i);
-              if (titleMatch) title = titleMatch[1].trim();
-              if (artistMatch) artist = artistMatch[1].trim();
-              if (beatmapIDMatch) beatmapID = beatmapIDMatch[1].trim();
-              if (beatmapSetIDMatch) beatmapSetID = beatmapSetIDMatch[1].trim();
-            }
-            // Difficulty settings
-            let ar = 5, cs = 4, hp = 5, od = 5;
-            const diffMatch = osuText.match(/\[Difficulty\]([\s\S]*?)(?:\n\[|$)/i);
-            if (diffMatch) {
-              const d = diffMatch[1];
-              const arMatch = d.match(/ApproachRate\s*:\s*(.*)/i);
-              const csMatch = d.match(/CircleSize\s*:\s*(.*)/i);
-              const hpMatch = d.match(/HPDrainRate\s*:\s*(.*)/i);
-              const odMatch = d.match(/OverallDifficulty\s*:\s*(.*)/i);
-              if (arMatch) ar = parseFloat(arMatch[1].trim()) || 5;
-              if (csMatch) cs = parseFloat(csMatch[1].trim()) || 4;
-              if (hpMatch) hp = parseFloat(hpMatch[1].trim()) || 5;
-              if (odMatch) od = parseFloat(odMatch[1].trim()) || 5;
-            }
-            console.log(`Parsed metadata: title=${title}, artist=${artist}, beatmapSetID=${beatmapSetID}, previewTime=${previewTime}`);
-            // Difficulty name (Version) and simple star estimate by hitobject count
-            const versionMatch = osuText.match(/Version\s*:\s*(.*)/i);
-            const diffName = versionMatch ? versionMatch[1].trim() : 'Unknown';
-            const hitMatch = osuText.match(/\[HitObjects\]([\s\S]*?)$/i);
-            let objCount = 0, sliderCount = 0, spinnerCount = 0;
-            if (hitMatch) {
-              const lines = hitMatch[1].trim().split(/\r?\n/).filter(Boolean);
-              objCount = lines.length;
-              for (const L of lines) {
-                if (L.indexOf('|') !== -1) sliderCount++;
-                if (L.indexOf('spinner') !== -1) spinnerCount++;
-              }
-            }
-            // improved heuristic: weight sliders higher and apply log scaling
-            const complexity = objCount + sliderCount * 2 + spinnerCount * 0.5;
-            const estStars = Math.max(0.5, Math.log10(1 + complexity) * 2.5);
-            console.log(`Difficulty ${diffName}: objCount=${objCount}, sliders=${sliderCount}, spinners=${spinnerCount}, complexity=${complexity}, estStars=${estStars}`);
-            difficulties.push({ name: diffName, stars: estStars, starsRounded: Math.round(estStars*10)/10, bid: beatmapID, ar: ar, cs: cs, hp: hp, od: od });
-          } catch(e){ /* ignore parsing error for this .osu */ }
+          }
+          const complexity = objCount + sliderCount * 2 + spinnerCount * 0.5;
+          const estStars = Math.max(0.5, Math.log10(1 + complexity) * 2.5);
+          const diffInfo = {
+            name: diffName,
+            stars: estStars,
+            starsRounded: Math.round(estStars * 10) / 10,
+            bid: diffBeatmapID || beatmapID,
+            ar,
+            cs,
+            hp,
+            od
+          };
+          console.log(`Difficulty ${diffName}: objCount=${objCount}, sliders=${sliderCount}, spinners=${spinnerCount}, complexity=${complexity}, estStars=${estStars}`);
+          difficulties.push(diffInfo);
+        } catch (e) {
+          console.warn('Failed to parse difficulty', name, e);
         }
       }
 
@@ -652,9 +735,21 @@
 
       // Read blobs
       let audioBlob = null;
-      if (audioName && files[audioName]) audioBlob = await files[audioName].async('blob');
+      if (audioName && entries[audioName]) {
+        try {
+          audioBlob = await entryGetBlob(entries[audioName], guessMimeType(audioName));
+        } catch (err) {
+          console.warn('Failed to extract audio blob', err);
+        }
+      }
       let coverBlob = null;
-      if (imgName && files[imgName]) coverBlob = await files[imgName].async('blob');
+      if (imgName && entries[imgName]) {
+        try {
+          coverBlob = await entryGetBlob(entries[imgName], guessMimeType(imgName));
+        } catch (err) {
+          console.warn('Failed to extract cover blob', err);
+        }
+      }
 
       // Check for duplicate by BeatmapSetID, BeatmapID, or matching id stored in DB
       try {
