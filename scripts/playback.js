@@ -354,11 +354,12 @@ define(
       if (track.colors.SliderBorder) SliderBorder = convertcolor(track.colors.SliderBorder);
 
       self.game.stage.addChild(this.gamefield);
-      self.game.stage.addChild(this.scoreOverlay);
       self.game.stage.addChild(this.breakOverlay);
 
       const host = document.getElementById('game-area') || document.body;
       host.appendChild(this.loadingMenu._root);
+      host.appendChild(this.scoreOverlay._root)
+
 
       // creating hit objects
       this.createHitCircle = function (hit) {
