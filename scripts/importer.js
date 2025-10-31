@@ -269,10 +269,11 @@
       const lower = name.toLowerCase();
       for (const e of imgExts) if (lower.endsWith(e)) { candidates.push(name); break; }
     });
-    // prefer 'cover' or 'bg' in name
+    // prefer largest file size
     candidates.sort((a,b)=>{
-      const score = n=> (n.toLowerCase().includes('cover')?2:0) + (n.toLowerCase().includes('bg')?1:0);
-      return score(b)-score(a);
+      const sizeA = files[a].size || 0;
+      const sizeB = files[b].size || 0;
+      return sizeB - sizeA;
     });
     return candidates.length?candidates[0]:null;
   }

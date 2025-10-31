@@ -628,11 +628,15 @@ define(
 
         function make(name, diamMul) {
           const s = makeSpriteImage(hit._container, `sprites/${name}`, hit.x, hit.y, diamMul * 2 * self.circleRadius, 0);
-          return s.img;
+          return s;
         }
-        hit.base     = make("spinnerbase.png",     3.0);
-        hit.progress = make("spinnerprogress.png", 3.0);
-        hit.top      = make("spinnertop.png",      3.0);
+        const baseObj = make("spinnerbase.png", 7.0);
+        hit.base = baseObj.img;
+        sendToBack(hit._container, baseObj.g);
+        const progressObj = make("spinnerprogress.png", 7.0);
+        hit.progress = progressObj.img;
+        const topObj = make("spinnertop.png", 1.0);
+        hit.top = topObj.img;
         if (self.modhidden) { hit.progress._setAlpha(0); hit.base._setAlpha(0); }
 
         hit.judgements = hit.judgements || [];
@@ -940,8 +944,16 @@ define(
 
       this.updateSpinner = function (hit, time) {
         let alpha = 0;
-        if (time >= hit.time - 300 - self.approachTime) {
-          alpha = (time <= hit.endTime) ? 1 : clamp01(1 - (time - hit.endTime) / 150);
+        const appearTime = hit.time - 500;
+        if (time >= appearTime) {
+          if (time <= hit.endTime) {
+            // fast fade in over 0.3 seconds
+            const fadeInDuration = 300;
+            const fadeProgress = (time - appearTime) / fadeInDuration;
+            alpha = Math.min(1, fadeProgress);
+          } else {
+            alpha = clamp01(1 - (time - hit.endTime) / 150);
+          }
         }
         hit.top._setAlpha(alpha); hit.progress._setAlpha(alpha); hit.base._setAlpha(alpha);
 
@@ -965,7 +977,7 @@ define(
         if (time < hit.endTime) {
           hit.top._setRot(hit.rotation / 2);
           const prog = clamp01((time - hit.time) / (hit.endTime - hit.time));
-          hit.progress._setScale(0.6 * (0.13 + 0.87 * prog));
+          hit.progress._setScale(0.13 + 0.87 * prog);
         } else {
           if (hit.score < 0) {
             const prog = hit.rotationProgress / hit.rotationRequired;
