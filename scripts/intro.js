@@ -38,6 +38,7 @@
   let videoReady = false;
   let rafId = 0;
   let mainRevealed = false;
+  let parallaxHandler = null;
 
   // Simple playlist model to support future imports
   const playlist = [
@@ -609,6 +610,20 @@
       document.body.classList.add('view-beatmaps');
       if (topBar) topBar.classList.add('active');
       if (beatmapBrowser) beatmapBrowser.hidden = false;
+      // Add parallax effect to beatmap background
+      if (!parallaxHandler) {
+        parallaxHandler = (e) => {
+          const bg = document.querySelector('.pageBackground');
+          if (!bg || !bg.style.backgroundImage) return;
+          const rect = bg.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const centerY = rect.top + rect.height / 2;
+          const deltaX = (e.clientX - centerX) / centerX * 5;
+          const deltaY = (e.clientY - centerY) / centerY * 5;
+          bg.style.backgroundPosition = `calc(50% + ${-deltaX}px) calc(50% + ${-deltaY}px)`;
+        };
+        document.addEventListener('mousemove', parallaxHandler);
+      }
       document.dispatchEvent(new CustomEvent('osu:beatmaps-opened'));
       setTimeout(() => {
         const pendingSelection = sessionStorage.getItem('osu:autoSelectMap');
@@ -720,6 +735,13 @@
     // Play back-to-menu SFX immediately for snappy feedback
     try { if (sfxBack) { sfxBack.currentTime = 0; sfxBack.play(); } } catch(e) {}
     viewBeatmaps = false;
+    // Remove parallax effect
+    if (parallaxHandler) {
+      document.removeEventListener('mousemove', parallaxHandler);
+      parallaxHandler = null;
+      const bg = document.querySelector('.pageBackground');
+      if (bg) bg.style.backgroundPosition = 'center';
+    }
     document.body.classList.remove('view-beatmaps');
     // Show menu again but suppress the open SFX to avoid overlap with back SFX
     openMenu({ suppressSfx: true });

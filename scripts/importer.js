@@ -252,7 +252,7 @@
   });
 
   function findBestAudioFile(files){
-    const audioExts = ['.mp3','.ogg','.m4a','.wav'];
+    const audioExts = ['.mp3','.m4a'];
     // prefer those named like audio files or common audio names
     let candidates = [];
     Object.keys(files).forEach(name => {

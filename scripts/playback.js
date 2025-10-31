@@ -1,4 +1,4 @@
-﻿/* playback.js — DOM/SVG renderer (no PIXI). */
+﻿/* playback.js — DOM/SVG renderer (no PIXI). [Part 1/3] */
 define(
   ["osu", "playerActions", "SliderMesh", "overlay/score", "overlay/loading", "overlay/break"],
   function (Osu, setPlayerActions, SliderMesh, ScoreOverlay, LoadingMenu, BreakOverlay) {
@@ -7,10 +7,78 @@ define(
     function clamp01(a) { return Math.min(1, Math.max(0, a)); }
     function repeatclamp(a) { a %= 2; return a > 1 ? 2 - a : a; }
 
+    // === Visual tuning (requested) ===
+    const FILL_ALPHA_CIRCLE = 0.6;        // circle white fill opacity
+    const SLIDER_BODY_ALPHA_FACTOR = 0.6; // slider body transparency
+
     const SVG_NS = "http://www.w3.org/2000/svg";
     const XLINK_NS = "http://www.w3.org/1999/xlink";
 
-    // ---------- small SVG helpers ----------
+    // === Cursor portal (always-on-top) ===
+    let cursorPortal = null, cursorNode = null;
+
+    function ensureCursorPortal() {
+      if (cursorPortal) return cursorPortal;
+
+      cursorPortal = document.createElement("div");
+      Object.assign(cursorPortal.style, {
+        position: "fixed",
+        left: "0", top: "0",
+        width: "100vw", height: "100vh",
+        pointerEvents: "none",
+        zIndex: "2147483647",
+        isolation: "isolate" // own top stacking context
+      });
+      document.body.appendChild(cursorPortal);
+
+      // Find existing cursor or create one
+      cursorNode =
+        document.getElementById("cursor") ||
+        document.querySelector(".cursor, .osu-cursor, .game-cursor, canvas.cursor, #osu-cursor, img#cursor");
+
+      if (!cursorNode) {
+        const img = new Image();
+        img.src = "sprites/cursor.png";
+        img.id = "cursor";
+        img.decoding = "async";
+        img.loading = "eager";
+        img.style.width = "64px";
+        img.style.height = "64px";
+        cursorNode = img;
+      }
+
+      // Neutralize prior layout & move into portal
+      Object.assign(cursorNode.style, {
+        position: "absolute",
+        left: "0", top: "0",
+        transform: "translate(-9999px, -9999px)",
+        willChange: "transform",
+        pointerEvents: "none",
+        zIndex: "auto"
+      });
+      cursorPortal.appendChild(cursorNode);
+      return cursorPortal;
+    }
+
+    function pxHalf(node) {
+      const ow = node.offsetWidth || parseFloat(node.style.width) || node.width || 64;
+      return ow / 2;
+    }
+
+    function osuToViewportPx(x, y, gfx) {
+      return {
+        x: gfx.xoffset + (x / 512) * gfx.width,
+        y: gfx.yoffset + (y / 384) * gfx.height
+      };
+    }
+
+    function updateCursorPortal(game, gfx) {
+      if (!cursorPortal || !cursorNode) return;
+      const p = osuToViewportPx(game.mouseX, game.mouseY, gfx);
+      const half = pxHalf(cursorNode);
+      cursorNode.style.transform = `translate(${(p.x - half).toFixed(2)}px, ${(p.y - half).toFixed(2)}px)`;
+    }
+
     function svgEl(tag, attrs = {}, parent) {
       const e = document.createElementNS(SVG_NS, tag);
       for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -22,9 +90,9 @@ define(
       img.setAttribute("href", url);
     }
 
-    // Center-anchored <image> with scale/alpha/rotation helpers (osu units)
-    function makeSpriteImage(svg, url, x, y, diameter, opacity = 0) {
-      const g = svgEl("g", {}, svg);
+    // Center-anchored <image> helper (osu units)
+    function makeSpriteImage(parentGroup, url, x, y, diameter, opacity = 0) {
+      const g = svgEl("g", {}, parentGroup);
       const img = svgEl("image", {}, g);
       setHref(img, url);
 
@@ -32,15 +100,13 @@ define(
       img._scale = 1;
       img._alpha = opacity;
       img._x = x; img._y = y;
-      img._rot = 0; // radians
+      img._rot = 0;
 
       function apply() {
-        // >>> FIX: never allow negative size <<<
         const s = Math.max(0, Number.isFinite(img._scale) ? img._scale : 0);
         const d = img._diam0 * s;
         img.setAttribute("width", d.toString());
         img.setAttribute("height", d.toString());
-        // compose transform: translate center then rotate
         const cx = img._x, cy = img._y;
         img.setAttribute(
           "transform",
@@ -48,108 +114,108 @@ define(
         );
         img.setAttribute("opacity", String(Math.max(0, Math.min(1, img._alpha))));
       }
-      img._apply = apply;
-      img._setAlpha = (a) => { img._alpha = a; apply(); };
-      img._setScale = (s) => { img._scale = s; apply(); };
-      img._setXY    = (nx, ny) => { img._x = nx; img._y = ny; apply(); };
-      img._setRot   = (r) => { img._rot = r; apply(); };
-      img._hide     = () => { img._alpha = 0; apply(); };
-      img._show     = () => { img._alpha = 1; apply(); };
+      img._apply   = apply;
+      img._setAlpha= (a) => { img._alpha = a; apply(); };
+      img._setScale= (s) => { img._scale = s; apply(); };
+      img._setXY   = (nx, ny) => { img._x = nx; img._y = ny; apply(); };
+      img._setRot  = (r) => { img._rot = r; apply(); };
+      img._hide    = () => { img._alpha = 0; apply(); };
+      img._show    = () => { img._alpha = 1; apply(); };
 
       apply();
       return { g, img };
+    }
+
+    // Insert node at the *bottom* so older objects stay visually on top
+    function sendToBack(parent, node) {
+      if (parent.firstChild) parent.insertBefore(node, parent.firstChild);
+      else parent.appendChild(node);
     }
 
     function Playback(game, osu, track) {
       const self = this;
       window.playback = this;
 
-      self.game = game;
-      self.osu = osu;
-      self.track = track;
+      self.game = game; self.osu = osu; self.track = track;
 
-      // ---------- root layers ----------
+      // ---------- root ----------
       const host = document.getElementById("game-area") || document.body;
       host.style.position = "relative";
-      // allow objects to render fully even when they would extend beyond the logical edges
       host.style.overflow = "visible";
 
+      // Beatmap background image
       const bgLayer = document.createElement("div");
       Object.assign(bgLayer.style, {
         position: "absolute", inset: "0",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",
         backgroundSize: "cover",
-        filter: "",
-        zIndex: "1"
+        zIndex: "1", pointerEvents: "none"
       });
       host.appendChild(bgLayer);
 
-      // Gamefield SVG (no clipping!)
+      // NEW: solid black dim overlay ABOVE bg, BELOW gameplay
+      const bgDim = document.createElement("div");
+      Object.assign(bgDim.style, {
+        position: "absolute", inset: "0",
+        background: "#000",
+        opacity: "0",
+        zIndex: "2",
+        pointerEvents: "none"
+      });
+      host.appendChild(bgDim);
+
+      // One world group so stacking works across all types
       const svg = svgEl("svg", {
-        id: "svg-layer",
-        viewBox: "0 0 512 384",
-        preserveAspectRatio: "xMidYMid meet"
+        id: "svg-layer", viewBox: "0 0 512 384", preserveAspectRatio: "xMidYMid meet"
       }, host);
-      // Critical: prevent viewBox clipping
-      svg.style.overflow = "visible";
-      svg.style.position = "absolute";
-      svg.style.zIndex = "3";
+      Object.assign(svg.style, { overflow: "visible", position: "absolute", zIndex: "3", pointerEvents: "none" });
 
-      // buckets
-      const svgBody = svgEl("g", { id: "sliders-body" }, svg);  // slider strokes (under)
-      const svgObjs = svgEl("g", { id: "sprites" }, svg);       // circles/ticks/ball (mid)
+      const world = svgEl("g", { id: "world" }, svg);
 
-      // HUD on top (judgements)
+      // HUD (judgements)
       const hud = document.createElement("div");
-      Object.assign(hud.style, { position: "absolute", inset: "0", pointerEvents: "none", zIndex: "99998" });
+      Object.assign(hud.style, {
+        position: "absolute", inset: "0", pointerEvents: "none", zIndex: "99998"
+      });
       host.appendChild(hud);
 
-      // >>> FIX: cursor must ALWAYS be on top <<<
-      (function forceCursorOnTop() {
+      // Fallback helper (in case portal can’t be created for some reason)
+      function liftCursorToTop() {
         const cursor =
           document.getElementById("cursor") ||
-          document.querySelector(".cursor, .osu-cursor, .game-cursor, canvas.cursor, #osu-cursor");
+          document.querySelector(".cursor, .osu-cursor, .game-cursor, canvas.cursor, #osu-cursor, img#cursor");
         if (cursor) {
-          cursor.style.position = cursor.style.position || "absolute";
-          cursor.style.zIndex = "2147483647"; // max int-ish
-          // if it's a canvas, also ensure it stays mouse-pass-through if needed
-          if (cursor.tagName.toLowerCase() !== "canvas") cursor.style.pointerEvents = "none";
+          try { document.body.appendChild(cursor); } catch (e) {}
+          cursor.style.position = "fixed";
+          cursor.style.zIndex = "2147483647";
+          cursor.style.pointerEvents = "none";
         }
-      })();
+      }
 
-      // ---------- size/placement ----------
+      // ---------- size ----------
       const gfx = (window.gfx = {});
       self.calcSize = function () {
-        const W = game.window.innerWidth;
-        const H = game.window.innerHeight;
+        const W = game.window.innerWidth, H = game.window.innerHeight;
         let gw = W, gh = H;
-        if (gw / 512 > gh / 384) gw = (gh / 384) * 512;
-        else gh = (gw / 512) * 384;
+        if (gw / 512 > gh / 384) gw = (gh / 384) * 512; else gh = (gw / 512) * 384;
         gw *= 0.8; gh *= 0.8;
         gfx.width = gw; gfx.height = gh;
-        gfx.xoffset = (W - gw) / 2;
-        gfx.yoffset = (H - gh) / 2;
+        gfx.xoffset = (W - gw) / 2; gfx.yoffset = (H - gh) / 2;
 
-        Object.assign(svg.style, {
-          left: `${gfx.xoffset}px`, top: `${gfx.yoffset}px`,
-          width: `${gw}px`, height: `${gh}px`
-        });
-        Object.assign(hud.style, {
-          left: `${gfx.xoffset}px`, top: `${gfx.yoffset}px`,
-          width: `${gw}px`, height: `${gh}px`
-        });
+        Object.assign(svg.style, { left: `${gfx.xoffset}px`, top: `${gfx.yoffset}px`, width: `${gw}px`, height: `${gh}px` });
+        Object.assign(hud.style, { left: `${gfx.xoffset}px`, top: `${gfx.yoffset}px`, width: `${gw}px`, height: `${gh}px` });
+
+        // keep cursor synced after layout
+        ensureCursorPortal();
+        updateCursorPortal(self.game, gfx);
       };
       self.calcSize();
 
       // ---------- state/mods ----------
-      self.started = false;
-      self.upcomingHits = [];
+      self.started = false; self.upcomingHits = [];
       self.hits = track.hitObjects.map(o => Object.assign({}, o));
-      self.offset = 0;
-      self.currentHitIndex = 0;
-      self.ended = false;
-      self.audioReady = false;
+      self.offset = 0; self.currentHitIndex = 0; self.ended = false; self.audioReady = false;
 
       self.autoplay  = game.autoplay;
       self.autopilot = game.autopilot;
@@ -169,15 +235,10 @@ define(
       self.CS = track.difficulty.CircleSize;
       self.AR = track.difficulty.ApproachRate;
       self.HP = track.difficulty.HPDrainRate;
-      if (game.hardrock) {
-        self.OD = Math.min(self.OD * 1.4, 10);
-        self.CS = Math.min(self.CS * 1.3, 10);
-        self.AR = Math.min(self.AR * 1.4, 10);
-        self.HP = Math.min(self.HP * 1.4, 10);
-      }
+      if (game.hardrock) { self.OD = Math.min(self.OD * 1.4, 10); self.CS = Math.min(self.CS * 1.3, 10); self.AR = Math.min(self.AR * 1.4, 10); self.HP = Math.min(self.HP * 1.4, 10); }
       if (game.easy) { self.OD *= 0.5; self.CS *= 0.5; self.AR *= 0.5; self.HP *= 0.5; }
 
-      // geometry (osu units)
+      // geometry (osu)
       self.circleRadius = (109 - 9 * self.CS) / 2;
       const circleDiam = 2 * self.circleRadius;
 
@@ -222,9 +283,34 @@ define(
       self.loadingMenu  = new LoadingMenu({ width: window.innerWidth, height: window.innerHeight }, track);
       self.breakOverlay = new BreakOverlay({ width: window.innerWidth, height: window.innerHeight });
       self.scoreOverlay = new ScoreOverlay({ width: window.innerWidth, height: window.innerHeight }, self.HP, scoreModMultiplier);
+
+      // Make sure these overlays never cover the cursor
+      self.loadingMenu._root.style.zIndex = "99990";
+      self.breakOverlay._root.style.zIndex = "99990";
+      self.scoreOverlay._root.style.zIndex = "99990";
+      self.loadingMenu._root.style.pointerEvents = "none";
+      self.breakOverlay._root.style.pointerEvents = "none";
+      self.scoreOverlay._root.style.pointerEvents = "none";
+
       host.appendChild(self.loadingMenu._root);
       host.appendChild(self.scoreOverlay._root);
-      host.appendChild(self.breakOverlay._root);
+      self.breakOverlay.mount(host); // centered by its own CSS
+
+      // Ensure break overlay is centered in the viewport (fix vertical shift).
+      // Some layouts make `host` positioned/offset which shifts absolutely-positioned
+      // children; force the break overlay root to be fixed and centered so it
+      // remains exactly in the middle of the screen.
+      try {
+        const br = self.breakOverlay._root;
+        if (br && br.style) {
+          br.style.position = 'fixed';
+          br.style.left = '50%';
+          br.style.top = '50%';
+          br.style.transform = 'translate(-50%, -50%)';
+          br.style.zIndex = '99990';
+          br.style.pointerEvents = 'none';
+        }
+      } catch (e) { /* non-fatal */ }
 
       // input
       game.mouseX = 256; game.mouseY = 192;
@@ -236,10 +322,15 @@ define(
         self.audioReady = true;
         if (self.onload) self.onload();
         self.start();
+
+        // Ensure cursor is rendered in the absolute top-most layer
+        ensureCursorPortal();
+        updateCursorPortal(self.game, gfx);
       };
       self.load = function () { self.osu.load_mp3(self.track); };
+/* [Part 2/3: judgements, creation of hitobjects, updates] */
 
-      // pause/resume (same DOM menus)
+      // pause/resume
       self.game.paused = false;
       this.pause = function () {
         if (self.osu.audio.pause()) {
@@ -260,158 +351,220 @@ define(
         self.osu.audio.play();
         self.game.paused = false;
         try { document.getElementById("pause-menu").setAttribute("hidden",""); } catch (e) {}
+        ensureCursorPortal();
+        updateCursorPortal(self.game, gfx);
       };
-      this.fadeOutEasing = function (t) {
-        if (t <= 0) return 1;
-        if (t > 1)  return 0;
-        return 1 - Math.sin((t * Math.PI) / 2);
-      };
+      this.fadeOutEasing = function (t) { if (t <= 0) return 1; if (t > 1) return 0; return 1 - Math.sin((t * Math.PI) / 2); };
 
-      // background
-      (function setBackground() {
+      // === Background from [Events] (osu.zip) ===
+      (function setBackgroundFromEvents() {
         function setBg(url) { bgLayer.style.backgroundImage = `url("${url}")`; }
         let bgName = null;
-        if (track.events && track.events.length) {
-          let f = track.events[0][2];
-          if (track.events[0][0] === "Video" && track.events.length > 1) f = track.events[1][2];
-          bgName = f.substring(1, f.length - 2);
+        if (self.track.events && self.track.events.length) {
+          let f = self.track.events[0][2];
+          if (self.track.events[0][0] === "Video" && self.track.events.length > 1) f = self.track.events[1][2];
+          if (typeof f === "string") {
+            // strip surrounding quotes robustly (previous code used an incorrect -2)
+            const m = f.match(/^"(.*)"$/);
+            if (m) bgName = m[1];
+            else bgName = f;
+          }
         }
         if (bgName) {
-          const entry = osu.zip.getChildByName(bgName);
+          const entry = self.osu.zip.getChildByName(bgName);
           if (entry) {
-            const mime =
-              /\.png$/i.test(bgName) ? "image/png" :
-              (/\.webp$/i.test(bgName) ? "image/webp" : "image/jpeg");
+            const mime = /\.png$/i.test(bgName) ? "image/png" : (/\.webp$/i.test(bgName) ? "image/webp" : "image/jpeg");
             entry.getBlob(mime, function (blob) {
               const url = URL.createObjectURL(blob);
-              setBg(url);
+              // Use the beatmap background as the page background, dimmed with a black gradient.
+              try { if (self._bgObjectUrl && self._bgObjectUrl !== url) URL.revokeObjectURL(self._bgObjectUrl); } catch (e) {}
               self._bgObjectUrl = url;
+              document.body.dataset.bgUrl = url;
+              const fade = (typeof self.game?.backgroundDimRate === 'number') ? self.game.backgroundDimRate : 0.82;
+              const effectiveFade = Math.min(Math.max(0, fade), 0.9); // cap at 80% so bg remains visible
+              document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade})), url("${url}")`;
+              document.body.style.backgroundSize = 'cover';
+              document.body.style.backgroundRepeat = 'no-repeat';
+              document.body.style.backgroundPosition = 'center';
+              // keep bgLayer empty (we render background via body now)
+              bgLayer.style.backgroundImage = 'none';
             }, function () { setBg("skin/defaultbg.jpg"); });
             return;
           }
         }
-        setBg("skin/defaultbg.jpg");
+        // If we couldn't find a file inside the beatmap zip, try osuMapStore (cover blob)
+        (async function tryOsuMapStoreFallback() {
+          try {
+            const bid = (self.track && self.track.metadata && (self.track.metadata.BeatmapID || self.track.metadata.beatmapsetid)) || null;
+            if (bid && window.osuMapStore && typeof window.osuMapStore.getMap === 'function') {
+              const map = await window.osuMapStore.getMap(bid);
+              if (map && map.coverBlob) {
+                try { if (self._bgObjectUrl) URL.revokeObjectURL(self._bgObjectUrl); } catch (e) {}
+                const url = URL.createObjectURL(map.coverBlob);
+                self._bgObjectUrl = url;
+                document.body.dataset.bgUrl = url;
+                const fade = (typeof self.game?.backgroundDimRate === 'number') ? self.game.backgroundDimRate : 0.82;
+                const effectiveFade = Math.min(Math.max(0, fade), 0.8);
+                document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade})), url("${url}")`;
+                document.body.style.backgroundSize = 'cover';
+                document.body.style.backgroundRepeat = 'no-repeat';
+                document.body.style.backgroundPosition = 'center';
+                bgLayer.style.backgroundImage = 'none';
+                return;
+              }
+            }
+          } catch (e) { /* ignore */ }
+          // fallback to default background but keep it dimmed via body as well
+          const defaultBg = "skin/defaultbg.jpg";
+          const defaultFade = 0.8;
+          document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${defaultFade}), rgba(0,0,0,${defaultFade})), url("${defaultBg}")`;
+          document.body.style.backgroundSize = 'cover';
+          document.body.style.backgroundRepeat = 'no-repeat';
+          document.body.style.backgroundPosition = 'center';
+          document.body.dataset.bgUrl = defaultBg;
+        })();
       })();
-
-      // SliderMesh palette init (no-op, keeps API shape)
-      SliderMesh.initialize();
 
       // ---- Judgements (HUD text) ----
       function osuToCss(x, y) {
-        // map osu coords to CSS pixels in HUD
-        return {
-          left: gfx.xoffset + (x / 512) * gfx.width,
-          top:  gfx.yoffset + (y / 384) * gfx.height
-        };
+        return { left: (x / 512) * gfx.width, top:  (y / 384) * gfx.height };
       }
+
       function createJudge(x, y, finalTime) {
         const div = document.createElement("div");
+        // Smaller judgements
+        const diameterPx = (2 * self.circleRadius) * (gfx.height / 384);
+        const fontPx = Math.max(9, Math.min(diameterPx * 0.18, 20)); // ~18% of circle, ≤20px
+
         Object.assign(div.style, {
           position: "absolute",
           transform: "translate(-50%, -50%)",
           fontFamily: "Quicksand, sans-serif",
           fontWeight: "700",
-          fontSize: `${Math.max(12, (2* self.circleRadius) * 0.28 * (gfx.height / 384))}px`,
-          letterSpacing: "0px",
+          fontSize: `${Math.round(fontPx)}px`,
+          lineHeight: "1",
+          whiteSpace: "nowrap",
           color: "#fff",
-          textShadow: "0 0 6px rgba(0,0,0,.6)",
+          textShadow: "0 0 5px rgba(0,0,0,.6)",
           opacity: "0",
           pointerEvents: "none",
-          zIndex: "99997"
+          zIndex: "99997",
+          maxWidth: `${Math.round(diameterPx * 0.9)}px`,
+          textAlign: "center"
         });
+
         div._x = x; div._y = y;
         div._points = -1;
         div._finalTime = finalTime;
         div._t0 = 0;
+
         const pos = osuToCss(x, y);
         div.style.left = `${pos.left}px`;
         div.style.top  = `${pos.top}px`;
-        hud.appendChild(div);
 
         div._updatePos = () => {
           const p = osuToCss(div._x, div._y);
           div.style.left = `${p.left}px`;
           div.style.top  = `${p.top}px`;
         };
+
+        hud.appendChild(div);
         return div;
       }
+
       function judgementText(points) {
-        switch (points) { case 0: return "miss"; case 50: return "meh"; case 100: return "good"; case 300: return "great"; default: return ""; }
+        switch (points) { case 0: return "MISS"; case 50: return "MEH"; case 100: return "GOOD"; case 300: return "GREAT"; default: return ""; }
       }
-      // >>> FIX: accept current (x,y) at invoke time to pin exactly above the object <<<
+
       this.invokeJudgement = function (div, points, time, x, y) {
+        if (!div) return;
         if (Number.isFinite(x) && Number.isFinite(y)) { div._x = x; div._y = y; div._updatePos(); }
         div._points = points; div._t0 = time;
         if (!self.hideGreat || points !== 300) div.textContent = judgementText(points);
         div.style.color = (points === 0) ? "#ed1121" : (points === 50) ? "#ffcc22" : (points === 100) ? "#88b300" : "#66ccff";
         div.style.opacity = "1";
       };
+
       this.updateJudgement = function (div, time) {
+        if (!div) return;
         if (div._points < 0 && time >= div._finalTime) {
           self.scoreOverlay.hit(0, 300, time);
           self.invokeJudgement(div, 0, time, div._x, div._y);
           return;
         }
         if (div._points < 0) return;
+
         const t = time - div._t0;
         if (div._points === 0) {
           if (t > 800) { div.style.opacity = "0"; return; }
           const a = (t < 100) ? t / 100 : (t < 600) ? 1 : 1 - (t - 600) / 200;
           div.style.opacity = String(a);
-          // rise effect
           div._y = div._y + 100 * Math.pow(t / 800, 5) * (self.circleRadius / 60);
           div._updatePos();
         } else {
           if (t > 500) { div.style.opacity = "0"; return; }
           const a = (t < 100) ? t / 100 : 1 - (t - 100) / 400;
           div.style.opacity = String(a);
-          div.style.letterSpacing = `${70 * (Math.pow(t / 1800 - 1, 5) + 1)}px`;
+          const u = Math.min(1, Math.max(0, t / 250));
+          div.style.letterSpacing = `${(2 * u).toFixed(2)}px`;
         }
       };
 
-      // ---- Hit object constructors ----
+      // Containers
+      function ensureContainer(hit) {
+        if (!hit._container) {
+          hit._container = svgEl("g", { class: "hitobj" }, world);
+          sendToBack(world, hit._container); // older on top
+        }
+        return hit._container;
+      }
+
+      // Hit circle creation
       this.createHitCircle = function (hit) {
+        ensureContainer(hit);
         hit.objects = hit.objects || [];
         hit.judgements = hit.judgements || [];
 
-        // Base/overlay
-        const base = makeSpriteImage(svgObjs, `sprites/disc.png`, hit.x, hit.y, circleDiam, 0);
-        const over = makeSpriteImage(svgObjs, `sprites/hitcircleoverlay.png`, hit.x, hit.y, circleDiam, 0);
-        hit.base = base.img;
-        hit.circle = over.img;
+        const circleDiam = 2 * self.circleRadius;
+
+        const base = makeSpriteImage(hit._container, `sprites/disc.png`, hit.x, hit.y, circleDiam, 0);
+        const over = makeSpriteImage(hit._container, `sprites/hitcircleoverlay.png`, hit.x, hit.y, circleDiam, 0);
+        hit.base = base.img; hit.circle = over.img;
         hit.objects.push(base.g, over.g);
 
         // Approach circle
-        const appr = makeSpriteImage(svgObjs, `sprites/approachcircle.png`, hit.x, hit.y, circleDiam, 0);
+        const appr = makeSpriteImage(hit._container, `sprites/approachcircle.png`, hit.x, hit.y, circleDiam, 0);
         hit.approach = appr.img;
         hit.objects.push(appr.g);
 
-        // Numbers (smaller)
+        // Numbers — smaller inside circle
         hit.numbers = [];
         const idx = hit.index + 1;
         if (idx <= 9) {
-          const n = makeSpriteImage(svgObjs, `sprites/score-${idx}.png`, hit.x, hit.y, circleDiam * 0.55, 0);
+          const n = makeSpriteImage(hit._container, `sprites/score-${idx}.png`, hit.x, hit.y, circleDiam * 0.42, 0);
           hit.numbers.push(n.img);
           hit.objects.push(n.g);
         } else if (idx <= 99) {
           const d0 = String(idx % 10), d1 = String(Math.floor(idx / 10));
-          const n0 = makeSpriteImage(svgObjs, `sprites/score-${d0}.png`, hit.x + circleDiam * 0.12, hit.y - circleDiam * 0.04, circleDiam * 0.48, 0);
-          const n1 = makeSpriteImage(svgObjs, `sprites/score-${d1}.png`, hit.x - circleDiam * 0.12, hit.y - circleDiam * 0.04, circleDiam * 0.48, 0);
+          const n0 = makeSpriteImage(hit._container, `sprites/score-${d0}.png`, hit.x + circleDiam * 0.10, hit.y - circleDiam * 0.04, circleDiam * 0.36, 0);
+          const n1 = makeSpriteImage(hit._container, `sprites/score-${d1}.png`, hit.x - circleDiam * 0.10, hit.y - circleDiam * 0.04, circleDiam * 0.36, 0);
           hit.numbers.push(n0.img, n1.img);
           hit.objects.push(n0.g, n1.g);
         }
 
-        // judgement
+        // Head judgement
         hit.judgements.push(createJudge(hit.x, hit.y, hit.time + self.MehTime));
       };
 
+      // Slider creation (older-on-top respected via container insertion)
       this.createSlider = function (hit) {
+        ensureContainer(hit);
         hit.lastrep = 0;
         hit.nexttick = 0;
 
-        // Body path (white border + translucent black inner path handled by SliderMesh)
-        hit.body = new SliderMesh(hit.curve, self.circleRadius, 0, svgBody);
-        hit.body.alpha = 0;
+        // Body path inside same container
+        hit.body = new SliderMesh(hit.curve, self.circleRadius, 0, hit._container);
+        hit.body.alpha = 0; // driven by setBodyAlpha
         hit.objects = hit.objects || [];
         hit.objects.push(hit.body.g);
 
@@ -424,7 +577,7 @@ define(
           const pos = repeatclamp((i * tickDuration) / hit.sliderTime);
           if (Math.min(pos, 1 - pos) * hit.sliderTime <= 10) continue;
           const at = hit.curve.pointAt(pos);
-          const tk = makeSpriteImage(svgObjs, `sprites/sliderscorepoint.png`, at.x, at.y, 0.65 * 2 * self.circleRadius, 0);
+          const tk = makeSpriteImage(hit._container, `sprites/sliderscorepoint.png`, at.x, at.y, 0.65 * 2 * self.circleRadius, 0);
           tk.img.appeartime = t - 2 * tickDuration;
           tk.img.time = t;
           tk.img.result = false;
@@ -432,30 +585,30 @@ define(
           hit.objects.push(tk.g);
         }
 
-        // Reverse arrows (optional)
+        // Reverse arrows
         if (hit.repeat > 1) {
           const p = hit.curve.curve[hit.curve.curve.length - 1];
-          const ra = makeSpriteImage(svgObjs, `sprites/reversearrow.png`, p.x, p.y, 0.72 * 2 * self.circleRadius, 0);
+          const ra = makeSpriteImage(hit._container, `sprites/reversearrow.png`, p.x, p.y, 0.72 * 2 * self.circleRadius, 0);
           hit.reverse = ra.img; hit.objects.push(ra.g);
         }
         if (hit.repeat > 2) {
           const p = hit.curve.curve[0];
-          const rb = makeSpriteImage(svgObjs, `sprites/reversearrow.png`, p.x, p.y, 0.72 * 2 * self.circleRadius, 0);
+          const rb = makeSpriteImage(hit._container, `sprites/reversearrow.png`, p.x, p.y, 0.72 * 2 * self.circleRadius, 0);
           hit.reverse_b = rb.img; hit.objects.push(rb.g);
           hit.reverse_b._setAlpha(0);
         }
 
         // Follow + ball
-        const follow = makeSpriteImage(svgObjs, `sprites/sliderfollowcircle.png`, hit.x, hit.y, 0.9 * 2 * self.circleRadius, 0);
-        const ball   = makeSpriteImage(svgObjs, `sprites/sliderb.png`,            hit.x, hit.y, 2 * self.circleRadius,       0);
+        const follow = makeSpriteImage(hit._container, `sprites/sliderfollowcircle.png`, hit.x, hit.y, 0.9 * 2 * self.circleRadius, 0);
+        const ball   = makeSpriteImage(hit._container, `sprites/sliderb.png`,            hit.x, hit.y, 2 * self.circleRadius,       0);
         hit.follow = follow.img; hit.followSize = 1;
         hit.ball   = ball.img;
         hit.objects.push(follow.g, ball.g);
 
-        // Head circle visuals
+        // Head circle visuals (reuse container)
         self.createHitCircle(hit);
 
-        // Endpoint judgements
+        // Endpoint judgements for repeats: indices 1..repeat
         const endPoint = hit.curve.curve[hit.curve.curve.length - 1];
         for (let i = 1; i <= hit.repeat; ++i) {
           const x = (i % 2 === 1) ? endPoint.x : hit.x;
@@ -465,6 +618,7 @@ define(
       };
 
       this.createSpinner = function (hit) {
+        ensureContainer(hit);
         hit.approachTime = self.approachTime + 300;
         hit.x = 256; hit.y = 192;
         hit.rotation = 0; hit.rotationProgress = 0; hit.clicked = false;
@@ -473,7 +627,7 @@ define(
         hit.rotationRequired = 2 * Math.PI * spinRequiredPerSec * (hit.endTime - hit.time) / 1000;
 
         function make(name, diamMul) {
-          const s = makeSpriteImage(svgObjs, `sprites/${name}`, hit.x, hit.y, diamMul * 2 * self.circleRadius, 0);
+          const s = makeSpriteImage(hit._container, `sprites/${name}`, hit.x, hit.y, diamMul * 2 * self.circleRadius, 0);
           return s.img;
         }
         hit.base     = make("spinnerbase.png",     3.0);
@@ -511,7 +665,7 @@ define(
         }
       }
 
-      // ---- hitsounds (unchanged) ----
+      // ---- hitsounds (unchanged interface) ----
       self.curtimingid = 0;
       this.playTicksound = function (hit, time) {
         while (self.curtimingid + 1 < self.track.timingPoints.length && self.track.timingPoints[self.curtimingid + 1].offset <= time) self.curtimingid++;
@@ -529,8 +683,7 @@ define(
         const volume = self.game.masterVolume * self.game.effectVolume * (hit.hitSample.volume || timing.volume) / 100;
         const defSet = timing.sampleSet || self.game.sampleSet;
         function playHit(bitmask, normalSet, additionSet) {
-          self.game.sample[normalSet].hitnormal.volume = volume;
-          self.game.sample[normalSet].hitnormal.play();
+          self.game.sample[normalSet].hitnormal.volume = volume; self.game.sample[normalSet].hitnormal.play();
           if (bitmask & 2) { self.game.sample[additionSet].hitwhistle.volume = volume; self.game.sample[additionSet].hitwhistle.play(); }
           if (bitmask & 4) { self.game.sample[additionSet].hitfinish.volume = volume; self.game.sample[additionSet].hitfinish.play(); }
           if (bitmask & 8) { self.game.sample[additionSet].hitclap.volume   = volume; self.game.sample[additionSet].hitclap.play(); }
@@ -556,16 +709,15 @@ define(
           else self.playHitsound(hit, 0, hit.time);
           if (hit.type === "slider") hit.judgements[hit.judgements.length - 1]._defaultScore = 50;
         }
-        hit.score = points;
-        hit.clickTime = time;
+        hit.score = points; hit.clickTime = time;
 
-        // >>> FIX: use the object’s CURRENT position when firing judgement
+        // Pin judgement to live position (sliders → ball)
         let jx = hit.x, jy = hit.y;
         if (hit.type === "slider" && hit.ball) { jx = hit.ball._x; jy = hit.ball._y; }
         self.invokeJudgement(hit.judgements[0], points, time, jx, jy);
       };
 
-      // ---- upcoming window mgmt & culling ----
+      // Upcoming & culling
       let futuremost = (self.track.hitObjects.length > 0) ? self.track.hitObjects[0].time : 0;
       let waitinghitid = 0;
 
@@ -580,7 +732,7 @@ define(
           if (hit.type === "spinner") despawn -= (hit.endTime - hit.time);
           if (diff < despawn) {
             self.upcomingHits.splice(i, 1);
-            (hit.objects || []).forEach(n => { try { n.remove?.(); } catch (e) {} });
+            try { hit._container?.remove(); } catch (e) {}
             (hit.judgements || []).forEach(j => { try { j.remove(); } catch (e) {} });
             hit.destroyed = true;
           }
@@ -597,26 +749,26 @@ define(
       this.updateHitCircle = function (hit, time) {
         const diff = hit.time - time;
 
-        // approach circle
+        // Approach circle — at hit moment scale = 1.0 (outer edge = circle edge)
         const fullAppear = self.approachTime - self.approachFadeInTime;
         if (diff <= self.approachTime && diff > 0) {
-          const mul = (diff / self.approachTime) * self.approachScale + 1;
-          hit.approach._setScale(0.5 * Math.max(0, mul));
+          const mul = (diff / self.approachTime) * self.approachScale + 1; // [1 .. approachScale+1]
+          hit.approach._setScale(Math.max(1, mul));
         } else {
-          hit.approach._setScale(0.5);
+          hit.approach._setScale(1);
         }
         if (diff <= self.approachTime && diff > fullAppear) {
           hit.approach._setAlpha((self.approachTime - diff) / self.approachFadeInTime);
-        } else if (diff <= fullAppear && hit.score < 0) {
+        } else if (diff <= fullAppear && diff > 0) {
           hit.approach._setAlpha(1);
         }
 
-        // circle alpha
+        // circle alpha — base (white fill) is intentionally more transparent
         const noteFull = self.approachTime - hit.objectFadeInTime;
         const setCircleAlpha = (a) => {
           const aa = Math.max(0, Math.min(1, a));
-          hit.base._setAlpha(aa);
-          hit.circle._setAlpha(aa);
+          hit.base._setAlpha(aa * FILL_ALPHA_CIRCLE); // transparent white fill
+          hit.circle._setAlpha(aa);                    // crisp overlay ring
           for (let i = 0; i < (hit.numbers || []).length; i++) hit.numbers[i]._setAlpha(aa);
         };
         if (diff <= self.approachTime && diff > noteFull) {
@@ -634,9 +786,12 @@ define(
           const ta = time - hit.clickTime;
           if (ta < 40) {
             const t = ta / 40, s = Math.max(0, 1 + 0.5 * t * (2 - t));
-            hit.base._setScale(0.5 * s);
-            hit.circle._setScale(0.5 * s);
-            for (let i = 0; i < (hit.numbers || []).length; i++) hit.numbers[i]._setScale(0.55 * s);
+            hit.base._setScale(s);
+            hit.circle._setScale(s);
+            for (let i = 0; i < (hit.numbers || []).length; i++) {
+              const single = (i === 0 && hit.numbers.length === 1);
+              hit.numbers[i]._setScale((single ? 0.42 : 0.36) * s);
+            }
           } else {
             hit.base._setAlpha(0); hit.circle._setAlpha(0);
             for (let i = 0; i < (hit.numbers || []).length; i++) hit.numbers[i]._setAlpha(0);
@@ -655,21 +810,20 @@ define(
 
         const setBodyAlpha = (a) => {
           const aa = Math.max(0, Math.min(1, a));
-          hit.body.alpha = aa;
+          // Make the body translucent overall for readability
+          hit.body.alpha = aa * SLIDER_BODY_ALPHA_FACTOR;
           for (let i = 0; i < hit.ticks.length; i++) hit.ticks[i]._setAlpha(aa);
+          if (hit.reverse)  hit.reverse._setAlpha(aa);
+          if (hit.reverse_b)hit.reverse_b._setAlpha(aa);
         };
         if (diff <= self.approachTime && diff > noteFull) {
           setBodyAlpha((self.approachTime - diff) / hit.objectFadeInTime);
-          if (hit.reverse)  hit.reverse._setAlpha(hit.body.alpha);
-          if (hit.reverse_b)hit.reverse_b._setAlpha(hit.body.alpha);
         } else if (diff <= noteFull) {
           if (-diff > hit.fadeOutOffset) {
             const t = clamp01((-diff - hit.fadeOutOffset) / hit.fadeOutDuration);
             setBodyAlpha(1 - t * (2 - t));
           } else {
             setBodyAlpha(1);
-            if (hit.reverse)  hit.reverse._setAlpha(1);
-            if (hit.reverse_b)hit.reverse_b._setAlpha(1);
           }
         }
 
@@ -721,18 +875,18 @@ define(
             if (time < tk.appeartime) {
               const u = clamp01(1 - (tk.appeartime - time) / 500);
               tk._setAlpha(baseA * u);
-              tk._setScale(0.5 * (0.5 + 0.5 * u * (2 - u)));
+              tk._setScale(0.5 + 0.5 * u * (2 - u));
             } else if (time < tk.time) {
               tk._setAlpha(baseA);
               tk._setScale(0.5);
             } else {
-              const dt = time - tk.time;
+              const dtt = time - tk.time;
               if (tk.result) {
-                const u = clamp01(1 - Math.pow(dt / 150 - 1, 5));
+                const u = clamp01(1 - Math.pow(dtt / 150 - 1, 5));
                 tk._setAlpha(baseA * u);
-                tk._setScale(0.5 * (1 + 0.5 * (dt / 150) * (2 - dt / 150)));
+                tk._setScale(0.5 * (1 + 0.5 * (dtt / 150) * (2 - dtt / 150)));
               } else {
-                const u = clamp01(1 - dt / 150);
+                const u = clamp01(1 - dtt / 150);
                 tk._setAlpha(baseA * u);
               }
             }
@@ -748,8 +902,9 @@ define(
           }
 
           if (atEnd && activated) {
-            // >>> FIX: pass current slider head position to judgement
-            self.invokeJudgement(hit.judgements[hit.lastrep], 300, time, at.x, at.y);
+            const idx = Math.max(0, Math.min(hit.judgements.length - 1, hit.lastrep));
+            const jd  = hit.judgements[idx];
+            self.invokeJudgement(jd, 300, time, at.x, at.y);
             self.scoreOverlay.hit(300, 300, time);
             self.playHitsound(hit, hit.lastrep, hit.time + hit.lastrep * hit.sliderTime);
           }
@@ -824,6 +979,7 @@ define(
 
         this.updateJudgement(hit.judgements[0], time);
       };
+/* [Part 3/3: background dim update, render loop, lifecycle] */
 
       // Update per frame
       this.updateHitObjects = function (time) {
@@ -836,17 +992,40 @@ define(
         }
       };
 
+      // NEW: opacity on the black overlay (bgDim) instead of brightness filter
       this.updateBackground = function (time) {
-        let fade = self.game.backgroundDimRate;
+        let fade = self.game.backgroundDimRate; // 0..1
         if (time < -self.wait) fade *= Math.max(0, 1 - (-self.wait - time) / 800);
-        const br = Math.max(0, 1 - fade * 0.85);
-        bgLayer.style.filter = `brightness(${br})`;
+        fade = Math.max(0, Math.min(1, fade));
+
+        // If we have set a background on the body (beatmap), update the gradient alpha
+        const bgUrl = document.body?.dataset?.bgUrl;
+        if (bgUrl) {
+          try {
+            const effectiveFade = Math.min(Math.max(0, fade), 0.8);
+            document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade})), url('${bgUrl}')`;
+            document.body.style.backgroundSize = 'cover';
+            document.body.style.backgroundRepeat = 'no-repeat';
+            document.body.style.backgroundPosition = 'center';
+            // keep the bgDim overlay hidden when body background is used
+            if (bgDim && bgDim.style) bgDim.style.opacity = '0';
+            return;
+          } catch (e) { /* fall through to legacy handling */ }
+        }
+
+        // legacy: apply to the sibling created in Part 1 (solid black overlay)
+        host.querySelectorAll(':scope > div').forEach(n => {
+          // the second layer we added has background:#000 and zIndex 2
+          if (n !== null && n.style && n.style.background === 'rgb(0, 0, 0)') {
+            n.style.opacity = String(fade);
+          }
+        });
       };
 
-      this.render = function (timestamp) {
+      this.render = function () {
         this.realtime = Date.now();
         let time;
-        if (this.audioReady) time = osu.audio.getPosition() * 1000 + self.offset;
+        if (this.audioReady) time = self.osu.audio.getPosition() * 1000 + self.offset;
 
         if (typeof time !== "undefined") {
           const nextapproachtime =
@@ -858,35 +1037,43 @@ define(
           self.updateBackground(time);
           self.updateHitObjects(time);
           self.scoreOverlay.update(time);
-
           self.game.updatePlayerActions(time);
 
-          // fail (HP<=0)
-          try {
-            if (!self.game.paused && self.scoreOverlay && typeof self.scoreOverlay.HP !== "undefined" && self.scoreOverlay.HP <= 0) {
-              if (self.osu?.audio?.pause) self.osu.audio.pause();
-              self.game.paused = true;
-              const fm = document.getElementById("fail-menu");
-              if (fm) {
-                fm.removeAttribute("hidden");
-                const btnr = document.getElementById("failbtn-retry");
-                const btnq = document.getElementById("failbtn-quit");
-                if (btnr) btnr.onclick = function () { fm.setAttribute("hidden", ""); btnr.onclick = btnq.onclick = null; self.retry(); };
-                if (btnq) btnq.onclick = function () {
-                  try { fm.setAttribute("hidden", ""); } catch (e) {}
-                  try { document.getElementById("pause-menu").setAttribute("hidden", ""); } catch (e) {}
-                  try { self.game.paused = false; self.osu?.audio?.pause?.(); } catch (e) {}
-                  try { self.destroy(); } catch (e) {}
-                  if (window.quitGame) window.quitGame();
-                };
-              }
+          // FAIL handling kept intact
+          if (!self.game.paused &&
+              self.scoreOverlay &&
+              typeof self.scoreOverlay.HP !== "undefined" &&
+              self.scoreOverlay.HP <= 0) {
+            if (self.osu?.audio?.pause) self.osu.audio.pause();
+            self.game.paused = true;
+            const fm = document.getElementById("fail-menu");
+            if (fm) {
+              fm.removeAttribute("hidden");
+              fm.style.zIndex = "99995";
+              fm.style.pointerEvents = "auto";
+              const btnr = document.getElementById("failbtn-retry");
+              const btnq = document.getElementById("failbtn-quit");
+              if (btnr) btnr.onclick = function () {
+                fm.setAttribute("hidden", ""); btnr.onclick = btnq.onclick = null; self.retry();
+              };
+              if (btnq) btnq.onclick = function () {
+                try { fm.setAttribute("hidden", ""); } catch (e) {}
+                try { document.getElementById("pause-menu").setAttribute("hidden", ""); } catch (e) {}
+                try { self.game.paused = false; self.osu?.audio?.pause?.(); } catch (e) {}
+                try { self.destroy(); } catch (e) {}
+                if (window.quitGame) window.quitGame();
+              };
             }
-          } catch (e) {}
+          }
         } else {
           self.updateBackground(-100000);
         }
 
-        self.loadingMenu.update(timestamp);
+        // Keep cursor above everything and at the correct position each frame
+        ensureCursorPortal();
+        updateCursorPortal(self.game, gfx);
+
+        self.loadingMenu.update(Date.now());
 
         // finish
         if (time > self.endTime) {
@@ -896,7 +1083,10 @@ define(
             self.scoreOverlay.visible = false;
             self.scoreOverlay.showSummary(self.track.metadata, null, self.retry, self.quit);
           }
-          bgLayer.style.filter = "brightness(1)";
+          // clear dim at summary
+          host.querySelectorAll(':scope > div').forEach(n => {
+            if (n && n.style && n.style.background === 'rgb(0, 0, 0)') n.style.opacity = "0";
+          });
         }
       };
 
@@ -905,6 +1095,28 @@ define(
         self.started = true;
         self.osu.audio.gain.gain.value = self.game.musicVolume * self.game.masterVolume;
         self.osu.audio.playbackRate = self.playbackRate;
+        // If there is a very long initial break before the first hit (>5000ms),
+        // skip forward so there are only 5000ms left before the first hit.
+        try {
+          if (self.hits && self.hits.length > 0) {
+            const firstHitMs = Number(self.hits[0].time) || 0;
+            if (firstHitMs > 5000) {
+              const desiredStartMs = Math.max(0, firstHitMs - 5000);
+              // OsuAudio.getPosition() = internal position (s) - posoffset(ms)/1000
+              // To make getPosition() return desiredStartMs/1000, set internal position to
+              // desiredStartSec + posoffsetSec.
+              const posoffsetMs = (self.osu.audio && self.osu.audio.posoffset) ? self.osu.audio.posoffset : 0;
+              const desiredInternalSec = desiredStartMs / 1000 + posoffsetMs / 1000;
+              // assign internal position and start immediately
+              self.osu.audio.position = desiredInternalSec;
+              self._skippedInitialBreak = true;
+              self.osu.audio.play(0);
+              return;
+            }
+          }
+        } catch (e) { /* non-fatal */ }
+
+        // default behaviour: schedule small pre-start wait as before
         self.osu.audio.play(800 + self.wait);
       };
       this.retry = function () {
@@ -926,8 +1138,20 @@ define(
         try { self.loadingMenu._root.remove(); } catch (e) {}
         try { svg.remove(); } catch (e) {}
         try { hud.remove(); } catch (e) {}
-        try { bgLayer.remove(); } catch (e) {}
-        if (self._bgObjectUrl) { try { URL.revokeObjectURL(self._bgObjectUrl); } catch (e) {} self._bgObjectUrl = null; }
+        // remove both bg and black dim layers
+        try { host.querySelectorAll(':scope > div').forEach(n => n.remove()); } catch (e) {}
+        try {
+          if (self._bgObjectUrl) { try { URL.revokeObjectURL(self._bgObjectUrl); } catch (e) {} self._bgObjectUrl = null; }
+        } catch (e) {}
+        try {
+          // Clear any body background we applied and revoke any created object URL tracked on body
+          const url = document.body?.dataset?.bgUrl;
+          if (url && (!self._bgObjectUrl || self._bgObjectUrl !== url)) {
+            try { URL.revokeObjectURL(url); } catch (e) {}
+          }
+          document.body.style.backgroundImage = '';
+          if (document.body && document.body.dataset) delete document.body.dataset.bgUrl;
+        } catch (e) {}
         window.onresize = null;
         self.game.cleanupPlayerActions();
         self.render = function () {};
@@ -940,6 +1164,9 @@ define(
         self.scoreOverlay.resize({ width: window.innerWidth, height: window.innerHeight });
         self.loadingMenu.resize({ width: window.innerWidth, height: window.innerHeight });
         self.breakOverlay.resize({ width: window.innerWidth, height: window.innerHeight });
+
+        ensureCursorPortal();
+        updateCursorPortal(self.game, gfx);
       };
       window.addEventListener("blur", function () { if (self.audioReady) self.pause(); });
     }
