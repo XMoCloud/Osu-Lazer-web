@@ -213,9 +213,17 @@ define(
       self.calcSize();
 
       // ---------- state/mods ----------
-      self.started = false; self.upcomingHits = [];
+      self.started = false;
+      // *** OPTIMIZATION: upcomingHits is now the list of *active* objects (spawned)
+      self.upcomingHits = [];
+      // *** OPTIMIZATION: self.hits is now just *data*, no DOM elements yet
       self.hits = track.hitObjects.map(o => Object.assign({}, o));
-      self.offset = 0; self.currentHitIndex = 0; self.ended = false; self.audioReady = false;
+      self.offset = 0;
+      self.currentHitIndex = 0;
+      // *** OPTIMIZATION: Index to track the next hit object to spawn
+      self.nextHitToSpawn = 0;
+      self.ended = false;
+      self.audioReady = false;
 
       self.autoplay  = game.autoplay;
       self.autopilot = game.autopilot;
@@ -240,7 +248,7 @@ define(
 
       // geometry (osu)
       self.circleRadius = (109 - 9 * self.CS) / 2;
-      const circleDiam = 2 * self.circleRadius;
+      const circleDiam = 2 * self.circleRadius; // This is only used in createHitCircle/Slider now
 
       self.MehTime   = 200 - 10 * self.OD;
       self.GoodTime  = 140 - 8  * self.OD;
@@ -645,6 +653,9 @@ define(
 
       // populate
       this.populateHit = function (hit) {
+        // *** OPTIMIZATION: Prevent double-spawning if logic overlaps
+        if (hit.isSpawned) return;
+
         self.currentHitIndex += 1;
         hit.hitIndex = self.currentHitIndex;
         hit.objects = [];
@@ -653,9 +664,28 @@ define(
         if (hit.type === "circle")  self.createHitCircle(hit);
         if (hit.type === "slider")  self.createSlider(hit);
         if (hit.type === "spinner") self.createSpinner(hit);
-      };
-      for (let i = 0; i < self.hits.length; i++) this.populateHit(self.hits[i]);
 
+        // *** OPTIMIZATION: Mod logic moved here, applied on-spawn
+        if (self.modhidden) {
+          const i = hit.hitIndex - 1; // hit.hitIndex is 1-based
+          const prevHit = (i > 0) ? self.hits[i - 1] : null;
+          // Hide approach circle if not the first object AND prev object was not a spinner
+          if (hit.approach && prevHit && prevHit.type !== "spinner") {
+            hit.approach._setAlpha(0);
+          }
+        }
+        if (self.hideNumbers) {
+          if (hit.numbers) for (let j = 0; j < hit.numbers.length; j++) hit.numbers[j]._setAlpha(0);
+        }
+        // *** OPTIMIZATION: Mark as spawned
+        hit.isSpawned = true;
+      };
+
+      // *** OPTIMIZATION: This loop is removed. Objects are now populated on-demand.
+      // for (let i = 0; i < self.hits.length; i++) this.populateHit(self.hits[i]);
+
+      // *** OPTIMIZATION: These loops are removed. Mod logic is now in populateHit.
+      /*
       if (self.modhidden) {
         for (let i = 0; i < self.hits.length; i++) {
           const hit = self.hits[i];
@@ -668,6 +698,7 @@ define(
           if (hit.numbers) for (let j = 0; j < hit.numbers.length; j++) hit.numbers[j]._setAlpha(0);
         }
       }
+      */
 
       // ---- hitsounds (unchanged interface) ----
       self.curtimingid = 0;
@@ -722,12 +753,14 @@ define(
       };
 
       // Upcoming & culling
-      let futuremost = (self.track.hitObjects.length > 0) ? self.track.hitObjects[0].time : 0;
+      // *** OPTIMIZATION: futuremost is removed, waitinghitid is kept for breaks
       let waitinghitid = 0;
 
       this.updateUpcoming = function (time) {
+        // Keep advancing waitinghitid for break overlay logic
         while (waitinghitid < self.hits.length && self.hits[waitinghitid].endTime < time) waitinghitid++;
-        // cull
+
+        // cull (destroy) old objects that are off-screen
         for (let i = self.upcomingHits.length - 1; i >= 0; i--) {
           const hit = self.upcomingHits[i];
           const diff = hit.time - time;
@@ -735,17 +768,39 @@ define(
           if (hit.type === "slider") despawn -= hit.sliderTimeTotal;
           if (hit.type === "spinner") despawn -= (hit.endTime - hit.time);
           if (diff < despawn) {
-            self.upcomingHits.splice(i, 1);
-            try { hit._container?.remove(); } catch (e) {}
-            (hit.judgements || []).forEach(j => { try { j.remove(); } catch (e) {} });
+            self.upcomingHits.splice(i, 1); // Remove from active list
+            try { hit._container?.remove(); } catch (e) {} // Destroy DOM
+            (hit.judgements || []).forEach(j => { try { j.remove(); } catch (e) {} }); // Destroy judgements
             hit.destroyed = true;
           }
         }
-        // push within 3s
-        while (self.upcomingHits.length < self.hits.length && futuremost < time + 3000) {
-          const next = self.hits[self.upcomingHits.length];
-          self.upcomingHits.push(next);
-          if (next.time > futuremost) futuremost = next.time;
+
+        // *** OPTIMIZATION: Spawn new objects
+        // This loop checks the *main data array* (self.hits) and spawns objects
+        // that are about to appear within the 3-second window.
+        const spawnTimeWindow = time + 3000;
+        while (self.nextHitToSpawn < self.hits.length) {
+          const hit = self.hits[self.nextHitToSpawn];
+
+          // Calculate when the object will first appear
+          let appearTime;
+          if (hit.type === "spinner") {
+            // Spinners use a pre-calculated approach time
+            appearTime = hit.time - (self.approachTime + 300);
+          } else {
+            // Circles and sliders use the standard approach time
+            appearTime = hit.time - self.approachTime;
+          }
+
+          if (appearTime < spawnTimeWindow) {
+            // This object is in the window! Time to spawn (create) it.
+            self.populateHit(hit); // This creates the SVG/DOM elements
+            self.upcomingHits.push(hit); // Add it to the "active" list for updates/culling
+            self.nextHitToSpawn++; // Advance the spawn index
+          } else {
+            // This object is too far in the future. Stop checking for this frame.
+            break;
+          }
         }
       };
 
@@ -995,7 +1050,10 @@ define(
 
       // Update per frame
       this.updateHitObjects = function (time) {
+        // *** OPTIMIZATION: This now handles both spawning *and* culling
         self.updateUpcoming(time);
+        
+        // This loop now only iterates over the *active, spawned* objects
         for (let i = self.upcomingHits.length - 1; i >= 0; i--) {
           const hit = self.upcomingHits[i];
           if (hit.type === "circle")  self.updateHitCircle(hit, time);
