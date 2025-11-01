@@ -676,7 +676,7 @@
         // left: rank number + pfp
         const left = document.createElement('div'); left.className = 'entryLeft';
         const rankEl = document.createElement('div'); rankEl.className = 'rankNum'; rankEl.textContent = `#${idx + 1}`;
-        const pfp = document.createElement('img'); pfp.className = 'entryPfp'; pfp.src = it.pfp || 'assets/pfp.png'; pfp.alt = it.player || 'player';
+  const pfp = document.createElement('img'); pfp.className = 'entryPfp'; pfp.src = it.pfp || 'sprites/pfp.png'; pfp.alt = it.player || 'player';
         left.appendChild(rankEl); left.appendChild(pfp);
 
         // middle: player name and meta (max combo, accuracy)

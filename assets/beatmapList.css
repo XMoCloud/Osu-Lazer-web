@@ -209,7 +209,7 @@ body {
 .beatmapItemBg {
   position: absolute;
   inset: 0;
-  background: url('../assets/Placeholder.png') center/auto no-repeat; /* show more of image, no stretch */
+  background: url('../sprites/Placeholder.png') center/auto no-repeat; /* show more of image, no stretch */
   filter: brightness(0.5);
   z-index: 0;
 }

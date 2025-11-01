@@ -18,7 +18,6 @@
   const songTitleEl = document.getElementById('songTitle');
   const ctrlPrev = document.getElementById('ctrlPrev');
   const ctrlToggle = document.getElementById('ctrlToggle');
-  // We no longer rely on font icon node; we'll toggle class on ctrlToggle instead
   const ctrlNext = document.getElementById('ctrlNext');
   const clockEl = document.getElementById('clock');
   const progressFillEl = document.getElementById('progressFill');
