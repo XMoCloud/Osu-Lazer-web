@@ -55,7 +55,7 @@
 
   const mapStore = window.osuMapStore || null;
   if (!mapStore) {
-    console.error('osuMapStore is not available. Ensure scripts/mapStore.js is loaded.');
+    console.error('osuMapStore is not available. Ensure scripts/loaders/mapStore.js is loaded.');
   }
 
   // Fetch star ratings from API

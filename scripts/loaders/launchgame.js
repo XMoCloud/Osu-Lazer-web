@@ -160,3 +160,70 @@ async function launchGame(osublob, beatmapid, version) {
   };
   osu.load();
 }
+
+// Optional helper: start gameplay directly from game.html URL params
+(function attachURLLauncher(){
+  function createStatusBanner(){
+    const div = document.createElement('div');
+    Object.assign(div.style,{
+      position:'fixed', top:'16px', left:'50%', transform:'translateX(-50%)',
+      padding:'12px 18px', background:'rgba(0,0,0,0.7)', color:'#fff',
+      fontFamily:'Quicksand, sans-serif', letterSpacing:'0.04em', textTransform:'uppercase',
+      fontSize:'14px', borderRadius:'999px', display:'none', zIndex:'2000'
+    });
+    document.body.appendChild(div); return div;
+  }
+  async function startFromURL(){
+    try{
+      const params = new URLSearchParams(window.location.search);
+      const mapId = params.get('map');
+      const diffName = params.get('diff');
+      const diffBid = params.get('bid');
+      if (!mapId || !diffName) return; // not a direct game launch
+
+      const statusEl = createStatusBanner();
+      const show = (m)=>{ statusEl.textContent=m; statusEl.style.display='block'; };
+      const hide = ()=>{ statusEl.style.display='none'; };
+
+      show('Loading beatmap...');
+      if (!window.osuMapStore){
+        show('Beatmap storage unavailable.'); return;
+      }
+      const map = await window.osuMapStore.getMap(mapId);
+      if (!map || !map.oszBlob){ show('Beatmap data not found. Please re-import the map.'); return; }
+
+      const difficulty = (map.difficulties || []).find((d)=>{
+        if (diffBid && d.bid) return String(d.bid) === String(diffBid);
+        return (d.name || '').toLowerCase() === (diffName || '').toLowerCase();
+      }) || (map.difficulties && map.difficulties[0]);
+
+      const version = difficulty ? difficulty.name : diffName;
+      const beatmapId = (difficulty && difficulty.bid) ? difficulty.bid : (diffBid || map.beatmapID || map.id || version);
+
+      const sessionInfo = {
+        mapId,
+        diffName: version,
+        diffBid: beatmapId ? String(beatmapId) : null,
+        title: map.title || 'Unknown',
+        artist: map.artist || '',
+        creator: map.difficulties && map.difficulties.length ? (map.difficulties[0].creator || '') : '',
+        coverBlob: Boolean(map.coverBlob)
+      };
+      try { sessionStorage.setItem('osu:lastSession', JSON.stringify(sessionInfo)); } catch(_) {}
+      window.currentGameSession = sessionInfo;
+
+      // Ensure engine bits are ready (Osu/Playback/launchGame/zip/etc.)
+      if (typeof window.ensureGameEngineLoaded === 'function')
+        await window.ensureGameEngineLoaded();
+
+      hide();
+
+      const oszBlob = map.oszBlob;
+      const bidStr = beatmapId ? String(beatmapId) : version;
+      await window.launchGame(oszBlob, bidStr, version);
+    }catch(err){
+      console.error(err);
+    }
+  }
+  window.addEventListener('DOMContentLoaded', startFromURL);
+})();

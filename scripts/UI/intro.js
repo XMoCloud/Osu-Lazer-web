@@ -42,7 +42,7 @@
 
   // Simple playlist model to support future imports
   const playlist = [
-    { src: 'sounds/Trinagles.mp3', artist: 'cYsmix', title: 'Triangles' }
+    { src: 'hitsounds/Trinagles.mp3', artist: 'cYsmix', title: 'Triangles' }
   ];
   let currentTrackIndex = 0;
 
@@ -112,24 +112,7 @@
     gamma: 0.85            // smooth ease-out
   };
 
-  // Visualizer configuration/state
-  const viz = {
-    halfBands: 48,           // mirrored values for a symmetrical ring (total bars = 96)
-    minHz: 60,
-    maxHz: 16000,
-  barWidth: 2.4,           // wider bars since there are fewer of them
-  minLen: 4.0,             // px - subtle idle length
-  maxLen: 110.0,           // px primary range (extends well outside logo)
-  extraLen: 20.0,          // gentle overshoot when signal exceeds 1
-  rotSpeed: 18,            // deg/sec, slightly slower for smoother motion
-    bars: [],                // {g, rect}
-    vals: [],                // smoothed amplitudes [0..1]
-    angle: 0,                // rotation angle (deg)
-    svg: null,
-    gRot: null,
-    size: 0,                 // current wrap size in px (square)
-    radius: 0                // base radius in px
-  };
+  // (visualizer removed)
 
   // Hover spring state (bouncy on enter/leave)
   let hoverTarget = 0;   // 0 not hovered, 1 hovered
@@ -203,7 +186,7 @@
 
   async function preloadClickBuffer(){
     try {
-      const res = await fetch('sounds/PlayClick.mp3');
+  const res = await fetch('hitsounds/PlayClick.mp3');
       const arr = await res.arrayBuffer();
       clickBuffer = await audioCtx.decodeAudioData(arr);
     } catch (e) {
@@ -338,25 +321,7 @@
     const finalScale = beatScale * menuAndHoverScale;
     applyLogoTransform(finalScale, menuAndHoverScale);
 
-    // Update visualizer rotation and bars
-    updateVisualizer(dt);
-
-    // Move and scale the visualizer with the logo; also shift to bottom-right in beatmaps view
-    if (vizWrap) {
-      const tx = menuShiftX | 0;
-      const vizScale = (hoverScale * menuScale) * (viewBeatmaps ? beatmapsScale : 1);
-      let shiftX = 0, shiftY = 0;
-      if (viewBeatmaps) {
-        const margin = 16;
-        const bottomBar = 56;
-        // approximate ring size by wrap size and vizScale
-        const half = (viz.size * vizScale) / 2;
-        shiftX = Math.max(0, (window.innerWidth / 2) - margin - half);
-        shiftY = Math.max(0, (window.innerHeight / 2) - bottomBar - margin - half);
-      }
-      vizWrap.style.transform = `translate(calc(-50% + ${tx + (shiftX|0)}px), calc(-50% + ${(shiftY|0)}px)) scale(${vizScale.toFixed(4)})`;
-      vizWrap.style.transformOrigin = 'center center';
-    }
+    // (visualizer removed)
 
     // Position the menu buttons so they touch the right side of the logo
     if (menuStrip.classList.contains('open') && menuRight && logoStable) {
@@ -428,9 +393,7 @@
       const resume = () => { audioCtx.resume(); window.removeEventListener('click', resume); };
       window.addEventListener('click', resume);
     }
-    // Build the circular audio visualizer around the logo
-    buildVisualizer();
-    layoutVisualizer();
+  // (visualizer removed)
     if (!rafId) rafId = requestAnimationFrame(frame);
     if (autoOpenBeatmaps) {
       const playBtn = document.querySelector("#menuStrip .menuBtn.play");
@@ -514,32 +477,9 @@
     if (menuStrip.classList.contains('open')) {
       menuShiftTarget = -Math.min(320, Math.round(window.innerWidth * 0.18));
     }
-    layoutVisualizer();
   });
 
-  // ---------- Circular Visualizer Implementation ----------
-  function buildVisualizer() {
-    if (!vizWrap) return;
-    // Clear previous
-    vizWrap.innerHTML = '';
-    viz.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    viz.gRot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    viz.svg.appendChild(viz.gRot);
-    vizWrap.appendChild(viz.svg);
-
-    // Create mirrored bars arranged in full circle
-    viz.bars = [];
-    viz.vals = new Array(viz.halfBands).fill(0);
-    const totalBars = viz.halfBands * 2;
-    for (let i = 0; i < totalBars; i++) {
-      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      r.setAttribute('class', 'viz-bar');
-      g.appendChild(r);
-      viz.gRot.appendChild(g);
-      viz.bars.push({ g, r });
-    }
-  }
+  // (visualizer removed)
 
   // ---------- Menu buttons interactions ----------
   (function setupMenuButtons(){
@@ -802,100 +742,9 @@
   // Initialize current song title on load
   updateSongTitle();
 
-  function layoutVisualizer() {
-    if (!vizWrap || !viz.svg) return;
-    // Size the wrap slightly larger than the logo size
-    const lw = logo.offsetWidth || 400;
-    const size = Math.round(lw * 1.25);
-    viz.size = size;
-    vizWrap.style.width = `${size}px`;
-    vizWrap.style.height = `${size}px`;
+  // (visualizer removed)
 
-    // SVG viewBox and center
-    viz.svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
-    const cx = size / 2, cy = size / 2;
-    // Base radius inside the logo so bars emerge from behind the logo edge
-    viz.radius = Math.round((lw / 2) * 0.72);
-
-    // Position bars
-    const totalBars = viz.halfBands * 2;
-    const angleStep = 360 / totalBars;
-    const w = viz.barWidth;
-    for (let i = 0; i < totalBars; i++) {
-      const { g, r } = viz.bars[i];
-      const ang = i * angleStep;
-      g.setAttribute('transform', `translate(${cx},${cy}) rotate(${ang}) translate(0, -${viz.radius})`);
-      // Initialize tiny bar
-      r.setAttribute('x', (-w / 2).toFixed(2));
-      r.setAttribute('y', (-viz.minLen).toFixed(2));
-      r.setAttribute('width', w.toFixed(2));
-      r.setAttribute('height', viz.minLen.toFixed(2));
-      // Rectangular bars (no rounded corners)
-      r.setAttribute('rx', '0');
-      r.setAttribute('ry', '0');
-    }
-  }
-
-  function updateVisualizer(dt) {
-    if (!viz.svg || !analyser || !freqData) return;
-    
-    // Get fresh frequency data for the visualizer - CRITICAL for real-time
-    analyser.getByteFrequencyData(freqData);
-    
-    // Rotate group
-    viz.angle = (viz.angle + viz.rotSpeed * dt) % 360;
-    const size = viz.size;
-    const cx = size / 2, cy = size / 2;
-    viz.gRot.setAttribute('transform', `rotate(${viz.angle}, ${cx}, ${cy})`);
-
-    // Direct mapping: divide frequency bins evenly across our halfBands (mirrored later)
-    const hb = viz.halfBands;
-    const binCount = freqData.length;
-
-    for (let i = 0; i < hb; i++) {
-      // Sample a proportional block of frequency bins for this bar
-      let startBin = Math.floor((i / hb) * binCount);
-      let endBin = Math.floor(((i + 1) / hb) * binCount);
-      if (endBin <= startBin) endBin = Math.min(startBin + 1, binCount);
-
-      // Get average amplitude in this frequency range
-      let sum = 0;
-      for (let b = startBin; b < endBin; b++) {
-        sum += freqData[b];
-      }
-      const count = Math.max(1, endBin - startBin);
-      const avg = sum / count;
-
-      // Normalize and apply a noise floor to prevent constant bars
-      let normalized = avg / 255.0;
-      const noiseFloor = 0.1;
-      if (normalized < noiseFloor) {
-        normalized = 0;
-      } else {
-        normalized = (normalized - noiseFloor) / (1 - noiseFloor);
-        normalized = Math.pow(normalized, 0.9) * 1.1;
-      }
-
-      // Light smoothing: keep fast attack but controlled decay
-      const prev = viz.vals[i] || 0;
-      const up = 0.55, down = 0.4; // slightly quicker than previous to keep bars lively
-      const alpha = normalized > prev ? up : down;
-      viz.vals[i] = prev + (normalized - prev) * alpha;
-    }
-
-    // Apply mirrored values to full circle bars
-    const totalBars = hb * 2;
-    for (let i = 0; i < totalBars; i++) {
-      const idx = i % hb;
-      const v = viz.vals[idx];
-      const base = Math.min(1, Math.max(0, v));
-      const extra = Math.max(0, v - 1);
-      const len = viz.minLen + (viz.maxLen - viz.minLen) * base + viz.extraLen * extra;
-      const { r } = viz.bars[i];
-      r.setAttribute('y', (-len).toFixed(2));
-      r.setAttribute('height', len.toFixed(2));
-    }
-  }
+  // (visualizer removed)
 
   // Keyboard controls
   document.addEventListener('keydown', (e) => {
@@ -942,3 +791,4 @@
   });
 
 })();
+

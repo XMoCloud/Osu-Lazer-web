@@ -180,19 +180,6 @@ define(
       });
       host.appendChild(hud);
 
-      // Fallback helper (in case portal can’t be created for some reason)
-      function liftCursorToTop() {
-        const cursor =
-          document.getElementById("cursor") ||
-          document.querySelector(".cursor, .osu-cursor, .game-cursor, canvas.cursor, #osu-cursor, img#cursor");
-        if (cursor) {
-          try { document.body.appendChild(cursor); } catch (e) {}
-          cursor.style.position = "fixed";
-          cursor.style.zIndex = "2147483647";
-          cursor.style.pointerEvents = "none";
-        }
-      }
-
       // ---------- size ----------
       const gfx = (window.gfx = {});
       self.calcSize = function () {
@@ -225,16 +212,8 @@ define(
       self.ended = false;
       self.audioReady = false;
 
-      self.autoplay  = game.autoplay;
-      self.autopilot = game.autopilot;
-      self.relax     = game.relax;
-      self.modhidden = game.hidden;
+   
       self.playbackRate = 1.0;
-      if (game.nightcore) self.playbackRate *= 1.5;
-      if (game.daycore)   self.playbackRate *= 0.75;
-      self.hideNumbers = game.hideNumbers;
-      self.hideGreat   = game.hideGreat;
-
       self.endTime = self.hits[self.hits.length - 1].endTime + 1500;
       self.wait = Math.max(0, 1500 - self.hits[0].time);
 
@@ -243,12 +222,10 @@ define(
       self.CS = track.difficulty.CircleSize;
       self.AR = track.difficulty.ApproachRate;
       self.HP = track.difficulty.HPDrainRate;
-      if (game.hardrock) { self.OD = Math.min(self.OD * 1.4, 10); self.CS = Math.min(self.CS * 1.3, 10); self.AR = Math.min(self.AR * 1.4, 10); self.HP = Math.min(self.HP * 1.4, 10); }
-      if (game.easy) { self.OD *= 0.5; self.CS *= 0.5; self.AR *= 0.5; self.HP *= 0.5; }
 
       // geometry (osu)
       self.circleRadius = (109 - 9 * self.CS) / 2;
-      const circleDiam = 2 * self.circleRadius; // This is only used in createHitCircle/Slider now
+  
 
       self.MehTime   = 200 - 10 * self.OD;
       self.GoodTime  = 140 - 8  * self.OD;
@@ -282,11 +259,6 @@ define(
 
       // overlays
       let scoreModMultiplier = 1.0;
-      if (game.easy)      scoreModMultiplier *= 0.50;
-      if (game.daycore)   scoreModMultiplier *= 0.30;
-      if (game.hardrock)  scoreModMultiplier *= 1.06;
-      if (game.nightcore) scoreModMultiplier *= 1.12;
-      if (game.hidden)    scoreModMultiplier *= 1.06;
 
       self.loadingMenu  = new LoadingMenu({ width: window.innerWidth, height: window.innerHeight }, track);
       self.breakOverlay = new BreakOverlay({ width: window.innerWidth, height: window.innerHeight });
@@ -404,36 +376,14 @@ define(
             return;
           }
         }
-        // If we couldn't find a file inside the beatmap zip, try osuMapStore (cover blob)
-        (async function tryOsuMapStoreFallback() {
-          try {
-            const bid = (self.track && self.track.metadata && (self.track.metadata.BeatmapID || self.track.metadata.beatmapsetid)) || null;
-            if (bid && window.osuMapStore && typeof window.osuMapStore.getMap === 'function') {
-              const map = await window.osuMapStore.getMap(bid);
-              if (map && map.coverBlob) {
-                try { if (self._bgObjectUrl) URL.revokeObjectURL(self._bgObjectUrl); } catch (e) {}
-                const url = URL.createObjectURL(map.coverBlob);
-                self._bgObjectUrl = url;
-                document.body.dataset.bgUrl = url;
-                const fade = (typeof self.game?.backgroundDimRate === 'number') ? self.game.backgroundDimRate : 0.82;
-                const effectiveFade = Math.min(Math.max(0, fade), 0.8);
-                document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade})), url("${url}")`;
-                document.body.style.backgroundSize = 'cover';
-                document.body.style.backgroundRepeat = 'no-repeat';
-                document.body.style.backgroundPosition = 'center';
-                bgLayer.style.backgroundImage = 'none';
-                return;
-              }
-            }
-          } catch (e) { /* ignore */ }
-          // No default background fallback. If no beatmap background or
-          // cover is available, clear any page background so no missing
-          // resource is requested (prevents console 404 for skin/defaultbg.jpg).
-          try {
-            document.body.style.backgroundImage = '';
-            document.body.dataset.bgUrl = '';
-          } catch (e) {}
-        })();
+        // If we couldn't find a file inside the beatmap zip, stop here and report.
+        // No external fallbacks (osuMapStore) — surface a clear error and continue without a background.
+        try {
+          console.error("[playback] Beatmap background not found in archive", bgName || "<unknown>");
+          document.body.style.backgroundImage = '';
+          if (document.body && document.body.dataset) document.body.dataset.bgUrl = '';
+          bgLayer.style.backgroundImage = 'none';
+        } catch (e) { /* non-fatal */ }
       })();
 
       // ---- Judgements (HUD text) ----
@@ -696,25 +646,6 @@ define(
         // *** OPTIMIZATION: Mark as spawned
         hit.isSpawned = true;
       };
-
-      // *** OPTIMIZATION: This loop is removed. Objects are now populated on-demand.
-      // for (let i = 0; i < self.hits.length; i++) this.populateHit(self.hits[i]);
-
-      // *** OPTIMIZATION: These loops are removed. Mod logic is now in populateHit.
-      /*
-      if (self.modhidden) {
-        for (let i = 0; i < self.hits.length; i++) {
-          const hit = self.hits[i];
-          if (hit.approach && (i > 0 && self.hits[i - 1].type !== "spinner")) hit.approach._setAlpha(0);
-        }
-      }
-      if (self.hideNumbers) {
-        for (let i = 0; i < self.hits.length; i++) {
-          const hit = self.hits[i];
-          if (hit.numbers) for (let j = 0; j < hit.numbers.length; j++) hit.numbers[j]._setAlpha(0);
-        }
-      }
-      */
 
       // ---- hitsounds (unchanged interface) ----
       self.curtimingid = 0;
@@ -1062,7 +993,6 @@ define(
 
         this.updateJudgement(hit.judgements[0], time);
       };
-/* [Part 3/3: background dim update, render loop, lifecycle] */
 
       // Update per frame
       this.updateHitObjects = function (time) {

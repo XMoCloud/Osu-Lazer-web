@@ -69,7 +69,7 @@ define([], function () {
         hit.score < 0 &&
         dx * dx + dy * dy < r * r &&
         Math.abs(predict.time - hit.time) < playback.MehTime;
-      if (result) console.log("grace hit");
+      // silent: previously logged "grace hit" when prediction matched
       return result;
     };
   };
@@ -94,122 +94,8 @@ define([], function () {
       pb.game.updatePlayerActions = autopilotMod;
     }
 
-    function relaxMod(time) {
-      pb.game.down = true;
-      var cur = pb.hits[pb.auto.curid];
-      if (!cur) return;
-      var finalTime = cur.judgements[cur.judgements.length - 1].finalTime;
-      if (cur.score < 0) {
-        if (time >= finalTime) {
-          pb.auto.curid++;
-        } else if (cur.time <= time) {
-          checkClickdown();
-        }
-      } else {
-        pb.auto.curid++;
-      }
-    }
 
-    function autopilotMod(time) {
-      var spinRadius = 60;
-      var cur = pb.hits[pb.auto.curid];
-      if (!cur) return;
-      var finalTime = cur.judgements[cur.judgements.length - 1].finalTime;
-      var finalScore = cur.judgements[cur.judgements.length - 1].points;
-
-      if (finalScore < 0) {
-        if (time >= finalTime) {
-          pb.auto.curid++;
-          pb.auto.lasttime = finalTime;
-          pb.auto.lastx = pb.game.mouseX;
-          pb.auto.lasty = pb.game.mouseY;
-        } else if (cur.type != "circle" && time > cur.time) {
-          if (cur.type == "slider") {
-            pb.game.mouseX = cur.ball.x || cur.x;
-            pb.game.mouseY = cur.ball.y || cur.y;
-          } else {
-            var currentAngle = Math.atan2(pb.game.mouseY - cur.y, pb.game.mouseX - cur.x);
-            currentAngle += 0.8;
-            pb.game.mouseY = cur.y + spinRadius * Math.sin(currentAngle);
-            pb.game.mouseX = cur.x + spinRadius * Math.cos(currentAngle);
-          }
-        } else {
-          var targX = cur.x;
-          var targY = cur.y;
-          if (cur.type == "spinner") targY -= spinRadius;
-          var t =
-            (time - pb.auto.lasttime) / Math.max(0, cur.time - pb.auto.lasttime);
-          t = Math.max(0, Math.min(1, t));
-          t = 0.5 - Math.sin((Math.pow(1 - t, 3) - 0.5) * Math.PI) / 2; // easing
-          pb.game.mouseX = t * targX + (1 - t) * pb.auto.lastx;
-          pb.game.mouseY = t * targY + (1 - t) * pb.auto.lasty;
-        }
-      } else {
-        pb.auto.curid++;
-        pb.auto.lasttime = time;
-        pb.auto.lastx = pb.game.mouseX;
-        pb.auto.lasty = pb.game.mouseY;
-      }
-    }
-
-    function autoMod(time) {
-      var spinRadius = 60;
-      var cur = pb.auto.currentObject;
-      // auto move cursor
-      if (pb.game.down && cur) {
-        if (cur.type == "circle" || time > cur.endTime) {
-          pb.game.down = false;
-          pb.auto.currentObject = null;
-          pb.auto.lasttime = time;
-          pb.auto.lastx = pb.game.mouseX;
-          pb.auto.lasty = pb.game.mouseY;
-        } else if (cur.type == "slider") {
-          pb.game.mouseX = cur.ball.x || cur.x;
-          pb.game.mouseY = cur.ball.y || cur.y;
-        } else {
-          var currentAngle = Math.atan2(pb.game.mouseY - cur.y, pb.game.mouseX - cur.x);
-          currentAngle += 0.8;
-          pb.game.mouseY = cur.y + spinRadius * Math.sin(currentAngle);
-          pb.game.mouseX = cur.x + spinRadius * Math.cos(currentAngle);
-        }
-      }
-      cur = pb.auto.currentObject;
-      while (pb.auto.curid < pb.hits.length && pb.hits[pb.auto.curid].time < time) {
-        if (pb.hits[pb.auto.curid].score < 0) {
-          pb.game.mouseX = pb.hits[pb.auto.curid].x;
-          pb.game.mouseY = pb.hits[pb.auto.curid].y;
-          if (pb.hits[pb.auto.curid].type == "spinner") pb.game.mouseY -= spinRadius;
-          pb.game.down = true;
-          checkClickdown();
-        }
-        ++pb.auto.curid;
-      }
-      if (!cur && pb.auto.curid < pb.hits.length) {
-        cur = pb.hits[pb.auto.curid];
-        pb.auto.currentObject = cur;
-      }
-      if (!cur || cur.time > time + pb.approachTime) {
-        pb.auto.lasttime = time;
-        return;
-      }
-      if (!pb.game.down) {
-        var targX = cur.x;
-        var targY = cur.y;
-        if (cur.type == "spinner") targY -= spinRadius;
-        var t = (time - pb.auto.lasttime) / (cur.time - pb.auto.lasttime);
-        t = Math.max(0, Math.min(1, t));
-        t = 0.5 - Math.sin((Math.pow(1 - t, 1.5) - 0.5) * Math.PI) / 2; // easing
-        pb.game.mouseX = t * targX + (1 - t) * pb.auto.lastx;
-        pb.game.mouseY = t * targY + (1 - t) * pb.auto.lasty;
-
-        var diff = time - cur.time;
-        if (diff > -8) {
-          pb.game.down = true;
-          checkClickdown();
-        }
-      }
-    }
-
+   
     var movehistory = [{ x: 512 / 2, y: 384 / 2, t: new Date().getTime() }];
 
     pb.game.mouse = function (t) {

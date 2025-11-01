@@ -15,7 +15,7 @@
 	</head>
 	<body>
 		<!-- Background music (must continue through intro and into main) -->
-		<audio id="bgm" src="sounds/Trinagles.mp3" preload="auto"></audio>
+		<audio id="bgm" src="hitsounds/Trinagles.mp3" preload="auto"></audio>
 
 		<!-- Intro screen with video -->
 		<section id="intro" aria-label="Intro video">
@@ -133,10 +133,10 @@
 		</main>
 
 		<!-- SFX -->
-		<audio id="sfxOpen" src="sounds/logoClick.mp3" preload="auto"></audio>
-		<audio id="sfxBack" src="sounds/backToMenu.mp3" preload="auto"></audio>
-		<audio id="sfxHover" src="sounds/menuHover.mp3" preload="auto"></audio>
-		<audio id="sfxPlayClick" src="sounds/PlayClick.mp3" preload="auto"></audio>
+		<audio id="sfxOpen" src="hitsounds/logoClick.mp3" preload="auto"></audio>
+		<audio id="sfxBack" src="hitsounds/backToMenu.mp3" preload="auto"></audio>
+		<audio id="sfxHover" src="hitsounds/menuHover.mp3" preload="auto"></audio>
+		<audio id="sfxPlayClick" src="hitsounds/PlayClick.mp3" preload="auto"></audio>
 
 
 		<div id="game-area" hidden aria-label="Gameplay area"></div>
@@ -153,12 +153,10 @@
 			</div>
 		</div>
 
-		<script src="scripts/intro.js" defer></script>
-		<script src="scripts/mapStore.js" defer></script>
-		<script src="scripts/jsloader.js" defer></script>
-		<script src="scripts/gameEngineLoader.js" defer></script>
-		<script src="scripts/settings.js" defer></script>
-		<script src="scripts/launchgame.js" defer></script>
-		<script src="scripts/importer.js" defer></script>
+		<script src="scripts/UI/intro.js" defer></script>
+		<script src="scripts/loaders/mapStore.js" defer></script>
+		<script src="scripts/loaders/jsloader.js" defer></script>
+		<script src="scripts/loaders/launchgame.js" defer></script>
+		<script src="scripts/loaders/importer.js" defer></script>
 	</body>
 </html>

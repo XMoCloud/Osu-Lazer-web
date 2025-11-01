@@ -1,6 +1,8 @@
 
 define([],
 function() {
+    // Keep the same subdivision constant used elsewhere
+    const CURVE_POINTS_SEPERATION = 3; // (typo kept for compatibility)
     // Adapted from CircumscribedCircle.java @ github.com/itdelatrisu/opsu
     function CircumscribedCircle(hit) {
 
@@ -51,14 +53,14 @@ function() {
             arcAng = expectAng; // truncate to given len
         }
         else {
-            console.warn("[curve] P shorter than given", arcAng / expectAng);
+            // Silent truncation: some maps have slight discrepancies due to rounding.
         }
 
         // now use it for our new end angle
         endAng = (endAng > startAng) ? startAng + arcAng : startAng - arcAng;
 
         // calculate points
-        var step = Math.floor(hit.pixelLength / CURVE_POINTS_SEPERATION);
+    var step = Math.floor(hit.pixelLength / CURVE_POINTS_SEPERATION);
         var curve = new Array(step + 1);
 
         pointAt = function(t) {
@@ -112,18 +114,8 @@ function() {
     }
 
     function intersect(a, ta, b, tb) {
-        // xy = a + ta * t = b + tb * u
-        // t =(b + tb*u -a)/ta
-        //t(x) == t(y)
-        //(b.x + tb.x*u -a.x)/ta.x = (b.y + tb.y*u -a.y)/ta.y
-        // b.x*ta.y + tb.x*u*ta.y -a.x*ta.y = b.y*ta.x + tb.y*u*ta.x -a.y*ta.x
-        // tb.x*u*ta.y - tb.y*u*ta.x= b.y*ta.x  -a.y*ta.x -b.x*ta.y +a.x*ta.y
-        //u *(tb.x*ta.y - tb.y*ta.x) = (b.y-a.y)ta.x +(a.x-b.x)ta.y
-        //u = ((b.y-a.y)ta.x +(a.x-b.x)ta.y) / (tb.x*ta.y - tb.y*ta.x);
-
         var des = tb.x * ta.y - tb.y * ta.x;
         if (Math.abs(des) < 0.00001) {
-            console.warn("[curve] encountering straight P slider");
             return undefined;
         }
         var u = ((b.y - a.y) * ta.x + (a.x - b.x) * ta.y) / des;

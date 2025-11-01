@@ -117,15 +117,7 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
       ];
       await preloadImages(SKIN_ASSETS);
 
-      // Optional: bitmap font (fallbacks to CSS if missing)
-      try {
-        const link = document.createElement("link");
-        link.rel = "preload";
-        link.as = "font";
-        link.href = "fonts/venera.fnt";
-        link.crossOrigin = "anonymous";
-        document.head.appendChild(link);
-      } catch (_) {}
+      // Removed old bitmap font preload (venera.fnt) to avoid unused-preload warnings.
 
       window.skinReady = true;
       if (skinProgress) skinProgress.classList.add("finished");

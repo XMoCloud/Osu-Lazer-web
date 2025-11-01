@@ -1,4 +1,34 @@
-define(["underscore", "curves/CurveType"], function(_, CurveType) {
+define(["underscore"], function(_) {
+    // Inline of CurveType used by Bezier2
+    function CurveType() {
+        // Points along the curve
+        this.curve = [];
+        // Distance between a given point and the previous point
+        this.curveDistance = [];
+        // Number of points along this curve
+        this.ncurve = 0;
+        // Total distances of this curve
+        this.totalDistance = 0;
+    }
+    CurveType.prototype.init = function init(approxLength) {
+        // Subdivide the curve
+        this.ncurve = Math.floor(approxLength/5) + 2;
+        for (var i = 0; i < this.ncurve; i++) {
+            this.curve.push(this.pointAt(i / (this.ncurve - 1)));
+        }
+        // Find distance of each point from the previous point
+        for (var j = 0; j < this.ncurve; j++) {
+            if (j === 0) {
+                this.curveDistance.push(0);
+            } else {
+                var dx = this.curve[j].x - this.curve[j-1].x;
+                var dy = this.curve[j].y - this.curve[j-1].y;
+                this.curveDistance.push(Math.hypot(dx, dy));
+                this.totalDistance += this.curveDistance[j];
+            }
+        }
+    };
+
     // Adapted from Bezier2.java from github://itdelatrisu/opsu
     function Bezier2(points) {
         CurveType.call(this);
