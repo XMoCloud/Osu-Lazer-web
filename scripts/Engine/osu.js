@@ -1,5 +1,5 @@
-define(["underscore", "osu-audio", "curves/LinearBezier", "curves/CircumscribedCircle"],
-function(_, OsuAudio, LinearBezier, CircumscribedCircle) {
+define(["underscore", "AudioEngine", "curves/LinearBezier", "curves/CircumscribedCircle"],
+function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
     var HIT_TYPE_CIRCLE = 1,
         HIT_TYPE_SLIDER = 2,
         HIT_TYPE_NEWCOMBO = 4,
@@ -365,7 +365,7 @@ function(_, OsuAudio, LinearBezier, CircumscribedCircle) {
                 reader.onload = function(e) {
                     var buffer = e.target.result;
                     console.log("Loaded blob");
-                    self.audio = new OsuAudio(mp3_raw.name.toLowerCase(), buffer, function() {
+                    self.audio = new AudioEngine(mp3_raw.name.toLowerCase(), buffer, function() {
                         if (self.onready) {
                             self.onready();
                         }
@@ -393,12 +393,6 @@ function(_, OsuAudio, LinearBezier, CircumscribedCircle) {
             let hit = track.hitObjects[i];
             if (hit.type == "slider") {
                 if (hit.sliderType === "P" && hit.keyframes.length == 2) {
-                    // handle straight P slider
-                    // Vec2f nora = new Vec2f(sliderX[0] - x, sliderY[0] - y).nor();
-                    // Vec2f norb = new Vec2f(sliderX[0] - sliderX[1], sliderY[0] - sliderY[1]).nor();
-                    // if (Math.abs(norb.x * nora.y - norb.y * nora.x) < 0.00001)
-                    //     return new LinearBezier(this, false, scaled);  // vectors parallel, use linear bezier instead
-                    // else
                     hit.curve = new CircumscribedCircle(hit);
                     if (hit.curve.length == 0) // (not sure here) fallback
                         hit.curve = new LinearBezier(hit, hit.sliderType === "L");

@@ -101,7 +101,7 @@
     }
   }
 
-  // ----- DOM Score Overlay (no PIXI) ---------------------------------------
+  // ----- DOM Score Overlay ---------------------------------------
   class ScoreOverlay {
     /**
      * @param {{width:number,height:number}} windowfield
@@ -201,7 +201,7 @@
       host.appendChild(this._root);
     }
 
-    // ---------- API parity methods (no PIXI) ----------
+    // ---------- API parity methods ----------
     resize(windowfield) {
       this.field = windowfield || { width: innerWidth, height: innerHeight };
       this.scaleMul = this.field.height / 800;

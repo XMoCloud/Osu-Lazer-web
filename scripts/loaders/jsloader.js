@@ -43,7 +43,7 @@ window.beatmaplistLoadedCallback = function () {
                   underscore: "lib/underscore",
                   sound: "lib/sound",
                   osu: "Engine/osu",
-                  "osu-audio": "Engine/osu-audio",
+                  AudioEngine: "Engine/AudioEngine",
                   playback: "Engine/playback",
                   playerActions: "Engine/playerActions",
                   SliderMesh: "Engine/SliderMesh"

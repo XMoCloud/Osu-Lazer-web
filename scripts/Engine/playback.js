@@ -1,5 +1,4 @@
-﻿/* playback.js — DOM/SVG renderer (no PIXI). [Part 1/3] */
-define(
+﻿define(
   ["osu", "playerActions", "SliderMesh", "overlay/score", "overlay/loading", "overlay/break"],
   function (Osu, setPlayerActions, SliderMesh, ScoreOverlay, LoadingMenu, BreakOverlay) {
     "use strict";
@@ -308,7 +307,6 @@ define(
         updateCursorPortal(self.game, gfx);
       };
       self.load = function () { self.osu.load_mp3(self.track); };
-/* [Part 2/3: judgements, creation of hitobjects, updates] */
 
       // pause/resume
       self.game.paused = false;
@@ -1029,7 +1027,6 @@ define(
           } catch (e) { /* fall through to legacy handling */ }
         }
 
-        // legacy: apply to the sibling created in Part 1 (solid black overlay)
         host.querySelectorAll(':scope > div').forEach(n => {
           // the second layer we added has background:#000 and zIndex 2
           if (n !== null && n.style && n.style.background === 'rgb(0, 0, 0)') {
