@@ -964,13 +964,34 @@
   }
 
   window.importFiles = async function(fileList){
-    if (!fileList || !fileList.length) return;
+    // Normalize input: accept a single File, FileList, DataTransferItemList, or an Array of Files
+    let filesArray = [];
+    if (!fileList) return;
+    try {
+      if (fileList instanceof File) filesArray = [fileList];
+      else if (fileList instanceof FileList) filesArray = Array.from(fileList);
+      else if (Array.isArray(fileList)) filesArray = fileList.slice();
+      else if (fileList.items && typeof fileList.items === 'object') {
+        // DataTransferItemList from a drop event
+        for (let i = 0; i < fileList.items.length; i++) {
+          const it = fileList.items[i];
+          if (it && it.kind === 'file') {
+            const f = it.getAsFile(); if (f) filesArray.push(f);
+          }
+        }
+      } else if (fileList.files && fileList.files instanceof FileList) filesArray = Array.from(fileList.files);
+      else filesArray = Array.from(fileList);
+    } catch (e) {
+      console.warn('importFiles: failed to normalize file list', e);
+      return;
+    }
+    if (!filesArray.length) return;
     showLoadingOverlay();
     const results = [];
     let hasSuccessful = false;
     let hasInvalid = false;
-    for (let i=0;i<fileList.length;i++){
-      const f = fileList[i];
+    for (let i = 0; i < filesArray.length; i++) {
+      const f = filesArray[i];
       console.log('Importing file', f.name);
       if (f.name.toLowerCase().endsWith('.osz')) {
         const result = await importOsz(f);
