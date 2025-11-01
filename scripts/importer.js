@@ -252,7 +252,7 @@
   });
 
   function findBestAudioFile(files){
-    const audioExts = ['.mp3','.m4a'];
+    const audioExts = ['.mp3','.m4a','.ogg'];
     // prefer those named like audio files or common audio names
     let candidates = [];
     Object.keys(files).forEach(name => {
@@ -792,36 +792,81 @@
               if (L.indexOf('spinner') !== -1) spinnerCount++;
             }
           }
-          const complexity = objCount + sliderCount * 2 + spinnerCount * 0.5;
-          const estStars = Math.max(0.5, Math.log10(1 + complexity) * 2.5);
           const diffInfo = {
             name: diffName,
-            stars: estStars,
-            starsRounded: Math.round(estStars * 10) / 10,
+            stars: 0,
+            starsRounded: 0,
             bid: diffBeatmapID || beatmapID,
             ar,
             cs,
             hp,
             od
           };
-          console.log(`Difficulty ${diffName}: objCount=${objCount}, sliders=${sliderCount}, spinners=${spinnerCount}, complexity=${complexity}, estStars=${estStars}`);
+          console.log(`Difficulty ${diffName}: objCount=${objCount}, sliders=${sliderCount}, spinners=${spinnerCount}`);
           difficulties.push(diffInfo);
         } catch (e) {
           console.warn('Failed to parse difficulty', name, e);
         }
       }
 
+      // Prefer deriving BeatmapSetID from the .osz filename or top-level folder
+      // names. This is the primary method now — it will override any ID found
+      // in individual .osu files. Many distributed .osz files include a leading
+      // numeric set id in the filename (e.g. "21949 ... .osz") or folder.
+      try {
+        // Try from the uploaded file name first (primary)
+        const nameMatch = String(file.name || '').match(/^(\d+)\b/);
+        if (nameMatch) {
+          if (beatmapSetID && String(beatmapSetID) !== nameMatch[1]) {
+            console.log('Overriding beatmapSetID from metadata', beatmapSetID, '->', nameMatch[1]);
+          }
+          beatmapSetID = nameMatch[1];
+          console.log('Using beatmapSetID from osz filename:', beatmapSetID);
+        } else {
+          // Inspect zip entries for a top-level folder with numeric prefix
+          const topSegments = Object.keys(entries).map(k => String(k).split('/')[0]);
+          for (const seg of topSegments) {
+            const segMatch = String(seg || '').match(/^(\d+)\b/);
+            if (segMatch) {
+              if (beatmapSetID && String(beatmapSetID) !== segMatch[1]) {
+                console.log('Overriding beatmapSetID from metadata', beatmapSetID, '->', segMatch[1]);
+              }
+              beatmapSetID = segMatch[1];
+              console.log('Using beatmapSetID from zip entries:', beatmapSetID);
+              break;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to derive BeatmapSetID from filename/entries', e);
+      }
+
       // Fetch accurate stars from API if BeatmapSetID is available
       if (beatmapSetID) {
         try {
+          console.log('Requesting star data for beatmapSetID:', beatmapSetID);
           const starData = await fetchStarsFromAPI(beatmapSetID);
-          if (starData) {
+          if (!starData || !Array.isArray(starData) || starData.length === 0) {
+            console.log('No star data returned from API for set', beatmapSetID);
+          } else {
+            // Robust matching: try multiple bid field names, and fallback to matching by version name
             for (let diff of difficulties) {
-              const apiEntry = starData.find(d => d.bid == diff.bid);
-              if (apiEntry) {
-                diff.stars = apiEntry.star;
-                diff.starsRounded = Math.round(apiEntry.star * 10) / 10;
-                console.log(`Updated ${diff.name} stars to ${diff.stars} from API`);
+              let apiEntry = null;
+              // try matching by bid/beatmap id if available
+              if (diff.bid) {
+                apiEntry = starData.find(d => d.bid == diff.bid || d.beatmap_id == diff.bid || d.beatmapid == diff.bid || d.beatmapId == diff.bid);
+              }
+              // fallback: try matching by version/name (case-insensitive trimmed)
+              if (!apiEntry && diff.name) {
+                const lowerName = String(diff.name).trim().toLowerCase();
+                apiEntry = starData.find(d => d.version && String(d.version).trim().toLowerCase() === lowerName);
+              }
+              if (apiEntry && typeof apiEntry.star !== 'undefined') {
+                diff.stars = Number(apiEntry.star);
+                diff.starsRounded = Math.round(Number(apiEntry.star) * 10) / 10;
+                console.log(`Updated ${diff.name} stars to ${diff.stars} from API (matched entry bid/version)`);
+              } else {
+                console.log(`No API star entry matched for diff '${diff.name}' (bid='${diff.bid}').`);
               }
             }
           }

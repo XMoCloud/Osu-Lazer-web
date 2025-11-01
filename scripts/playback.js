@@ -8,8 +8,8 @@ define(
     function repeatclamp(a) { a %= 2; return a > 1 ? 2 - a : a; }
 
     // === Visual tuning (requested) ===
-    const FILL_ALPHA_CIRCLE = 0.6;        // circle white fill opacity
-    const SLIDER_BODY_ALPHA_FACTOR = 0.6; // slider body transparency
+    const FILL_ALPHA_CIRCLE = 0.7;        // circle white fill opacity
+    const SLIDER_BODY_ALPHA_FACTOR = 0.7; // slider body transparency
 
     const SVG_NS = "http://www.w3.org/2000/svg";
     const XLINK_NS = "http://www.w3.org/1999/xlink";
@@ -388,7 +388,7 @@ define(
               try { if (self._bgObjectUrl && self._bgObjectUrl !== url) URL.revokeObjectURL(self._bgObjectUrl); } catch (e) {}
               self._bgObjectUrl = url;
               document.body.dataset.bgUrl = url;
-              const fade = (typeof self.game?.backgroundDimRate === 'number') ? self.game.backgroundDimRate : 0.82;
+              const fade = (typeof self.game?.backgroundDimRate === 'number') ? self.game.backgroundDimRate : 0.9;
               const effectiveFade = Math.min(Math.max(0, fade), 0.9); // cap at 80% so bg remains visible
               document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade})), url("${url}")`;
               document.body.style.backgroundSize = 'cover';
@@ -396,7 +396,11 @@ define(
               document.body.style.backgroundPosition = 'center';
               // keep bgLayer empty (we render background via body now)
               bgLayer.style.backgroundImage = 'none';
-            }, function () { setBg("skin/defaultbg.jpg"); });
+            }, function () {
+              // No default background: if the beatmap's event-specified file
+              // isn't available, don't set a fallback image to avoid 404s.
+              try { bgLayer.style.backgroundImage = 'none'; } catch (e) {}
+            });
             return;
           }
         }
@@ -422,14 +426,13 @@ define(
               }
             }
           } catch (e) { /* ignore */ }
-          // fallback to default background but keep it dimmed via body as well
-          const defaultBg = "skin/defaultbg.jpg";
-          const defaultFade = 0.8;
-          document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${defaultFade}), rgba(0,0,0,${defaultFade})), url("${defaultBg}")`;
-          document.body.style.backgroundSize = 'cover';
-          document.body.style.backgroundRepeat = 'no-repeat';
-          document.body.style.backgroundPosition = 'center';
-          document.body.dataset.bgUrl = defaultBg;
+          // No default background fallback. If no beatmap background or
+          // cover is available, clear any page background so no missing
+          // resource is requested (prevents console 404 for skin/defaultbg.jpg).
+          try {
+            document.body.style.backgroundImage = '';
+            document.body.dataset.bgUrl = '';
+          } catch (e) {}
         })();
       })();
 
@@ -593,15 +596,28 @@ define(
           hit.objects.push(tk.g);
         }
 
-        // Reverse arrows
+        // Reverse arrows: make smaller and rotate to face along the slider path
         if (hit.repeat > 1) {
           const p = hit.curve.curve[hit.curve.curve.length - 1];
-          const ra = makeSpriteImage(hit._container, `sprites/reversearrow.png`, p.x, p.y, 0.72 * 2 * self.circleRadius, 0);
+          // choose an inward direction along the curve: vector from previous to last
+          const prev = hit.curve.curve[Math.max(0, hit.curve.curve.length - 2)];
+          const dirX = prev.x - p.x;
+          const dirY = prev.y - p.y;
+          const angle = Math.atan2(dirY, dirX);
+          // smaller arrow (45% of circle radius diameter)
+          const ra = makeSpriteImage(hit._container, `sprites/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
+          ra.img._setRot(angle);
           hit.reverse = ra.img; hit.objects.push(ra.g);
         }
         if (hit.repeat > 2) {
           const p = hit.curve.curve[0];
-          const rb = makeSpriteImage(hit._container, `sprites/reversearrow.png`, p.x, p.y, 0.72 * 2 * self.circleRadius, 0);
+          // inward direction from first toward next point
+          const next = hit.curve.curve[Math.min(hit.curve.curve.length - 1, 1)];
+          const dirX = next.x - p.x;
+          const dirY = next.y - p.y;
+          const angle = Math.atan2(dirY, dirX);
+          const rb = makeSpriteImage(hit._container, `sprites/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
+          rb.img._setRot(angle);
           hit.reverse_b = rb.img; hit.objects.push(rb.g);
           hit.reverse_b._setAlpha(0);
         }

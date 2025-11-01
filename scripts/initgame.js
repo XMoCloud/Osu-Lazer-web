@@ -113,8 +113,7 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
         "sprites/spinnerbase.png",
         "sprites/spinnerprogress.png",
         "sprites/spinnertop.png",
-        "sprites/cursor.png",
-        "skin/defaultbg.jpg"
+        "sprites/cursor.png"
       ];
       await preloadImages(SKIN_ASSETS);
 

@@ -321,7 +321,9 @@ function(_, OsuAudio, LinearBezier, CircumscribedCircle) {
                     img.src = URL.createObjectURL(blob);
                 });
             } else {
-                img.src = "skin/defaultbg.jpg";
+                // No beatmap-specified cover — do not load a skin default background
+                // to avoid 404s. Leave img.src empty so no network request is made.
+                try { img.removeAttribute('src'); } catch (e) { img.src = ''; }
             }
         };
 
