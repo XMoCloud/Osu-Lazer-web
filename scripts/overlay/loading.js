@@ -34,12 +34,22 @@ define([], function () {
 }
 .loading-menu-title { font-size: 24px; }
 .loading-menu-sub   { font-size: 14px; }
-.loading-menu-dot {
+  .loading-menu-dot {
   position: absolute; left: 50%; top: 50%;
-  width: 24px; height: 24px;
-  transform-origin: 50% 40%; /* like anchor(0.5, 0.3) */
+  width: 36px; height: 36px;
+  transform-origin: 50% 50%;
   pointer-events: none;
   transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 4px solid rgba(255,255,255,0.95);
+  border-top-color: rgba(255,255,255,0.15);
+  box-sizing: border-box;
+  animation: loading-spin 1s linear infinite;
+}
+
+@keyframes loading-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
 }
 `;
     const style = document.createElement('style');
@@ -76,10 +86,10 @@ define([], function () {
       this.sourcetext = this._makeText('loading-menu-text loading-menu-sub',   `Source: ${meta.Source || '-'}`);
       this.mappertext = this._makeText('loading-menu-text loading-menu-sub',   `Mapper: ${meta.Creator || '-'}`);
 
-      this.loading = document.createElement('img');
-      this.loading.className = 'loading-menu-dot';
-      this.loading.src = 'sprites/dot.png';
-      this._root.appendChild(this.loading);
+  // Use a CSS-based circular spinner instead of a rotating PNG
+  this.loading = document.createElement('div');
+  this.loading.className = 'loading-menu-dot';
+  this._root.appendChild(this.loading);
 
       this.resize(windowfield || { width: window.innerWidth, height: window.innerHeight });
     }
@@ -131,9 +141,8 @@ define([], function () {
 
     hide() { this.hidden = true; }
 
-    updateloading(timestamp) {
-      const angleRad = timestamp / 128;
-      this.loading.style.transform = `translate(-50%, -50%) rotate(${angleRad}rad)`;
+    updateloading(/*timestamp*/) {
+      // No-op: spinner is animated with CSS now.
     }
 
     update(timestamp) {

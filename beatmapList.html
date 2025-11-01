@@ -10,6 +10,19 @@
   <!-- Full page background uses the selected beatmap background -->
   <div class="pageBackground"></div>
 
+  <!-- Beatmap info box at top left -->
+  <div id="beatmapInfoBox" style="display: none;">
+    <div class="infoTitle"></div>
+    <div class="infoArtist"></div>
+    <div class="infoStats">
+      <span class="infoStarTag"></span>
+      <span class="infoStat">HP: <span class="infoHP"></span></span>
+      <span class="infoStat">ACC: <span class="infoOD"></span></span>
+      <span class="infoStat">AR: <span class="infoAR"></span></span>
+      <span class="infoStat">CS: <span class="infoCS"></span></span>
+    </div>
+  </div>
+
   <!-- Right-side search box -->
   <div class="searchContainer">
     <input type="text" class="searchBox" placeholder="Search..." aria-label="Search beatmaps">
@@ -20,7 +33,13 @@
     <!-- Dynamically populated beatmap items will be inserted here -->
   </div>
 
-  <!-- Leaderboard removed from static markup — populate dynamically if needed -->
+  <!-- Left-side leaderboard (kept as dynamic container). If no scores available show placeholder -->
+  <div class="leaderboardContainer">
+    <div class="leaderboardHeader"><span>Local Leaderboard</span></div>
+    <div class="leaderboardList" id="leaderboardList">
+      <div class="scoreEntry placeholder"><div class="playerInfo"><div class="playerName">No scores</div></div></div>
+    </div>
+  </div>
 
   <!-- Bottom bar with Back button -->
   <div class="bottomBar"></div>
@@ -29,5 +48,22 @@
   <button class="backButton" aria-label="Back to menu">
     <span class="backButtonContent">Back</span>
   </button>
+
+  <!-- Scripts -->
+  <script src="scripts/mapStore.js" defer></script>
+  <script src="scripts/jsloader.js" defer></script>
+  <script src="scripts/gameEngineLoader.js" defer></script>
+  <script src="scripts/importer.js" defer></script>
+  <script>
+    // Handle back button click on standalone beatmap list page
+    document.addEventListener('DOMContentLoaded', () => {
+      const backBtn = document.querySelector('.backButton');
+      if (backBtn) {
+        backBtn.addEventListener('click', () => {
+          window.location.href = 'index.html';
+        });
+      }
+    });
+  </script>
 </body>
 </html>
