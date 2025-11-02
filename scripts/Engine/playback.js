@@ -236,23 +236,12 @@
       // precompute fades
       for (let i = 0; i < self.hits.length; i++) {
         const hit = self.hits[i];
-        if (self.modhidden && (i > 0 && self.hits[i - 1].type !== "spinner")) {
-          hit.objectFadeInTime   = 0.4 * self.approachTime;
-          hit.objectFadeOutOffset= -0.6 * self.approachTime;
-          hit.circleFadeOutTime  = 0.3 * self.approachTime;
-        } else {
-          hit.objectFadeInTime   = Math.min(400, self.approachTime);
-          hit.circleFadeOutTime  = 100;
-          hit.objectFadeOutOffset= self.MehTime;
-        }
+        hit.objectFadeInTime   = Math.min(400, self.approachTime);
+        hit.circleFadeOutTime  = 100;
+        hit.objectFadeOutOffset= self.MehTime;
         if (hit.type === "slider") {
-          if (self.modhidden && (i>0 && self.hits[i-1].type !== "spinner")) {
-            hit.fadeOutOffset   = -0.6 * self.approachTime;
-            hit.fadeOutDuration = hit.sliderTimeTotal - hit.fadeOutOffset;
-          } else {
-            hit.fadeOutOffset   = hit.sliderTimeTotal;
-            hit.fadeOutDuration = 300;
-          }
+          hit.fadeOutOffset   = hit.sliderTimeTotal;
+          hit.fadeOutDuration = 300;
         }
       }
 
@@ -439,7 +428,7 @@
         if (!div) return;
         if (Number.isFinite(x) && Number.isFinite(y)) { div._x = x; div._y = y; div._updatePos(); }
         div._points = points; div._t0 = time;
-        if (!self.hideGreat || points !== 300) div.textContent = judgementText(points);
+        div.textContent = judgementText(points);
         div.style.color = (points === 0) ? "#ed1121" : (points === 50) ? "#ffcc22" : (points === 100) ? "#88b300" : "#66ccff";
         div.style.opacity = "1";
       };
@@ -629,18 +618,6 @@
         if (hit.type === "slider")  self.createSlider(hit);
         if (hit.type === "spinner") self.createSpinner(hit);
 
-        // *** OPTIMIZATION: Mod logic moved here, applied on-spawn
-        if (self.modhidden) {
-          const i = hit.hitIndex - 1; // hit.hitIndex is 1-based
-          const prevHit = (i > 0) ? self.hits[i - 1] : null;
-          // Hide approach circle if not the first object AND prev object was not a spinner
-          if (hit.approach && prevHit && prevHit.type !== "spinner") {
-            hit.approach._setAlpha(0);
-          }
-        }
-        if (self.hideNumbers) {
-          if (hit.numbers) for (let j = 0; j < hit.numbers.length; j++) hit.numbers[j]._setAlpha(0);
-        }
         // *** OPTIMIZATION: Mark as spawned
         hit.isSpawned = true;
       };
@@ -1109,7 +1086,7 @@
       // lifecycle
       this.start = function () {
         self.started = true;
-        self.osu.audio.gain.gain.value = self.game.musicVolume * self.game.masterVolume;
+        self.osu.audio.gain.gain.value = self.game.masterVolume;
         self.osu.audio.playbackRate = self.playbackRate;
         // If there is a very long initial break before the first hit (>5000ms),
         // skip forward so there are only 5000ms left before the first hit.

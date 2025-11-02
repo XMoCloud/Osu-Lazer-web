@@ -59,9 +59,7 @@ function launchOSU(osu, beatmapid, version) {
   const pNav = document.getElementById("main-nav") || document.getElementById("topBar");
 
   // Cursor visibility classes (same class names as before)
-  if (game.autoplay || game.autopilot) {
-    pGameArea.classList.remove("shownomouse", "showhwmousemedium", "showhwmousesmall", "showhwmousetiny");
-  } else if (game.showhwmouse) {
+  if (game.showhwmouse) {
     pGameArea.classList.remove("shownomouse");
     pGameArea.classList.remove("showhwmousemedium", "showhwmousesmall", "showhwmousetiny");
     if (game.cursorSize < 0.65) pGameArea.classList.add("showhwmousetiny");

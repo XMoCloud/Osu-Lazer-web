@@ -59,9 +59,6 @@ define([], function () {
       this.g.appendChild(this.inner);
     }
 
-    // Kept to match previous API; now a no-op except keeping compatibility.
-    static initialize(/*colors, radius, transform, SliderTrackOverride, SliderBorder*/) {}
-
     set alpha(a) {
       this._alpha = a;
       if (this.g) this.g.setAttribute("opacity", String(a));

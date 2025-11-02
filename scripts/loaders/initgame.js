@@ -18,18 +18,12 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
 
     // display
     backgroundDimRate: 0.7,
-    backgroundBlurRate: 0.0,
     cursorSize: 1.0,
     showhwmouse: false,
-    snakein: true,
-    snakeout: true,
 
     // audio
     masterVolume: 0.7,
     effectVolume: 1.0,
-    musicVolume: 1.0,
-    beatmapHitsound: true,
-    globalOffset: 0,
 
     // input
     allowMouseButton: false,
@@ -39,7 +33,7 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
     ESCkeycode: 27,
     ESC2keycode: 27,
 
-    // mods
+    // mods - These are checked by the engine but not user-configurable in this project.
     autoplay: false,
     autopilot: false,
     relax: false,
@@ -48,11 +42,6 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
     hardrock: false,
     easy: false,
     hidden: false,
-
-    // skin mods
-    hideNumbers: false,
-    hideGreat: false,
-    hideFollowPoints: false,
 
     // cursor info
     mouseX: 0,

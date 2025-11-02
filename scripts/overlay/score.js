@@ -292,20 +292,6 @@
         if (sgnavg[0] !== '-') sgnavg = '+' + sgnavg;
         return sgnavg + " +/- " + stdev.toFixed(0) + "ms";
       }
-      function modstext(game) {
-        if (!game) return "";
-        let l = [];
-        if (game.easy) l.push("EZ");
-        if (game.daycore) l.push("DC");
-        if (game.hidden) l.push("HD");
-        if (game.hardrock) l.push("HR");
-        if (game.nightcore) l.push("NC");
-        if (game.relax) l.push("RL");
-        if (game.autopilot) l.push("AP");
-        if (game.autoplay) l.push("AT");
-        return l.length === 0 ? "" : l.join('+');
-      }
-
       let acc = this.maxJudgeTotal ? (this.judgeTotal / this.maxJudgeTotal) : 1;
       let rank = this.HP < 0 ? "F" : grade(acc);
 
@@ -333,7 +319,7 @@
         },
         errorText: errortext(hiterrors),
         hitErrors: hiterrors || [],
-        mods: modstext(window.game),
+        mods: "",
         timestamp: Date.now()
       };
 
