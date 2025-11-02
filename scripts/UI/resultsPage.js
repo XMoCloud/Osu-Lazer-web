@@ -27,8 +27,7 @@
       const url = URL.createObjectURL(map.coverBlob);
       document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.82), rgba(0,0,0,0.82)), url('${url}')`;
       document.body.dataset.bgUrl = url;
-    } catch (e) {
-      console.warn('Unable to set results background', e);
+    } catch (_) {
     }
   }
 

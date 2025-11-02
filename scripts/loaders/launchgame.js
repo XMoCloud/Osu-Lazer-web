@@ -23,14 +23,7 @@ function launchOSU(osu, beatmapid, version) {
       trackid = i;
     }
   }
-  console.log("launching", beatmapid, version);
-  if (trackid === -1) {
-    console.error("no such track");
-    console.log("available tracks are:");
-    for (let i = 0; i < osu.tracks.length; ++i)
-      console.log(osu.tracks[i].metadata.BeatmapID, osu.tracks[i].mode, osu.tracks[i].metadata.Version);
-    return;
-  }
+  if (trackid === -1) return;
 
   // prevent multiple launches
   if (window.__osuRunning__) return;
@@ -71,7 +64,6 @@ function launchOSU(osu, beatmapid, version) {
   }
 
   // toggle views
-  if (game.autofullscreen) document.documentElement.requestFullscreen?.();
   if (pMainPage) pMainPage.setAttribute("hidden", "");
   if (pNav) pNav.setAttribute("style", "display: none");
   pGameArea.removeAttribute("hidden");
@@ -117,8 +109,8 @@ function launchOSU(osu, beatmapid, version) {
     for (let i = 0; i < audios.length; ++i) {
       const el = audios[i];
       if (!el) continue;
-      if (typeof el.softstop === "function") el.softstop();
-      else { try { el.pause(); } catch (err) { console.warn("Failed to pause audio element", err); } }
+  if (typeof el.softstop === "function") el.softstop();
+  else { try { el.pause(); } catch (_) {} }
     }
   };
   playback.load(); // load audio
@@ -136,26 +128,19 @@ async function launchGame(osublob, beatmapid, version) {
   if (!osublob) throw new Error("No beatmap data provided.");
   if (!window.zip || !window.zip.fs) throw new Error("zip.fs is not available.");
 
-  await waitForSkinReady().catch((err) => {
-    console.warn(err);
-  });
+  await waitForSkinReady().catch(() => {});
 
   // unzip osz & parse beatmap (same as before)
   const fs = new zip.fs.FS();
   await new Promise((resolve, reject) => {
     fs.root.importBlob(osublob, () => resolve(), (err) => reject(err || new Error("unzip failed")));
-  }).catch((err) => {
-    console.error("Failed to import beatmap blob", err);
-    throw err;
-  });
+  }).catch((err) => { throw err; });
 
   const osu = new Osu(fs.root);
   osu.ondecoded = function () {
     launchOSU(osu, beatmapid, version); // now launches DOM/SVG flow
   };
-  osu.onerror = function () {
-    console.error("osu parse error");
-  };
+  osu.onerror = function () {};
   osu.load();
 }
 
@@ -219,9 +204,7 @@ async function launchGame(osublob, beatmapid, version) {
       const oszBlob = map.oszBlob;
       const bidStr = beatmapId ? String(beatmapId) : version;
       await window.launchGame(oszBlob, bidStr, version);
-    }catch(err){
-      console.error(err);
-    }
+    }catch(_){ }
   }
   window.addEventListener('DOMContentLoaded', startFromURL);
 })();

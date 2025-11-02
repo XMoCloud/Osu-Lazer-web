@@ -111,8 +111,7 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
       window.skinReady = true;
       if (skinProgress) skinProgress.classList.add("finished");
       document.body.classList.add("skin-ready");
-    } catch (err) {
-      console.error("Skin preload failed (continuing):", err);
+    } catch (_) {
       window.skinReady = true; // don't block game if optional skin fails
       if (skinProgress) skinProgress.classList.add("finished");
       document.body.classList.add("skin-ready");

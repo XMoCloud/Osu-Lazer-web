@@ -246,11 +246,9 @@
       }
 
       // overlays
-      let scoreModMultiplier = 1.0;
-
-      self.loadingMenu  = new LoadingMenu({ width: window.innerWidth, height: window.innerHeight }, track);
-      self.breakOverlay = new BreakOverlay({ width: window.innerWidth, height: window.innerHeight });
-      self.scoreOverlay = new ScoreOverlay({ width: window.innerWidth, height: window.innerHeight }, self.HP, scoreModMultiplier);
+  self.loadingMenu  = new LoadingMenu({ width: window.innerWidth, height: window.innerHeight }, track);
+  self.breakOverlay = new BreakOverlay({ width: window.innerWidth, height: window.innerHeight });
+  self.scoreOverlay = new ScoreOverlay({ width: window.innerWidth, height: window.innerHeight }, self.HP, 1.0);
 
       // Make sure these overlays never cover the cursor
       self.loadingMenu._root.style.zIndex = "99990";
@@ -366,7 +364,6 @@
         // If we couldn't find a file inside the beatmap zip, stop here and report.
         // No external fallbacks (osuMapStore) — surface a clear error and continue without a background.
         try {
-          console.error("[playback] Beatmap background not found in archive", bgName || "<unknown>");
           document.body.style.backgroundImage = '';
           if (document.body && document.body.dataset) document.body.dataset.bgUrl = '';
           bgLayer.style.backgroundImage = 'none';
@@ -596,9 +593,8 @@
         sendToBack(hit._container, baseObj.g);
         const progressObj = make("spinnerprogress.png", 7.0);
         hit.progress = progressObj.img;
-        const topObj = make("spinnertop.png", 1.0);
-        hit.top = topObj.img;
-        if (self.modhidden) { hit.progress._setAlpha(0); hit.base._setAlpha(0); }
+  const topObj = make("spinnertop.png", 1.0);
+  hit.top = topObj.img;
 
         hit.judgements = hit.judgements || [];
         hit.judgements.push(createJudge(hit.x, hit.y, hit.endTime + 233));
@@ -1074,7 +1070,7 @@
             // showSummary is now async and must be awaited, but render() can't be async.
             // Use .then() to ensure the promise completes without blocking the render loop.
             self.scoreOverlay.showSummary(self.track.metadata, null, self.retry, self.quit)
-              .catch(err => console.error('showSummary failed:', err));
+              .catch(() => {});
           }
           // clear dim at summary
           host.querySelectorAll(':scope > div').forEach(n => {
