@@ -60,6 +60,24 @@
     if (quitBtn) {
       quitBtn.addEventListener('click', () => {
         sessionStorage.setItem('osu:autoOpenBeatmaps', '1');
+        // Auto-select the map and difficulty when returning
+        if (summary && summary.mapId) {
+          const autoSelectData = {
+            mapId: summary.mapId != null ? String(summary.mapId) : undefined,
+            diffName: summary.diffName || undefined,
+            diffBid: summary.diffBid != null ? String(summary.diffBid) : undefined
+          };
+          Object.keys(autoSelectData).forEach((key) => {
+            if (autoSelectData[key] === undefined || autoSelectData[key] === '') {
+              delete autoSelectData[key];
+            }
+          });
+          if (autoSelectData.mapId) {
+            sessionStorage.setItem('osu:autoSelectMap', JSON.stringify(autoSelectData));
+          } else {
+            sessionStorage.removeItem('osu:autoSelectMap');
+          }
+        }
         window.location.href = 'index.html';
       });
     }

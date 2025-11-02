@@ -590,11 +590,14 @@
         };
 
         if (pendingSelection) {
+          // Allow importer/applyPendingSelection to drive the selection. If it fails,
+          // fall back to the old random selection after a short grace period.
           setTimeout(() => {
-            if (!sessionStorage.getItem('osu:autoSelectMap')) return;
-            sessionStorage.removeItem('osu:autoSelectMap');
-            chooseFallbackBeatmap();
-          }, 240);
+            if (sessionStorage.getItem('osu:autoSelectMap')) {
+              sessionStorage.removeItem('osu:autoSelectMap');
+              chooseFallbackBeatmap();
+            }
+          }, 600);
           return;
         }
 

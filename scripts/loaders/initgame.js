@@ -1,4 +1,4 @@
-﻿// initgame.js — DOM/SVG bootstrap (no PIXI)
+﻿// initgame.js — DOM/SVG bootstrap
 require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Playback) {
   "use strict";
 
@@ -12,7 +12,7 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
   // --------- global game state (kept same keys as before) ----------
   var game = {
     window: window,
-    stage: null,           // no PIXI stage; kept for compatibility (unused)
+    stage: null,          
     scene: null,
     updatePlayerActions: function () {},
 

@@ -31,21 +31,41 @@
     if (!item) return false;
     try { item.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     item.click();
-    if (pending.diffName) {
-      setTimeout(() => {
-        const diffGroup = item.nextElementSibling && item.nextElementSibling.classList && item.nextElementSibling.classList.contains('difficultyGroup') ? item.nextElementSibling : null;
-        if (diffGroup) {
-          const lowerTarget = pending.diffName.toLowerCase();
-          const diffs = Array.from(diffGroup.querySelectorAll('.difficultyBox'));
-          const target = diffs.find((box) => {
-            const nameEl = box.querySelector('.difficultyName');
-            return nameEl && nameEl.textContent && nameEl.textContent.trim().toLowerCase() === lowerTarget;
-          });
-          if (target) target.click();
-        }
-      }, 140);
+    const trySelectDifficulty = () => {
+      const diffGroup = item.nextElementSibling && item.nextElementSibling.classList && item.nextElementSibling.classList.contains('difficultyGroup') ? item.nextElementSibling : null;
+      if (!diffGroup) {
+        clearPendingSelection();
+        return;
+      }
+
+      let target = null;
+      if (pending.diffBid) {
+        const selector = '.difficultyBox[data-bid="' + escapeAttr(String(pending.diffBid)) + '"]';
+        target = diffGroup.querySelector(selector);
+      }
+
+      if (!target && pending.diffName) {
+        const lowerTarget = String(pending.diffName || '').trim().toLowerCase();
+        const diffs = Array.from(diffGroup.querySelectorAll('.difficultyBox'));
+        target = diffs.find((box) => {
+          const nameEl = box.querySelector('.difficultyName');
+          return nameEl && nameEl.textContent && nameEl.textContent.trim().toLowerCase() === lowerTarget;
+        });
+      }
+
+      if (!target) {
+        target = diffGroup.querySelector('.difficultyBox');
+      }
+
+      if (target) target.click();
+      clearPendingSelection();
+    };
+
+    if (pending.diffBid || pending.diffName) {
+      setTimeout(trySelectDifficulty, 140);
+    } else {
+      clearPendingSelection();
     }
-    clearPendingSelection();
     return true;
   }
 
@@ -423,6 +443,10 @@
     (map.difficulties || []).forEach((d, idx) => {
       const dbox = document.createElement('div');
       dbox.className = 'difficultyBox';
+      
+      // Store difficulty identifiers as data attributes for auto-selection
+  if (d.bid != null) dbox.setAttribute('data-bid', String(d.bid));
+  if (d.name) dbox.setAttribute('data-diffname', String(d.name).trim());
 
       // Star rating class assignment (ranges)
       const stars = (typeof d.stars === 'number') ? d.stars : parseFloat(d.stars) || 0;
@@ -660,10 +684,28 @@
         return;
       }
       // filter by diff (prefer diffBid when available) and sort by score desc
-      let items = map.leaderboard.filter(e => {
-        if (diffBid) return String(e.diffBid || '') === String(diffBid);
-        return (e.diffName || '').toLowerCase() === (diffName || '').toLowerCase();
-      });
+      const targetBid = diffBid ? String(diffBid) : null;
+      const targetName = String(diffName || '').trim().toLowerCase();
+
+      const byBid = (entry) => {
+        if (!targetBid) return false;
+        return String(entry.diffBid || '') === targetBid;
+      };
+
+      const byName = (entry) => {
+        if (!targetName) return false;
+        return String(entry.diffName || '').trim().toLowerCase() === targetName;
+      };
+
+      let items = map.leaderboard.filter(e => byBid(e) || (!targetBid && byName(e)));
+
+      if (!items.length && targetBid && targetName) {
+        items = map.leaderboard.filter(byName);
+      }
+
+      if (!items.length && !targetBid && !targetName) {
+        items = map.leaderboard.slice();
+      }
       items = items.sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 20);
       if (!items.length) {
         const placeholder = document.createElement('div'); placeholder.className = 'scoreEntry placeholder'; placeholder.innerHTML = '<div class="playerInfo"><div class="playerName">No scores for this difficulty</div></div>';

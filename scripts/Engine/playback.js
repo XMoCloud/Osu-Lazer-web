@@ -1094,7 +1094,10 @@
             self.ended = true;
             self.pause = function () {};
             self.scoreOverlay.visible = false;
-            self.scoreOverlay.showSummary(self.track.metadata, null, self.retry, self.quit);
+            // showSummary is now async and must be awaited, but render() can't be async.
+            // Use .then() to ensure the promise completes without blocking the render loop.
+            self.scoreOverlay.showSummary(self.track.metadata, null, self.retry, self.quit)
+              .catch(err => console.error('showSummary failed:', err));
           }
           // clear dim at summary
           host.querySelectorAll(':scope > div').forEach(n => {

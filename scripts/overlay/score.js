@@ -281,7 +281,7 @@
       this._hpFill.style.width = (hpRatio * 100).toFixed(2) + '%';
     }
 
-    showSummary(metadata, hiterrors, retryCallback, quitCallback) {
+    async showSummary(metadata, hiterrors, retryCallback, quitCallback) {
       function errortext(a) {
         if (!a || !a.length) return '';
         let sum = 0; for (let i = 0; i < a.length; ++i) sum += a[i];
@@ -311,10 +311,12 @@
 
       const sessionInfo = window.currentGameSession || JSON.parse(sessionStorage.getItem('osu:lastSession') || '{}');
 
+      const diffVersion = sessionInfo.diffName || (metadata && metadata.Version) || '';
+
       const summary = {
         mapId: sessionInfo.mapId || null,
-        diffName: sessionInfo.diffName || (metadata && metadata.Version) || '',
-        diffBid: sessionInfo.diffBid || null,
+        diffName: diffVersion ? String(diffVersion).trim() : '',
+  diffBid: sessionInfo.diffBid ? String(sessionInfo.diffBid) : null,
         title: (metadata && metadata.Title) || sessionInfo.title || 'Unknown',
         artist: (metadata && metadata.Artist) || sessionInfo.artist || '',
         mapper: (metadata && metadata.Creator) || sessionInfo.creator || '',
@@ -338,14 +340,23 @@
       try { sessionStorage.setItem('osu:lastResult', JSON.stringify(summary)); }
       catch (err) { console.warn('Unable to persist score summary', err); }
 
-      // Persist leaderboard entry (local)
+      // Persist leaderboard entry (local) - MUST complete before navigation
+      console.log('[ScoreOverlay] Starting leaderboard save process...');
       try {
         const session = JSON.parse(sessionStorage.getItem('osu:lastSession') || '{}');
         const mapId = session.mapId || summary.mapId;
+        console.log('[ScoreOverlay] Session data:', session);
+        console.log('[ScoreOverlay] Map ID:', mapId);
+        console.log('[ScoreOverlay] Summary:', summary);
+        
         if (mapId && window.osuMapStore && typeof window.osuMapStore.getMap === 'function') {
-          (async () => {
+          console.log('[ScoreOverlay] MapStore available, fetching map...');
+          // Wait for the save to complete before navigating away
+          await (async () => {
             try {
               const map = await window.osuMapStore.getMap(mapId);
+              console.log('[ScoreOverlay] Retrieved map:', map);
+              
               if (map) {
                 map.leaderboard = map.leaderboard || [];
                 const entry = {
@@ -356,25 +367,38 @@
                   accuracy: summary.accuracy || 0,
                   score: summary.score || 0,
                   rank: summary.rank || '',
-                  diffName: summary.diffName || session.diffName || '',
-                  diffBid: session.diffBid || null
+                  diffName: String(summary.diffName || session.diffName || '').trim(),
+                  diffBid: (summary.diffBid || session.diffBid || null) ? String(summary.diffBid || session.diffBid) : null
                 };
+                console.log('[ScoreOverlay] Adding leaderboard entry:', entry);
                 map.leaderboard.push(entry);
                 map.leaderboard.sort((a, b) => (b.score || 0) - (a.score || 0));
                 if (map.leaderboard.length > 50) map.leaderboard.length = 50;
+                console.log('[ScoreOverlay] Leaderboard now has', map.leaderboard.length, 'entries');
+                
                 if (typeof window.osuMapStore.saveMap === 'function') {
+                  console.log('[ScoreOverlay] Saving map to IndexedDB...');
                   await window.osuMapStore.saveMap(map);
+                  console.log('[ScoreOverlay] Map saved successfully!');
+                } else {
+                  console.warn('[ScoreOverlay] saveMap function not available');
                 }
+              } else {
+                console.warn('[ScoreOverlay] Map not found in database for ID:', mapId);
               }
             } catch (e) {
-              console.warn('Failed to persist leaderboard entry', e);
+              console.error('[ScoreOverlay] Failed to persist leaderboard entry:', e);
             }
           })();
+        } else {
+          console.warn('[ScoreOverlay] Cannot save - mapId:', mapId, 'mapStore:', !!window.osuMapStore);
         }
       } catch (e) {
-        console.warn('Error while saving leaderboard entry', e);
+        console.error('[ScoreOverlay] Error while saving leaderboard entry:', e);
       }
 
+      console.log('[ScoreOverlay] Leaderboard save complete, navigating to results...');
+      
       if (typeof quitCallback === 'function') {
         try { quitCallback(); } catch (e) { console.warn(e); }
       }
