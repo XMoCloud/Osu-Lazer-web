@@ -681,25 +681,25 @@
 
   // Keep leaderboard pushed below the info box as its height changes
   let _lbPushdownInit = false;
+  let _lbRo = null;
+  function applyLbPushdown() {
+    const info = document.getElementById('beatmapInfoBox');
+    const rect = info ? info.getBoundingClientRect() : { bottom: 220 };
+    const bottom = Math.max(0, Math.round(rect.bottom));
+    document.documentElement.style.setProperty('--beatmapInfoBottom', bottom + 'px');
+  }
   function setupLeaderboardPushdown() {
     if (_lbPushdownInit) { applyLbPushdown(); return; }
     const info = document.getElementById('beatmapInfoBox');
     const lb = document.querySelector('.leaderboardContainer');
     if (!info || !lb) return;
     _lbPushdownInit = true;
-
-    const ro = new ResizeObserver(() => applyLbPushdown());
-    try { ro.observe(info); } catch (_) {}
+    try {
+      _lbRo = new ResizeObserver(applyLbPushdown);
+      _lbRo.observe(info);
+    } catch (_) {}
     window.addEventListener('resize', applyLbPushdown);
-    // Initial apply
     applyLbPushdown();
-
-    function applyLbPushdown() {
-      const rect = info.getBoundingClientRect();
-      const bottom = Math.max(0, Math.round(rect.bottom));
-      // Expose as CSS variable used by CSS calc() for the leaderboard top
-      document.documentElement.style.setProperty('--beatmapInfoBottom', bottom + 'px');
-    }
   }
 
   // Also react when beatmap browser is opened programmatically

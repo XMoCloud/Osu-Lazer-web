@@ -174,7 +174,7 @@ body {
 #topBar {
   position: fixed;
   left: 0; right: 0; top: 0;
-  height: 38px;
+  height: 46px;
   background: #1b1b1b; /* darker gray */
   color: #eee;
   display: flex;
@@ -278,7 +278,7 @@ body.view-beatmaps #logo-stable-sibling {
 #topBar .left { display: flex; align-items: center; gap: 10px; min-width: 0; position: relative; }
 #topBar .right { display: flex; align-items: center; gap: 70px; }
 #topBar .right .user { display: inline-flex; align-items: center; gap: 8px; }
-#topBar .right .user .pfp { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+#topBar .right .user .pfp { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
 #topBar .right .user .name { font-family: 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial; font-weight: 700; font-size: 13px; letter-spacing: 0.02em; color: #fff; }
 #topBar .clock { font-family: 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial; font-weight: 700; font-size: 13px; letter-spacing: 0.02em; }
 #topBar .songMeta {
@@ -297,7 +297,7 @@ body.view-beatmaps #logo-stable-sibling {
   background: transparent;
   color: #eee;
   width: 32px;
-  height: 28px;
+  height: 32px;
   display: grid; place-items: center;
   cursor: pointer;
 }

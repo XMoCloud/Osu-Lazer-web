@@ -105,7 +105,7 @@ body {
 /* Right-side search box (parallelogram) */
 .searchContainer {
   position: fixed;
-  top: 58px; /* leave space for top bar */
+  top: 66px; /* leave space for taller top bar */
   right: 0; /* flush to the right side */
   width: clamp(280px, 40vw, 600px);
   z-index: 50;
@@ -343,7 +343,7 @@ body {
 /* Leaderboard (left side) */
 .leaderboardContainer {
   position: fixed;
-  top: 58px; /* below the top bar */
+  top: 66px; /* below the taller top bar */
   left: 20px;
   width: clamp(260px, 28vw, 400px);
   bottom: 100px; /* room above bottom bar */

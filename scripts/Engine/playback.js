@@ -30,19 +30,13 @@
       });
       document.body.appendChild(cursorPortal);
 
-      // Find existing cursor or create one
-      cursorNode =
-        document.getElementById("cursor") ||
-        document.querySelector(".cursor, .osu-cursor, .game-cursor, canvas.cursor, #osu-cursor, img#cursor");
-
-      if (!cursorNode) {
-        const img = new Image();
-        img.src = "sprites/cursor.png";
-        img.id = "cursor";
-        img.decoding = "async";
-        img.loading = "eager";
-        cursorNode = img;
-      }
+      // Always use our own sprite cursor (no DOM querying)
+      const img = new Image();
+      img.src = "sprites/cursor.png";
+      img.id = "cursor";
+      img.decoding = "async";
+      img.loading = "eager";
+      cursorNode = img;
       // Apply cursor size (unconditionally) based on game.cursorSize
       try {
         const mul = (window.game && typeof window.game.cursorSize === 'number') ? Math.max(0.5, Math.min(2.0, window.game.cursorSize)) : 1;
@@ -158,16 +152,7 @@
       });
       host.appendChild(bgLayer);
 
-      // NEW: solid black dim overlay ABOVE bg, BELOW gameplay
-      const bgDim = document.createElement("div");
-      Object.assign(bgDim.style, {
-        position: "absolute", inset: "0",
-        background: "#000",
-        opacity: "0",
-        zIndex: "2",
-        pointerEvents: "none"
-      });
-      host.appendChild(bgDim);
+      // (legacy black dim overlay removed; we now dim via a body gradient)
 
       // One world group so stacking works across all types
       const svg = svgEl("svg", {
@@ -351,7 +336,7 @@
               self._bgObjectUrl = url;
               document.body.dataset.bgUrl = url;
               const fade = (typeof self.game?.backgroundDimRate === 'number') ? self.game.backgroundDimRate : 0.9;
-              const effectiveFade = Math.min(Math.max(0, fade), 0.9); // cap at 80% so bg remains visible
+              const effectiveFade = Math.min(Math.max(0, fade), 1); // darker cap
               document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade})), url("${url}")`;
               document.body.style.backgroundSize = 'cover';
               document.body.style.backgroundRepeat = 'no-repeat';
@@ -984,33 +969,25 @@
         }
       };
 
-      // NEW: opacity on the black overlay (bgDim) instead of brightness filter
+      // Dim by adjusting the body background gradient alpha
       this.updateBackground = function (time) {
         let fade = self.game.backgroundDimRate; // 0..1
         if (time < -self.wait) fade *= Math.max(0, 1 - (-self.wait - time) / 800);
         fade = Math.max(0, Math.min(1, fade));
 
-        // If we have set a background on the body (beatmap), update the gradient alpha
+        // Update the body background gradient, with a darker cap
         const bgUrl = document.body?.dataset?.bgUrl;
-        if (bgUrl) {
-          try {
-            const effectiveFade = Math.min(Math.max(0, fade), 0.8);
+        const effectiveFade = Math.min(Math.max(0, fade), 0.95);
+        try {
+          if (bgUrl) {
             document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade})), url('${bgUrl}')`;
-            document.body.style.backgroundSize = 'cover';
-            document.body.style.backgroundRepeat = 'no-repeat';
-            document.body.style.backgroundPosition = 'center';
-            // keep the bgDim overlay hidden when body background is used
-            if (bgDim && bgDim.style) bgDim.style.opacity = '0';
-            return;
-          } catch (e) { /* fall through to legacy handling */ }
-        }
-
-        host.querySelectorAll(':scope > div').forEach(n => {
-          // the second layer we added has background:#000 and zIndex 2
-          if (n !== null && n.style && n.style.background === 'rgb(0, 0, 0)') {
-            n.style.opacity = String(fade);
+          } else {
+            document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade}))`;
           }
-        });
+          document.body.style.backgroundSize = 'cover';
+          document.body.style.backgroundRepeat = 'no-repeat';
+          document.body.style.backgroundPosition = 'center';
+        } catch (e) { /* non-fatal */ }
       };
 
       this.render = function () {
@@ -1078,9 +1055,14 @@
               .catch(() => {});
           }
           // clear dim at summary
-          host.querySelectorAll(':scope > div').forEach(n => {
-            if (n && n.style && n.style.background === 'rgb(0, 0, 0)') n.style.opacity = "0";
-          });
+          try {
+            const bgUrl = document.body?.dataset?.bgUrl;
+            if (bgUrl) {
+              document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0)), url('${bgUrl}')`;
+            } else {
+              document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))`;
+            }
+          } catch (e) { /* non-fatal */ }
         }
       };
 

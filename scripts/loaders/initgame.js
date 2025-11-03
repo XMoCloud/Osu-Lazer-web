@@ -17,7 +17,7 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
     updatePlayerActions: function () {},
 
     // display
-    backgroundDimRate: 0.7,
+    backgroundDimRate: 0.85,
   cursorSize: 1.15,
     showhwmouse: false,
 
