@@ -798,6 +798,8 @@
   // Keyboard controls
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const browserActive = viewBeatmaps || document.body.classList.contains('view-beatmaps');
+      if (!browserActive) return;
       const backBtn = document.querySelector('.backButton');
       if (backBtn) backBtn.click();
     } else if (e.key === 'Enter') {
