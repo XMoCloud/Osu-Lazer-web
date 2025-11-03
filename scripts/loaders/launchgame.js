@@ -96,6 +96,20 @@ function launchOSU(osu, beatmapid, version) {
 
     // Navigate to beatmap selection on index.html, skipping intro
     sessionStorage.setItem("osu:autoOpenBeatmaps", "1");
+    try {
+      const sessionInfo = window.currentGameSession || JSON.parse(sessionStorage.getItem('osu:lastSession') || '{}');
+      if (sessionInfo && sessionInfo.mapId) {
+        const payload = {
+          mapId: String(sessionInfo.mapId)
+        };
+        if (sessionInfo.diffName) payload.diffName = String(sessionInfo.diffName);
+        if (sessionInfo.diffBid) payload.diffBid = String(sessionInfo.diffBid);
+        sessionStorage.setItem('osu:autoSelectMap', JSON.stringify(payload));
+      } else {
+        sessionStorage.removeItem('osu:autoSelectMap');
+      }
+    } catch (_) {
+    }
     window.location.href = "index.html";
   };
 
