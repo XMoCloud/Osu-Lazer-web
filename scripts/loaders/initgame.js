@@ -18,7 +18,7 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
 
     // display
     backgroundDimRate: 0.7,
-    cursorSize: 1.0,
+  cursorSize: 1.15,
     showhwmouse: false,
 
     // audio

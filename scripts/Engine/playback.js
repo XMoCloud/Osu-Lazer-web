@@ -41,10 +41,15 @@
         img.id = "cursor";
         img.decoding = "async";
         img.loading = "eager";
-        img.style.width = "64px";
-        img.style.height = "64px";
         cursorNode = img;
       }
+      // Apply cursor size (unconditionally) based on game.cursorSize
+      try {
+        const mul = (window.game && typeof window.game.cursorSize === 'number') ? Math.max(0.5, Math.min(2.0, window.game.cursorSize)) : 1;
+        const px = Math.round(64 * mul);
+        cursorNode.style.width = px + 'px';
+        cursorNode.style.height = px + 'px';
+      } catch (_) {}
 
       // Neutralize prior layout & move into portal
       Object.assign(cursorNode.style, {
