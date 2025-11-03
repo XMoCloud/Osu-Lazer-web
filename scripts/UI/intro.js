@@ -629,7 +629,7 @@
       }
       picker.click();
     });
-    btnExit.addEventListener('click', () => {
+  btnExit.addEventListener('click', () => {
       // Exit flow: close menu, fade to black, play outro, then close tab
       closeMenu();
       const blackFade = document.getElementById('blackFade');
@@ -658,9 +658,14 @@
       };
 
       const finishAndClose = () => {
-        try { window.close(); } catch(e) {}
-        // Best-effort fallback for browsers that block window.close()
-        try { window.open('', '_self'); window.close(); } catch(e) {}
+        let closed = false;
+        try { window.close(); closed = true; } catch(e) {}
+        // Best-effort fallbacks for browsers that block window.close()
+        try { if (!closed) { window.open('', '_self'); window.close(); closed = true; } } catch(e) {}
+        // If still not closed (most modern browsers), replace with a blank page
+        if (!closed) {
+          try { window.location.replace('about:blank'); } catch(e) {}
+        }
       };
 
       // Wait for the black fade to complete before showing outro
