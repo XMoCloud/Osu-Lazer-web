@@ -580,6 +580,28 @@ body {
   color: #fff;
 }
 
+/* ---- Layout override to keep leaderboard below the info box ----
+   We dynamically set a CSS variable --beatmapInfoBottom from JS to the
+   bottom pixel of #beatmapInfoBox, so the leaderboard sits right under it.
+   This avoids overlap when long titles make the info box taller. */
+#beatmapBrowser .leaderboardContainer {
+  position: fixed !important;
+  left: 20px !important;
+  right: auto !important;
+  /* Give enough width for score pill and metadata so it doesn't get cut */
+  width: clamp(520px, 40vw, 400px) !important;
+  top: calc(var(--beatmapInfoBottom, 220px) + 12px) !important; /* 12px gap under info box */
+  bottom: 100px; /* room above bottom bar */
+  z-index: 10;
+}
+
+/* Make the beatmap info box the same width as the leaderboard for alignment */
+#beatmapBrowser #beatmapInfoBox {
+  width: clamp(520px, 40vw, 600px) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
 /* 1. Define the custom font from your local 'fonts' folder.
   Adjust the 'src' path if your font file is located elsewhere.
 */
