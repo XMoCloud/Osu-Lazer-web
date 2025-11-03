@@ -177,8 +177,8 @@ body {
 
 .beatmapItem {
   position: relative;
-  width: 38%; /* much shorter by default */
-  min-height: 56px;
+  width: 66%; /* sits a bit before page center (approx, relative to container) */
+  min-height: 64px; /* slightly taller beatmap box only */
   margin: 0;
   border-radius: 18px 0 0 18px; /* only left side curved */
   overflow: hidden;
@@ -192,7 +192,7 @@ body {
 }
 
 .beatmapItem.extended {
-  width: 55%; /* only a little longer, doesn't reach center */
+  width: 72%; /* extend to roughly the page center */
 }
 
 .beatmapItem.clicked {
@@ -218,10 +218,10 @@ body {
 .beatmapContent {
   position: relative;
   z-index: 1;
-  padding: 16px 20px;
+  padding: 0 20px; /* removed top/bottom padding, let flex handle centering */
   display: flex;
   flex-direction: column;
-  justify-content: center; /* center title/artist vertically */
+  justify-content: center; /* center title/artist vertically within the box */
   height: 100%;
 }
 
@@ -231,6 +231,15 @@ body {
   letter-spacing: 0.02em;
   margin-bottom: 4px;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4; /* proper line height to prevent collapse */
+  min-height: 28px; /* ensure minimum height for visibility */
+  color: #ffffff; /* explicit white color */
+  position: relative;
+  z-index: 2; /* ensure it's above background */
+  display: block; /* ensure proper box model */
 }
 
 .artistName {
@@ -238,6 +247,8 @@ body {
   font-size: clamp(13px, 1.8vmin, 16px);
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  position: relative;
+  z-index: 2; /* ensure it's above background */
 }
 
 /* Difficulty groups appear as separate rows after each beatmap */
@@ -269,7 +280,7 @@ body {
   transition: width 220ms cubic-bezier(.4,1.2,.6,1), box-shadow 160ms ease;
   cursor: pointer;
   min-height: 40px;
-  width: 30%; /* shorter than default song box */
+  width: 60%; /* slightly before center of page (relative to container) */
   display: block;
   box-sizing: border-box;
   margin-left: auto; /* align diffs to right under the song box */
@@ -280,7 +291,7 @@ body {
 }
 
 .difficultyBox.extended {
-  width: 50%; /* a little shorter than the song box when selected */
+  width: 72%; /* extend to roughly the page center when selected */
 }
 
 /* star tag (egg-shaped) */
