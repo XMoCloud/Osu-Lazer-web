@@ -691,6 +691,53 @@
     setTimeout(() => { if (beatmapBrowser) beatmapBrowser.hidden = true; }, 320);
   }
 
+  function launchSelectedDifficulty() {
+    if (!viewBeatmaps) return false;
+    const activeEl = document.activeElement;
+    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+      return false;
+    }
+    const diffBox = document.querySelector('.difficultyGroup.open .difficultyBox.extended');
+    if (!diffBox) return false;
+    const diffGroup = diffBox.closest('.difficultyGroup');
+    if (!diffGroup) return false;
+    let beatmapItem = diffGroup.previousElementSibling;
+    while (beatmapItem && !(beatmapItem.classList && beatmapItem.classList.contains('beatmapItem'))) {
+      beatmapItem = beatmapItem.previousElementSibling;
+    }
+    if (!beatmapItem) return false;
+
+    const mapData = beatmapItem._beatmapData || null;
+    const mapId = mapData && mapData.id ? String(mapData.id) : (beatmapItem.dataset && beatmapItem.dataset.id ? String(beatmapItem.dataset.id) : '');
+    if (!mapId) return false;
+
+    const diffBidAttr = diffBox.dataset && diffBox.dataset.bid ? String(diffBox.dataset.bid) : '';
+    const diffNameAttr = diffBox.dataset && diffBox.dataset.diffname ? diffBox.dataset.diffname.trim() : '';
+    const diffNameEl = diffBox.querySelector('.difficultyName');
+    const diffNameText = diffNameEl && diffNameEl.textContent ? diffNameEl.textContent.trim() : '';
+    const lookupName = diffNameAttr || diffNameText;
+
+    let diffInfo = null;
+    if (mapData && Array.isArray(mapData.difficulties)) {
+      const targetName = lookupName.toLowerCase();
+      diffInfo = mapData.difficulties.find((d) => {
+        const byBid = diffBidAttr && String(d.bid || '') === diffBidAttr;
+        const byName = targetName && String(d.name || '').trim().toLowerCase() === targetName;
+        return byBid || byName;
+      }) || null;
+    }
+
+    const version = diffInfo && (diffInfo.name || diffInfo.version) ? String(diffInfo.name || diffInfo.version) : (lookupName || 'Unknown');
+    const beatmapId = diffInfo && diffInfo.bid ? String(diffInfo.bid) : (diffBidAttr || String((mapData && (mapData.beatmapID || mapData.id)) || version));
+    const params = new URLSearchParams({
+      map: mapId,
+      diff: version,
+      bid: beatmapId
+    });
+    window.location.href = `game.html?${params.toString()}`;
+    return true;
+  }
+
   // Back button from beatmap browser
   (function setupBack(){
     if (!beatmapBrowser) return;
@@ -753,6 +800,10 @@
     if (e.key === 'Escape') {
       const backBtn = document.querySelector('.backButton');
       if (backBtn) backBtn.click();
+    } else if (e.key === 'Enter') {
+      if (launchSelectedDifficulty()) {
+        e.preventDefault();
+      }
     } else if (e.key === 'ArrowLeft') {
       // Navigate to previous beatmap
       const items = document.querySelectorAll('.beatmapItem');
