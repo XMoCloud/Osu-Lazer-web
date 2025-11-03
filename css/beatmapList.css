@@ -105,7 +105,7 @@ body {
 /* Right-side search box (parallelogram) */
 .searchContainer {
   position: fixed;
-  top: 66px; /* leave space for taller top bar */
+  top: 61px; /* reduced gap from top bar */
   right: 0; /* flush to the right side */
   width: clamp(400px, 50vw, 800px); /* increased width */
   z-index: 50;
@@ -119,31 +119,48 @@ body {
   top: -8px;
   right: -8px;
   bottom: -8px;
-  background: rgba(20,20,20,0.55); /* transparent gray */
+  background: var(--dark-gray); /* solid dark gray to match searchBox */
   transform: skewX(-8deg);
   border-radius: 14px;
   z-index: -1; /* behind the search box */
   box-shadow: 0 8px 20px rgba(0,0,0,0.45);
 }
 
+/* Visual skew wrapper */
+.searchContainer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--dark-gray);
+  border-radius: 12px;
+  transform: skewX(-8deg);
+  z-index: 0;
+  pointer-events: none;
+}
+
 .searchBox {
+  position: relative;
+  z-index: 1; /* above the skewed background */
   width: 100%;
   height: 50px;
-  background: var(--dark-gray); /* solid dark gray */
-  border: none; /* removed gray border */
-  border-radius: 12px; /* curved edges */
-  color: #dcdcdc; /* golden text */
-  font-family: 'Quicksand', system-ui, -apple-system, sans-serif; /* ensure Quicksand */
+  background: transparent; /* let the ::after handle background */
+  border: none;
+  border-radius: 0;
+  color: #ffffff; /* golden text */
+  font-family: 'Quicksand', system-ui, -apple-system, sans-serif !important; /* force Quicksand */
   font-size: 16px;
+  font-weight: 600;
+  font-style: normal !important; /* no italic */
   padding: 0 20px;
-  transform: skewX(-8deg);
-  transition: background 180ms ease;
+  transform: none; /* no skew on input itself to preserve font rendering */
+  transition: none;
   outline: none;
 }
 
 .searchBox::placeholder {
-  color: rgb(223, 223, 223); /* softer golden placeholder */
-  font-style: normal; /* remove italic */
+  color: rgb(150, 150, 150); /* softer golden placeholder */
+  font-style: normal !important; /* force no italic */
+  font-family: 'Quicksand', system-ui, -apple-system, sans-serif !important;
 }
 
 .searchBox:focus {
@@ -155,7 +172,7 @@ body {
 
 .beatmapListContainer {
   position: fixed;
-  top: 120px;
+  top: 124px;
   right: 0;
   bottom: 56px;
   width: clamp(500px, 70vw, 1100px);
@@ -178,7 +195,7 @@ body {
 .beatmapItem {
   position: relative;
   width: 66%; /* sits a bit before page center (approx, relative to container) */
-  min-height: 64px; /* slightly taller beatmap box only */
+  min-height: 78px; /* slightly taller beatmap box */
   margin: 0;
   border-radius: 18px 0 0 18px; /* only left side curved */
   overflow: hidden;
@@ -188,7 +205,7 @@ body {
   display: block;
   margin-left: auto; /* push to the right inside full-width container */
   box-shadow: 0 4px 12px rgba(0,0,0,0.15); /* more pronounced shadow */
-  border: 1px solid lightblue; /* thin light blue border */
+  border: 1px solid rgb(84, 84, 84); 
 }
 
 .beatmapItem.extended {
@@ -218,10 +235,10 @@ body {
 .beatmapContent {
   position: relative;
   z-index: 1;
-  padding: 0 20px; /* removed top/bottom padding, let flex handle centering */
+  padding: 6px 20px 0 20px; /* fixed top padding, align to top */
   display: flex;
   flex-direction: column;
-  justify-content: center; /* center title/artist vertically within the box */
+  justify-content: flex-start; /* align title/artist to top */
   height: 100%;
 }
 
@@ -229,7 +246,7 @@ body {
   font-weight: 800;
   font-size: clamp(16px, 2.5vmin, 22px);
   letter-spacing: 0.02em;
-  margin-bottom: 4px;
+
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
   overflow: hidden;
