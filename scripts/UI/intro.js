@@ -551,6 +551,11 @@
       if (beatmapBrowser) beatmapBrowser.hidden = false;
   // Ensure leaderboard sits under the info box, even with long titles
   setupLeaderboardPushdown();
+      // Auto-focus the search box when entering beatmap browser
+      setTimeout(() => {
+        const searchBox = document.querySelector('.searchBox');
+        if (searchBox) searchBox.focus();
+      }, 100);
       // Add parallax effect to beatmap background
       if (!parallaxHandler) {
         parallaxHandler = (e) => {
@@ -842,41 +847,30 @@
         e.preventDefault();
       }
     } else if (e.key === 'ArrowLeft') {
-      // Navigate to previous beatmap
-      const items = document.querySelectorAll('.beatmapItem');
+      // Navigate to previous beatmap (respect current filter)
+      const items = Array.from(document.querySelectorAll('.beatmapItem:not(.filter-hidden)'));
       if (items.length === 0) return;
-      let currentIndex = -1;
-      if (window.currentPlayingMap) {
-        const currentItem = document.querySelector(`.beatmapItem[data-id="${window.currentPlayingMap.id}"]`);
-        if (currentItem) {
-          currentIndex = Array.from(items).indexOf(currentItem);
-        }
+      // Prefer the currently extended (selected) beatmap; fallback to currentPlayingMap
+      let currentIndex = items.findIndex(el => el.classList.contains('extended'));
+      if (currentIndex === -1 && window.currentPlayingMap) {
+        const currentItem = document.querySelector(`.beatmapItem:not(.filter-hidden)[data-id="${window.currentPlayingMap.id}"]`);
+        if (currentItem) currentIndex = items.indexOf(currentItem);
       }
-      if (currentIndex <= 0) {
-        currentIndex = items.length - 1;
-      } else {
-        currentIndex--;
-      }
-      items[currentIndex].click();
-      items[currentIndex].scrollIntoView({ behavior: 'smooth' });
+      if (currentIndex <= 0) currentIndex = items.length - 1; else currentIndex--;
+      const next = items[currentIndex];
+      if (next) { next.click(); try { next.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(_) {} }
     } else if (e.key === 'ArrowRight') {
-      // Navigate to next beatmap
-      const items = document.querySelectorAll('.beatmapItem');
+      // Navigate to next beatmap (respect current filter)
+      const items = Array.from(document.querySelectorAll('.beatmapItem:not(.filter-hidden)'));
       if (items.length === 0) return;
-      let currentIndex = -1;
-      if (window.currentPlayingMap) {
-        const currentItem = document.querySelector(`.beatmapItem[data-id="${window.currentPlayingMap.id}"]`);
-        if (currentItem) {
-          currentIndex = Array.from(items).indexOf(currentItem);
-        }
+      let currentIndex = items.findIndex(el => el.classList.contains('extended'));
+      if (currentIndex === -1 && window.currentPlayingMap) {
+        const currentItem = document.querySelector(`.beatmapItem:not(.filter-hidden)[data-id="${window.currentPlayingMap.id}"]`);
+        if (currentItem) currentIndex = items.indexOf(currentItem);
       }
-      if (currentIndex < 0 || currentIndex >= items.length - 1) {
-        currentIndex = 0;
-      } else {
-        currentIndex++;
-      }
-      items[currentIndex].click();
-      items[currentIndex].scrollIntoView({ behavior: 'smooth' });
+      if (currentIndex < 0 || currentIndex >= items.length - 1) currentIndex = 0; else currentIndex++;
+      const next = items[currentIndex];
+      if (next) { next.click(); try { next.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(_) {} }
     }
   });
 

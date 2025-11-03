@@ -204,8 +204,8 @@
           }
         }
       }
-      // Navigate beatmap items
-      const items = document.querySelectorAll('.beatmapItem');
+      // Navigate beatmap items (respect current filter)
+      const items = document.querySelectorAll('.beatmapItem:not(.filter-hidden)');
       let currentIndex = -1;
       items.forEach((item, idx) => {
         if (item === currentlyExtendedBeatmap) currentIndex = idx;
@@ -269,7 +269,76 @@
   document.addEventListener('DOMContentLoaded', () => {
     // Render persisted maps (if any)
     renderAllMaps();
+    setupBeatmapSearchFiltering();
   });
+
+  function setupBeatmapSearchFiltering(){
+    const input = document.querySelector('.searchBox');
+    const list = document.querySelector('.beatmapListContainer');
+    if (!input || !list) return;
+
+    const normalize = (s) => (s || '').toString().toLowerCase();
+
+    // Clean up any lingering inline display styles from older code
+    list.querySelectorAll('.beatmapItem, .difficultyGroup').forEach(el => {
+      try { el.style.removeProperty('display'); } catch(e) {}
+    });
+
+    function applyFilter(){
+      const q = normalize(input.value.trim());
+      const items = Array.from(list.querySelectorAll('.beatmapItem'));
+
+      let anyVisible = false;
+
+      items.forEach(item => {
+        const map = item._beatmapData || {};
+        const title = normalize(map.title);
+        const artist = normalize(map.artist);
+        const diffs = (map.difficulties || []).map(d => normalize(d && (d.name || d.version))).filter(Boolean);
+
+        let match = false;
+        if (!q) {
+          match = true;
+        } else if (title.includes(q) || artist.includes(q) || diffs.some(n => n.includes(q))) {
+          match = true;
+        }
+
+        const diffGroup = (item.nextElementSibling && item.nextElementSibling.classList && item.nextElementSibling.classList.contains('difficultyGroup')) ? item.nextElementSibling : null;
+
+        if (match) {
+          item.classList.remove('filter-hidden');
+          if (diffGroup) diffGroup.classList.remove('filter-hidden');
+          anyVisible = true;
+        } else {
+          // If the currently selected item becomes hidden, clear its state
+          if (typeof currentlyExtendedBeatmap !== 'undefined' && currentlyExtendedBeatmap === item) {
+            try { item.classList.remove('extended'); } catch(e) {}
+            if (diffGroup) {
+              try { diffGroup.classList.remove('open'); } catch(e) {}
+              try { diffGroup.querySelectorAll('.difficultyBox.extended').forEach(b=>b.classList.remove('extended')); } catch(e) {}
+            }
+            try { currentlyExtendedBeatmap = null; } catch(e) {}
+            try { currentlyExtendedDiff = null; } catch(e) {}
+          }
+          item.classList.add('filter-hidden');
+          if (diffGroup) diffGroup.classList.add('filter-hidden');
+        }
+      });
+
+      // If nothing is selected or the selection was hidden by the filter, auto-select the first visible map
+      if ((!currentlyExtendedBeatmap || currentlyExtendedBeatmap.classList.contains('filter-hidden')) && anyVisible) {
+        const first = list.querySelector('.beatmapItem:not(.filter-hidden)');
+        if (first) {
+          // Programmatic click will only expand/select (won't navigate)
+          first.click();
+        }
+      }
+    }
+
+    input.addEventListener('input', applyFilter);
+    // Run once on init to reflect any prefilled value
+    applyFilter();
+  }
 
   function findBestAudioFile(files){
     const audioExts = ['.mp3','.m4a','.ogg'];

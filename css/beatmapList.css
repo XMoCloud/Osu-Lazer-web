@@ -107,7 +107,7 @@ body {
   position: fixed;
   top: 66px; /* leave space for taller top bar */
   right: 0; /* flush to the right side */
-  width: clamp(280px, 40vw, 600px);
+  width: clamp(400px, 50vw, 800px); /* increased width */
   z-index: 50;
 }
 
@@ -130,25 +130,25 @@ body {
   width: 100%;
   height: 50px;
   background: var(--dark-gray); /* solid dark gray */
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  border: none; /* removed gray border */
   border-radius: 12px; /* curved edges */
-  color: #fff;
-  font-family: 'Quicksand', sans-serif;
+  color: #dcdcdc; /* golden text */
+  font-family: 'Quicksand', system-ui, -apple-system, sans-serif; /* ensure Quicksand */
   font-size: 16px;
   padding: 0 20px;
   transform: skewX(-8deg);
-  transition: background 180ms ease, border-color 180ms ease;
+  transition: background 180ms ease;
   outline: none;
 }
 
 .searchBox::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-  font-style: italic;
+  color: rgb(223, 223, 223); /* softer golden placeholder */
+  font-style: normal; /* remove italic */
 }
 
 .searchBox:focus {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.45);
+  background: var(--dark-gray); /* stay gray when focused, don't go transparent */
+  border: none;
 }
 
 /* Beatmap list container (scrollable) */
@@ -396,6 +396,9 @@ body {
 }
 .leaderboardList::-webkit-scrollbar { display: none; }
 
+/* Hidden by search filter */
+.filter-hidden { display: none !important; }
+
 /* Score entry (parallelogram) */
 .scoreEntry {
   background: var(--trans-gray);
@@ -449,7 +452,7 @@ body {
 /* Beatmap info box at top left */
 #beatmapInfoBox {
   position: fixed;
-  top: 20px;
+  top: 30px;
   left: 0; /* stick to the left edge */
   background: rgba(42, 42, 42, 0.95);
   padding: 32px 36px 32px 36px;
@@ -517,7 +520,7 @@ body {
 
 /* Leaderboard styles */
 .leaderboardContainer { position: absolute; right: 24px; top: 120px; width: 520px; }
-.leaderboardHeader { font-weight:700; color:#fff; margin-bottom:8px; }
+.leaderboardHeader { font-weight:700; color:#fff; margin-bottom:8px; top: 30px;}
 .leaderboardList { display:flex; flex-direction:column; gap:12px; }
 .scoreEntry { background: rgba(40, 40, 40, 0.732); color:#fff; padding:14px 16px; display:flex; align-items:center; border-radius:10px; box-shadow: 0 6px 18px rgba(0,0,0,0.45); position:relative; overflow:hidden; }
 .scoreEntry::before { content: ''; position:absolute; left:-40px; top:0; bottom:0; width:160%; background: rgba(255,255,255,0.01); transform: skewX(-18deg); }
