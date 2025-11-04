@@ -599,49 +599,96 @@ body.game-loading #game-loader {
   cursor: auto !important;
 }
 
+/* New pause layout: full-width gray band with stacked parallelogram buttons */
 .pause-menu-content {
-  background: rgba(18, 20, 32, 0.92);
-  padding: clamp(24px, 4vw, 40px);
-  border-radius: 20px;
-  display: grid;
-  gap: 14px;
-  min-width: clamp(220px, 30vw, 320px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0; /* no gap between buttons */
+  width: 100%;
+  padding: 0; /* buttons provide their own height */
   text-align: center;
-  box-shadow: 0 22px 42px rgba(0, 0, 0, 0.35);
 }
 
-.pause-title {
-  margin: 0;
-  font-size: clamp(22px, 4vmin, 30px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* Full-width gray band behind the buttons */
+#pause-menu::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  /* Gray base sized to exactly contain 3 stacked buttons */
+  /* Use a CSS var so title positioning can reference the same height */
+  height: var(--pause-base-height, clamp(168px, 30vmin, 276px));
+  background: rgba(24,24,24,0.92);
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,0.04), 0 18px 42px rgba(0,0,0,0.45);
+  z-index: 0;
 }
 
-#pause-menu button {
-  padding: 12px 18px;
-  border: none;
-  border-radius: 999px;
-  cursor: pointer;
-  font-family: 'Quicksand', sans-serif;
+#pause-menu .pause-title {
+  /* Pull the title out of normal flow so buttons can center within the base */
+  position: absolute;
+  left: 0; right: 0;
+  /* Place it just above the gray base using the same height value */
+  top: -120px;
+  z-index: 3;
+  margin: 0; /* no flow impact */
+  font-size: clamp(28px, 5.2vmin, 48px);
+  font-family: 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: #fcb500; /* golden */
+  text-align: center;
+  pointer-events: none; /* don't intercept clicks meant for buttons */
+}
+
+/* Base button style (text layer) */
+#pause-menu button,
+#fail-menu button {
+  position: relative;
+  z-index: 2; /* above gray band */
+  width: min(1200px, 86vw);
+  height: clamp(56px, 10vmin, 92px);
+  padding: 0 28px;
+  border: none;
+  background: transparent; /* background handled by ::before */
   color: #fff;
-  background: linear-gradient(135deg, #7b44c9, #5a24a8);
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  font-family: 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
+  font-weight: 800;
+  font-size: clamp(18px, 2.8vmin, 30px);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease;
 }
 
-#pause-menu button:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(66, 13, 133, 0.35);
+/* Skewed colored background for each button */
+#pause-menu button::before,
+#fail-menu button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0; right: 0; top: 0; bottom: 0; /* keep entirely inside gray base */
+  transform: skewX(-10deg);
+  border-radius: 0;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.06);
 }
 
-#pause-menu button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.85);
-  outline-offset: 3px;
-}
+/* Colors */
+#pausebtn-continue::before { background: linear-gradient(180deg, #7dbc00, #6aa600); }
+#pausebtn-retry::before     { background: linear-gradient(180deg, #f0ad00, #d99600); }
+#pausebtn-quit::before      { background: linear-gradient(180deg, #b8202f, #9f1a27); }
 
-/* Fail menu styling: reuse pause menu layout but red theming */
+#pause-menu button:hover,
+#fail-menu button:hover { transform: translateY(-2px); filter: brightness(1.05); }
+#pause-menu button:active,
+#fail-menu button:active { transform: translateY(0); filter: brightness(0.98); }
+#pause-menu button:focus-visible,
+#fail-menu button:focus-visible { outline: 2px solid rgba(255,255,255,0.85); outline-offset: 3px; }
+
+/* Fail menu styling: mirror pause menu layout (two buttons: Retry/Quit) */
 #fail-menu {
   position: fixed;
   inset: 0;
@@ -657,50 +704,54 @@ body.game-loading #game-loader {
 }
 
 #fail-menu,
-#fail-menu * {
-  cursor: auto !important;
+#fail-menu * { cursor: auto !important; }
+
+/* Full-width gray band behind the fail buttons (2 stacked buttons) */
+#fail-menu::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  /* 2 x button height */
+  height: var(--fail-base-height, clamp(112px, 20vmin, 184px));
+  background: rgba(24,24,24,0.92);
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,0.04), 0 18px 42px rgba(0,0,0,0.45);
+  z-index: 0;
 }
 
+/* Use the same flex stack as pause menu's .pause-menu-content (already set globally) */
 #fail-menu .pause-menu-content {
-  background: rgba(40, 6, 6, 0.94);
-  padding: clamp(24px, 4vw, 40px);
-  border-radius: 20px;
-  display: grid;
-  gap: 14px;
-  min-width: clamp(220px, 30vw, 320px);
-  text-align: center;
-  box-shadow: 0 22px 42px rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(180,20,20,0.25);
+  position: static; /* allow title to position relative to the overlay instead of this container */
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  gap: 0;
+  min-width: 0;
+  box-shadow: none;
+  border: 0;
 }
 
+/* Fail title positioned above the gray band (same approach as pause) */
 #fail-menu .pause-title {
+  position: absolute;
+  left: 0; right: 0;
+  /* Place title near the top of the screen */
+  top: 250px;
+  z-index: 3;
   margin: 0;
-  font-size: clamp(22px, 4vmin, 30px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #ffdddd;
-}
-
-#fail-menu button {
-  padding: 12px 18px;
-  border: none;
-  border-radius: 999px;
-  cursor: pointer;
-  font-family: 'Quicksand', sans-serif;
+  font-size: clamp(28px, 5.2vmin, 48px);
+  font-family: 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #fff;
-  background: linear-gradient(135deg, #d04444, #9b1f1f);
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: #fcb500; /* golden to match pause title */
+  text-align: center;
+  pointer-events: none;
 }
 
-#fail-menu button:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(150, 20, 20, 0.45);
-}
+/* Buttons reuse the shared pause styles above; just set colors for retry/quit */
+#failbtn-retry::before { background: linear-gradient(180deg, #f0ad00, #d99600); }
+#failbtn-quit::before  { background: linear-gradient(180deg, #b8202f, #9f1a27); }
 
-#fail-menu button:focus-visible {
-  outline: 2px solid rgba(255, 200, 200, 0.85);
-  outline-offset: 3px;
-}
+/* Hover/focus behaviors are shared with pause via the combined selectors above */

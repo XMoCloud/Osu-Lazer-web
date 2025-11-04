@@ -68,6 +68,16 @@ function launchOSU(osu, beatmapid, version) {
   if (pNav) pNav.setAttribute("style", "display: none");
   pGameArea.removeAttribute("hidden");
 
+  // Play launch SFX once when entering the gameplay view (non-blocking).
+  try {
+    if (!window.__launchSfxPlayedOnce__) {
+      const sfx = new Audio('hitsounds/beatmapLaunch.mp3');
+      sfx.volume = 0.6;
+      sfx.play().catch(() => {});
+      window.__launchSfxPlayedOnce__ = true;
+    }
+  } catch(_) {}
+
   // ---- quit callback (no PIXI cleanup) ----
   var gameLoop = null;
   window.quitGame = function () {

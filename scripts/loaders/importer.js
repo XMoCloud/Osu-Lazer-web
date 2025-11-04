@@ -573,6 +573,9 @@
             diff: version,
             bid: beatmapId ? String(beatmapId) : ''
           });
+
+          // Play a brief launch SFX (non-blocking). If the file is missing or blocked by autoplay, fail silently.
+          // Navigate immediately to gameplay page; launch SFX will play on game.html.
           window.location.href = `game.html?${params.toString()}`;
         } else {
           // Synthetic/programmatic click: treat as selection only (no navigation).

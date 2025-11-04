@@ -1014,6 +1014,12 @@
               self.scoreOverlay.HP <= 0) {
             if (self.osu?.audio?.pause) self.osu.audio.pause();
             self.game.paused = true;
+            // Play fail SFX once when failing. Ignore errors if missing or blocked.
+            try {
+              const sfx = new Audio('hitsounds/beatmapFail.mp3');
+              sfx.volume = 1.0;
+              sfx.play().catch(() => {});
+            } catch(_) {}
             const fm = document.getElementById("fail-menu");
             if (fm) {
               fm.removeAttribute("hidden");

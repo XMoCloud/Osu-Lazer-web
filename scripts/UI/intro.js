@@ -61,8 +61,19 @@
 
   function updateSongTitle() {
     if (!songTitleEl) return;
-    const t = playlist[currentTrackIndex];
-    songTitleEl.textContent = `${t.artist} - ${t.title}`;
+    // Prefer the currently selected beatmap's title if available
+    try {
+      const m = window.currentPlayingMap;
+      if (m && (m.title || m.artist)) {
+        const artist = m.artist || '';
+        const title = m.title || '';
+        songTitleEl.textContent = artist + (artist && title ? ' - ' : '') + title;
+        return;
+      }
+    } catch(_) {}
+    // Fallback to the start menu playlist track
+    const t = playlist[currentTrackIndex] || { artist: '', title: '' };
+    songTitleEl.textContent = `${t.artist}${t.artist && t.title ? ' - ' : ''}${t.title}`;
   }
 
   function setTrack(index, autoplay = true) {
@@ -530,8 +541,78 @@
       playClickSfx();
     }
 
-    btnPlay.addEventListener('click', () => {
+    // Utility: show a full-screen overlay when no maps are available
+    function showNoMapsOverlay() {
+      let ov = document.getElementById('noMapsOverlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'noMapsOverlay';
+        Object.assign(ov.style, {
+          position: 'fixed', left: '0', top: '0', right: '0', bottom: '0',
+          background: 'rgba(0,0,0,0.82)', color: '#fff',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          zIndex: '99999',
+          fontFamily: 'Quicksand, sans-serif', letterSpacing: '0.04em'
+        });
+        const box = document.createElement('div');
+        Object.assign(box.style, {
+          textAlign: 'center',
+          padding: '28px 32px',
+          maxWidth: '720px', width: 'min(90vw, 720px)'
+        });
+        const title = document.createElement('div');
+        title.textContent = 'NO BEATMAPS FOUND';
+        Object.assign(title.style, {
+          fontSize: 'clamp(22px, 4vw, 36px)',
+          fontWeight: '700',
+          textTransform: 'uppercase',
+          marginBottom: '12px'
+        });
+        const msg = document.createElement('div');
+        msg.textContent = 'Go to Import on the Start Menu to add maps (.osz).';
+        Object.assign(msg.style, {
+          fontSize: 'clamp(14px, 2.4vw, 18px)',
+          opacity: '0.9'
+        });
+        const hint = document.createElement('div');
+        hint.textContent = 'Click anywhere to return.';
+        Object.assign(hint.style, {
+          fontSize: '12px',
+          opacity: '0.7',
+          marginTop: '16px'
+        });
+        box.appendChild(title); box.appendChild(msg); box.appendChild(hint);
+        ov.appendChild(box);
+
+        // Dismiss on click or Escape
+        ov.addEventListener('click', () => { try { ov.remove(); } catch(e){} });
+        ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') { try { ov.remove(); } catch(_){} } });
+        document.body.appendChild(ov);
+        try { ov.tabIndex = -1; ov.focus(); } catch(_) {}
+      }
+    }
+
+    async function hasAnyBeatmaps() {
+      try {
+        if (window.osuMapStore && typeof window.osuMapStore.getAllMaps === 'function') {
+          const all = await window.osuMapStore.getAllMaps();
+          return Array.isArray(all) && all.length > 0;
+        }
+      } catch(_) {}
+      // Fallback: check DOM-rendered items if store is unavailable
+      try {
+        const items = document.querySelectorAll('.beatmapItem');
+        return items && items.length > 0;
+      } catch(_) { return false; }
+    }
+
+    btnPlay.addEventListener('click', async () => {
       clickFlash(btnPlay);
+      // If no maps exist, show an overlay and stay on the start menu
+      if (!(await hasAnyBeatmaps())) {
+        showNoMapsOverlay();
+        return;
+      }
       // Start hiding the menu immediately so its hide animation finishes
       // while the selection fade is running.
       closeMenu();
@@ -551,11 +632,7 @@
       if (beatmapBrowser) beatmapBrowser.hidden = false;
   // Ensure leaderboard sits under the info box, even with long titles
   setupLeaderboardPushdown();
-      // Auto-focus the search box when entering beatmap browser
-      setTimeout(() => {
-        const searchBox = document.querySelector('.searchBox');
-        if (searchBox) searchBox.focus();
-      }, 100);
+      // Removed auto-focus of search box on entering beatmap browser
       // Add parallax effect to beatmap background
       if (!parallaxHandler) {
         parallaxHandler = (e) => {
@@ -799,10 +876,13 @@
 
     if (ctrlPrev) ctrlPrev.addEventListener('click', () => {
       const wasPlaying = !audio.paused;
+      // Always release beatmap title override so the app bar reflects the playlist track
+      try { window.currentPlayingMap = null; } catch(_) {}
       setTrack(currentTrackIndex - 1, wasPlaying);
     });
     if (ctrlNext) ctrlNext.addEventListener('click', () => {
       const wasPlaying = !audio.paused;
+      try { window.currentPlayingMap = null; } catch(_) {}
       setTrack(currentTrackIndex + 1, wasPlaying);
     });
     if (ctrlToggle) ctrlToggle.addEventListener('click', () => {
