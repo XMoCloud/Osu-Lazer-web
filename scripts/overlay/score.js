@@ -18,9 +18,20 @@
   color: #fff;
   text-shadow: 0 1px 2px rgba(0,0,0,.6);
 }
-.score-overlay-wrap {
-  position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
-  display: flex; align-items: baseline; gap: 28px;
+/* Legacy centered row (no longer used) */
+.score-overlay-wrap { display: none; }
+
+/* Top-right stack: score (top) then accuracy */
+.score-top-right {
+  position: absolute; right: 14px; top: 14px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  pointer-events: none;
+}
+
+/* Bottom-left: combo only */
+.score-bottom-left {
+  position: fixed; left: 14px; bottom: 14px;
+  z-index: 10001;
   pointer-events: none;
 }
 .score-chip {
@@ -37,9 +48,18 @@
 .score-chip .value {
   font-weight: 700; letter-spacing: .5px;
 }
-.score-chip.score .value { font-size: 20px; }      /* center: larger */
-.score-chip.acc   .value { font-size: 16px; }
-.score-chip.combo .value { font-size: 16px; }
+/* Bigger text sizes */
+.score-chip.score .value { font-size: clamp(24px, 3.6vmin, 36px); }
+.score-chip.acc   .value { font-size: clamp(20px, 2.8vmin, 28px); }
+.score-chip.combo .value { font-size: clamp(48px, 4.2vmin, 42px); }
+
+/* Remove background/border from combo chip - just the number */
+.score-chip.combo {
+  background: none;
+  border: none;
+  padding: 0;
+  backdrop-filter: none;
+}
 
 /* HP bar across very top */
 .hpbar {
@@ -51,6 +71,7 @@
   position: absolute; left: 0; top: 0; bottom: 0;
   width: 0%;
   background: #ffffff;  /* white fill */
+  box-shadow: 0 0 8px rgba(77, 208, 225, 0.8), 0 0 12px rgba(0, 188, 212, 0.6); /* light blue glow */
   transition: width .12s linear; /* subtle smoothing */
 }
 `;
@@ -140,9 +161,11 @@
       this._hp.appendChild(this._hpFill);
       this._root.appendChild(this._hp);
 
-      // Row of chips centered at top
-      this._row = document.createElement('div');
-      this._row.className = 'score-overlay-wrap';
+  // New layout containers
+  this._topRight = document.createElement('div');
+  this._topRight.className = 'score-top-right';
+  this._bottomLeft = document.createElement('div');
+  this._bottomLeft.className = 'score-bottom-left';
 
       // Accuracy chip
       this._accChip = document.createElement('div');
@@ -180,10 +203,13 @@
       this._comboChip.appendChild(this._comboLabel);
       this._comboChip.appendChild(this._comboVal);
 
-      this._row.appendChild(this._accChip);
-      this._row.appendChild(this._scoreChip);
-      this._row.appendChild(this._comboChip);
-      this._root.appendChild(this._row);
+  // Top-right stack: score (top), accuracy (below)
+  this._topRight.appendChild(this._scoreChip);
+  this._topRight.appendChild(this._accChip);
+  // Bottom-left: combo only
+  this._bottomLeft.appendChild(this._comboChip);
+  this._root.appendChild(this._topRight);
+  this._root.appendChild(this._bottomLeft);
 
       // default mounting and position
       this.resize(this.field);
@@ -202,8 +228,7 @@
       this.field = windowfield || { width: innerWidth, height: innerHeight };
       this.scaleMul = this.field.height / 800;
 
-      // Place the row at the top center (CSS handles centering)
-      // Nothing else needed; elements are positioned absolutely w.r.t. host.
+  // Elements are absolutely positioned via CSS wrappers (top-right and bottom-left)
 
       // Make HP bar full width
       // HP fill will be updated in update()
@@ -366,7 +391,8 @@
       if (this._root && this._root.parentNode) this._root.parentNode.removeChild(this._root);
       this._root = null;
       this._hp = this._hpFill = null;
-      this._row = null;
+      this._topRight = null;
+      this._bottomLeft = null;
       this._accChip = this._accLabel = this._accVal = null;
       this._scoreChip = this._scoreLabel = this._scoreVal = null;
       this._comboChip = this._comboLabel = this._comboVal = null;

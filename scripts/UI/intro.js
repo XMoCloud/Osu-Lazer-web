@@ -551,11 +551,7 @@
       if (beatmapBrowser) beatmapBrowser.hidden = false;
   // Ensure leaderboard sits under the info box, even with long titles
   setupLeaderboardPushdown();
-      // Auto-focus the search box when entering beatmap browser
-      setTimeout(() => {
-        const searchBox = document.querySelector('.searchBox');
-        if (searchBox) searchBox.focus();
-      }, 100);
+      // Removed auto-focus of search box on entering beatmap browser
       // Add parallax effect to beatmap background
       if (!parallaxHandler) {
         parallaxHandler = (e) => {
