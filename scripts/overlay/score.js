@@ -1,4 +1,4 @@
-﻿define([], function () {
+﻿export default (function () {
   // ----- One-time font + CSS ------------------------------------------------
   (function ensureStyle() {
     if (document.getElementById('score-overlay-style')) return;
@@ -393,4 +393,4 @@
   }
 
   return ScoreOverlay;
-});
+})();

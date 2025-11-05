@@ -1,4 +1,4 @@
-define([], function () {
+export default (function () {
   // --- safe helpers ---------------------------------------------------------
   function safeNowMs(playback) {
     try {
@@ -257,4 +257,4 @@ define([], function () {
     });
   }
   return playerActions;
-});
+})();

@@ -1,4 +1,4 @@
-define([], function () {
+export default (function () {
   // one-time styles
   (function ensureStyle() {
     if (document.getElementById('break-overlay-style')) return;
@@ -146,4 +146,4 @@ define([], function () {
   }
 
   return BreakOverlay;
-});
+})();

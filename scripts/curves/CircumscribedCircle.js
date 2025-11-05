@@ -1,6 +1,4 @@
-
-define([],
-function() {
+export default (function() {
     // Keep the same subdivision constant used elsewhere
     const CURVE_POINTS_SEPERATION = 3; // (typo kept for compatibility)
     // Adapted from CircumscribedCircle.java @ github.com/itdelatrisu/opsu
@@ -63,7 +61,7 @@ function() {
     var step = Math.floor(hit.pixelLength / CURVE_POINTS_SEPERATION);
         var curve = new Array(step + 1);
 
-        pointAt = function(t) {
+    const pointAt = function(t) {
             if (t > 1) t = 1;
             var ang = lerp(startAng, endAng, t);
             return {
@@ -121,4 +119,4 @@ function() {
         var u = ((b.y - a.y) * ta.x + (a.x - b.x) * ta.y) / des;
         return { x: b.x + tb.x * u, y: b.y + tb.y * u };
     }
-});
+})();

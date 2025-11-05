@@ -1,4 +1,4 @@
-define([], function() {
+export default (function() {
     // Inline of CurveType used by Bezier2
     function CurveType() {
         // Points along the curve
@@ -76,4 +76,4 @@ define([], function() {
         return c;
     }
     return Bezier2;
-});
+})();

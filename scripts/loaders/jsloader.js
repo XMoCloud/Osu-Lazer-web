@@ -27,33 +27,15 @@ window.beatmaplistLoadedCallback = function () {
 
   // we expect: zip-fs  => total 1
   if (window._depCount === 1) {
-        // Load require.js, then configure and explicitly require our main entry.
-        // Avoid using data-main to prevent baseUrl/data-main race conditions.
-        loadScript(
-          "scripts/lib/require.js",
-          function () {
-            try {
-              require.config({
-                baseUrl: "scripts",
-                paths: {
-                  osu: "Engine/osu",
-                  AudioEngine: "Engine/AudioEngine",
-                  playback: "Engine/playback",
-                  playerActions: "Engine/playerActions",
-                  SliderMesh: "Engine/SliderMesh"
-                },
-                shim: {},
-                // urlArgs: "bust=" + Date.now(),
-              });
-              // Kick main bootstrap after config is applied
-              require(["loaders/initgame"], function(){}, function(err){
-                console.error("RequireJS failed to load initgame:", err);
-              });
-            } catch (e) {
-              console.error("RequireJS configuration failed:", e);
-            }
-          }
-        );
+        // Use native ES module dynamic import to bootstrap initgame
+        try {
+          // Resolve relative to this loader's directory (/scripts/loaders/)
+          import("./initgame.js").catch(function(err){
+            console.error("Failed to import initgame module:", err);
+          });
+        } catch (e) {
+          console.error("ES module import failed:", e);
+        }
 
         // removed legacy liked list/localforage code
       }
@@ -120,7 +102,7 @@ window.beatmaplistLoadedCallback = function () {
         return;
       }
 
-  // start loading (zip, require/initgame)
+  // start loading (zip, initgame module)
       triggerLoader();
 
       // polling loop until ready

@@ -1,7 +1,10 @@
-﻿define(
-  ["osu", "playerActions", "SliderMesh", "overlay/score", "overlay/loading", "overlay/break"],
-  function (Osu, setPlayerActions, SliderMesh, ScoreOverlay, LoadingMenu, BreakOverlay) {
-    "use strict";
+﻿import setPlayerActions from "./playerActions.js";
+import SliderMesh from "./SliderMesh.js";
+import ScoreOverlay from "../overlay/score.js";
+import LoadingMenu from "../overlay/loading.js";
+import BreakOverlay from "../overlay/break.js";
+
+"use strict";
 
     function clamp01(a) { return Math.min(1, Math.max(0, a)); }
     function repeatclamp(a) { a %= 2; return a > 1 ? 2 - a : a; }
@@ -130,7 +133,7 @@
       else parent.appendChild(node);
     }
 
-    function Playback(game, osu, track) {
+  function Playback(game, osu, track) {
       const self = this;
       window.playback = this;
 
@@ -1151,8 +1154,6 @@
         updateCursorPortal(self.game, gfx);
       };
       window.addEventListener("blur", function () { if (self.audioReady) self.pause(); });
-    }
-
-    return Playback;
   }
-);
+
+export default Playback;

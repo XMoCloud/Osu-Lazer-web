@@ -1,5 +1,8 @@
-define(["AudioEngine", "curves/LinearBezier", "curves/CircumscribedCircle"],
-function(AudioEngine, LinearBezier, CircumscribedCircle) {
+import AudioEngine from "./AudioEngine.js";
+import LinearBezier from "../curves/LinearBezier.js";
+import CircumscribedCircle from "../curves/CircumscribedCircle.js";
+
+export default (function() {
     var HIT_TYPE_CIRCLE = 1,
         HIT_TYPE_SLIDER = 2,
         HIT_TYPE_NEWCOMBO = 4,
@@ -283,7 +286,7 @@ function(AudioEngine, LinearBezier, CircumscribedCircle) {
         };
 
         this.load = function load() {
-            self.raw_tracks = this.zip.children.filter(function(c) {
+            self.raw_tracks = self.zip.children.filter(function(c) {
                 return c.name.length >= 4 && c.name.indexOf(".osu") === c.name.length - 4;
             });
 
@@ -293,7 +296,7 @@ function(AudioEngine, LinearBezier, CircumscribedCircle) {
                 self.raw_tracks.forEach(function (t) {
                     console.log("attemping loading track:", t.name)
                     t.getText(function (text) {
-                        var track = new Track(this.zip, text);
+                        var track = new Track(self.zip, text);
                         self.tracks.push(track);
                         track.ondecoded = self.track_decoded;
                         track.decode();
@@ -513,4 +516,4 @@ function(AudioEngine, LinearBezier, CircumscribedCircle) {
             }
         }
     }
-});
+})();

@@ -1,4 +1,4 @@
-define([], function () {
+export default (function () {
   function syncStream(node) {
     // https://stackoverflow.com/questions/10365335/decodeaudiodata-returning-a-null-error
     var buf8 = new Uint8Array(node.buf);
@@ -70,8 +70,9 @@ define([], function () {
           self.decoded = decoded;
           // Compute heuristic start offset now that we know sampleRate
           let baseOffsetMs = predictStartOffset(filename, decoded.sampleRate);
-          self.posoffset = baseOffsetMs + (game.globalOffset || 0);
-          console.log("Audio decoded; start offset:", baseOffsetMs, "ms, global:", (game.globalOffset||0), "ms, total:", self.posoffset, "ms");
+          const globalOffset = (window && window.game && typeof window.game.globalOffset === 'number') ? window.game.globalOffset : 0;
+          self.posoffset = baseOffsetMs + globalOffset;
+          console.log("Audio decoded; start offset:", baseOffsetMs, "ms, global:", globalOffset, "ms, total:", self.posoffset, "ms");
           console.log("Song decoded");
           if (typeof callback !== "undefined") {
             callback(self);
@@ -185,4 +186,4 @@ define([], function () {
   };
 
   return OsuAudio;
-});
+})();

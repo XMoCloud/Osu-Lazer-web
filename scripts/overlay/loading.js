@@ -1,4 +1,4 @@
-define([], function () {
+export default (function () {
   // Inject font + styles once
   (function ensureStyle() {
     if (document.getElementById('loading-menu-style')) return;
@@ -174,4 +174,4 @@ define([], function () {
         this.versiontext = this.sourcetext = this.mappertext = null;
     }
   };
-});
+})();

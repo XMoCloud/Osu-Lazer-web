@@ -1,5 +1,9 @@
-﻿// initgame.js — DOM/SVG bootstrap
-require(["osu", "AudioEngine", "playback"], function (Osu, AudioEngine, Playback) {
+﻿// initgame.js — DOM/SVG bootstrap (ES modules)
+import Osu from "../Engine/osu.js";
+import AudioEngine from "../Engine/AudioEngine.js";
+import Playback from "../Engine/playback.js";
+
+(() => {
   "use strict";
 
   // expose modules
@@ -195,4 +199,4 @@ require(["osu", "AudioEngine", "playback"], function (Osu, AudioEngine, Playback
       e.stopPropagation();
     });
   });
-});
+})();

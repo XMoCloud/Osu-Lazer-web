@@ -1,5 +1,5 @@
-define(["curves/Bezier2"],
-function(Bezier2) {
+import Bezier2 from "./Bezier2.js";
+export default (function() {
     // Inline of EqualDistanceMultiCurve and its tiny dependency (lerp)
     const CURVE_POINTS_SEPERATION = 3;
     function lerp(a, b, t) { return a * (1 - t) + b * t; }
@@ -126,4 +126,4 @@ function(Bezier2) {
         }
     }
     return LinearBeizer;
-});
+})();
