@@ -37,16 +37,6 @@ import Playback from "../Engine/playback.js";
     ESCkeycode: 27,
     ESC2keycode: 27,
 
-    // mods - These are checked by the engine but not user-configurable in this project.
-    autoplay: false,
-    autopilot: false,
-    relax: false,
-    nightcore: false,
-    daycore: false,
-    hardrock: false,
-    easy: false,
-    hidden: false,
-
     // cursor info
     mouseX: 0,
     mouseY: 0,
@@ -66,7 +56,7 @@ import Playback from "../Engine/playback.js";
 
   if (window.gamesettings) window.gamesettings.loadToGame();
 
-  // ---------- SKIN (no PIXI): preload images & (optionally) bitmap font ----------
+  // ---------- SKIN: preload images & (optionally) bitmap font ----------
   window.skinReady = false;
   window.soundReady = false;
   window.scriptReady = false;

@@ -1,4 +1,4 @@
-// launchgame.js — DOM/SVG launcher (no PIXI)
+// launchgame.js — DOM/SVG launcher
 function waitForSkinReady(timeoutMs = 8000) {
   if (window.skinReady) return Promise.resolve();
   return new Promise((resolve, reject) => {

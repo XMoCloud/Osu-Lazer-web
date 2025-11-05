@@ -70,7 +70,7 @@ export default (function () {
       this._root = document.createElement('div');
       this._root.className = 'loading-menu-root';
 
-      // background (rotated/scale like PIXI)
+      // background
       this.bg = document.createElement('img');
       this.bg.className = 'loading-menu-bg';
       this.bg.src = 'sprites/hpbarright.png';
@@ -83,7 +83,6 @@ export default (function () {
       this.titletext  = this._makeText('loading-menu-text loading-menu-title', meta.Title || '-');
       this.artisttext = this._makeText('loading-menu-text loading-menu-sub',   meta.Artist || '-');
       this.versiontext= this._makeText('loading-menu-text loading-menu-sub',   meta.Version || '-');
-      this.sourcetext = this._makeText('loading-menu-text loading-menu-sub',   `Source: ${meta.Source || '-'}`);
       this.mappertext = this._makeText('loading-menu-text loading-menu-sub',   `Mapper: ${meta.Creator || '-'}`);
 
   // Use a CSS-based circular spinner instead of a rotating PNG
@@ -129,9 +128,6 @@ export default (function () {
       this.versiontext.style.left = centerX;
       this.versiontext.style.top  = (h/2 + 60) + 'px';
 
-      this.sourcetext.style.left  = centerX;
-      this.sourcetext.style.top   = (h/2 + 85) + 'px';
-
       this.mappertext.style.left  = centerX;
       this.mappertext.style.top   = (h/2 + 110) + 'px';
 
@@ -171,7 +167,7 @@ export default (function () {
       if (this._root && this._root.parentNode) this._root.parentNode.removeChild(this._root);
       this._root = null;
       this.bg = this.loading = this.titletext = this.artisttext =
-        this.versiontext = this.sourcetext = this.mappertext = null;
+        this.versiontext = this.mappertext = null;
     }
   };
 })();

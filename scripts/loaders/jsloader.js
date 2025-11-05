@@ -1,117 +1,50 @@
-// delayed js loader (DOM/SVG build; no PIXI)
+// Minimal engine bootstrap: ensure ZIP shim is present, then import init modules.
+(function(){
+  'use strict';
 
-function loadScript(url, callback, aux) {
-  const script = document.createElement("script");
-  if (callback) script.onload = callback;
-  if (aux) for (const k in aux) script.setAttribute(k, aux[k]);
-  script.src = url;
-  document.head.appendChild(script);
-}
-
-window.beatmaplistLoadedCallback = function () {
-  // kick on next tick so DOM is settled
-  window.setTimeout(function () {
-    // 1) minimal zip reader (replaces zip.js/zip-fs)
-    loadScript("scripts/loaders/minizip.js", checkdep);
-
-  // (mp3 parser removed; using Web Audio decode instead)
-
-    // NOTE: PIXI IS REMOVED in DOM/SVG build
-
-    function checkdep() {
-      if (!window._depCount) window._depCount = 0;
-      window._depCount += 1;
-
-  // we expect: minizip  => total 1
-  if (window._depCount === 1) {
-        // Use native ES module dynamic import to bootstrap initgame
-        try {
-          // Resolve relative to this loader's directory (/scripts/loaders/)
-          import("./initgame.js").catch(function(err){
-            console.error("Failed to import initgame module:", err);
-          });
-        } catch (e) {
-          console.error("ES module import failed:", e);
-        }
-
-        // removed legacy liked list/localforage code
-      }
-    }
-  }, 0);
-};
-
-// Lightweight engine bootstrap helper merged from gameEngineLoader.js
-(function () {
   if (window.ensureGameEngineLoaded) return;
 
-  let enginePromise = null;
-
-  window.ensureGameEngineLoaded = function ensureGameEngineLoaded() {
-    if (enginePromise) return enginePromise;
-
-    enginePromise = new Promise((resolve, reject) => {
-      const body = document.body;
-      if (body) body.classList.add("game-loading");
-
-      let loaderTriggered = false;
-
-      function ready() {
-        return Boolean(
-          window.launchGame && // launcher present
-          window.Osu &&        // parser
-          window.Playback &&   // DOM/SVG renderer
-          window.zip && window.zip.fs && // unzip (minizip shim)
-          window.skinReady && window.soundReady && window.scriptReady // assets
-        );
+  function loadScriptOnce(src){
+    return new Promise((resolve, reject)=>{
+      // If already loaded, resolve
+      if (src.includes('minizip.js') && window.zip && window.zip.fs && typeof window.zip.fs.FS === 'function') {
+        return resolve();
       }
-
-      function finish() {
-        if (body) body.classList.remove("game-loading");
-        resolve();
-      }
-
-      function triggerLoader() {
-        if (loaderTriggered) return;
-        loaderTriggered = true;
-        const loaderFn =
-          typeof window.beatmaplistLoadedCallback === "function"
-            ? window.beatmaplistLoadedCallback
-            : null;
-        if (loaderFn) {
-          try {
-            loaderFn.call(window);
-            window.beatmaplistLoadedCallback = null;
-          } catch (err) {
-            console.error("Failed to kick off game engine loader", err);
-            if (body) body.classList.remove("game-loading");
-            enginePromise = null;
-            reject(err);
-            return;
-          }
-        } else {
-          console.warn("Game loader callback not found; dependencies may already be present.");
-        }
-      }
-
-      // if everything is already in place, finish immediately
-      if (ready()) {
-        finish();
-        return;
-      }
-
-  // start loading (zip, initgame module)
-      triggerLoader();
-
-      // polling loop until ready
-      (function poll() {
-        if (ready()) {
-          finish();
-        } else {
-          requestAnimationFrame(poll);
-        }
-      })();
+      const s = document.createElement('script');
+      s.onload = ()=>resolve();
+      s.onerror = (e)=>reject(e);
+      s.src = src;
+      document.head.appendChild(s);
     });
+  }
 
+  let enginePromise = null;
+  window.ensureGameEngineLoaded = function ensureGameEngineLoaded(){
+    if (enginePromise) return enginePromise;
+    enginePromise = (async ()=>{
+      // Ensure minimal ZIP reader is available
+      if (!(window.zip && window.zip.fs && typeof window.zip.fs.FS === 'function')){
+        await loadScriptOnce('scripts/loaders/minizip.js');
+      }
+      // Import core modules (parser + renderer + assets setup)
+      try {
+        await import('./initgame.js');
+      } catch (e) {
+        console.error('Failed to import initgame module:', e);
+      }
+      // Wait briefly until globals are set by initgame
+      const t0 = performance.now();
+      while (!(window.Osu && window.Playback)){
+        if (performance.now() - t0 > 2000) break;
+        await new Promise(r=>setTimeout(r, 10));
+      }
+      return;
+    })();
     return enginePromise;
   };
+
+  // Preload on DOM ready for snappier UX
+  window.addEventListener('DOMContentLoaded', function(){
+    try { window.ensureGameEngineLoaded(); } catch(_) {}
+  });
 })();

@@ -1,6 +1,5 @@
 export default (function () {
   function syncStream(node) {
-    // https://stackoverflow.com/questions/10365335/decodeaudiodata-returning-a-null-error
     var buf8 = new Uint8Array(node.buf);
     buf8.indexOf = Array.prototype.indexOf;
     var i = node.sync,
