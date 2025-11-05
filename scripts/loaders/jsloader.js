@@ -11,11 +11,8 @@ function loadScript(url, callback, aux) {
 window.beatmaplistLoadedCallback = function () {
   // kick on next tick so DOM is settled
   window.setTimeout(function () {
-    // 1) zip libs
-    loadScript("scripts/lib/zip.js", function () {
-      window.zip.workerScriptsPath = "scripts/lib/";
-      loadScript("scripts/lib/zip-fs.js", checkdep);
-    });
+    // 1) minimal zip reader (replaces zip.js/zip-fs)
+    loadScript("scripts/loaders/minizip.js", checkdep);
 
   // (mp3 parser removed; using Web Audio decode instead)
 
@@ -25,7 +22,7 @@ window.beatmaplistLoadedCallback = function () {
       if (!window._depCount) window._depCount = 0;
       window._depCount += 1;
 
-  // we expect: zip-fs  => total 1
+  // we expect: minizip  => total 1
   if (window._depCount === 1) {
         // Use native ES module dynamic import to bootstrap initgame
         try {
@@ -63,7 +60,7 @@ window.beatmaplistLoadedCallback = function () {
           window.launchGame && // launcher present
           window.Osu &&        // parser
           window.Playback &&   // DOM/SVG renderer
-          window.zip && window.zip.fs && // unzip
+          window.zip && window.zip.fs && // unzip (minizip shim)
           window.skinReady && window.soundReady && window.scriptReady // assets
         );
       }
