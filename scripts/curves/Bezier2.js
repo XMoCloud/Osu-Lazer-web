@@ -1,4 +1,4 @@
-define(["underscore"], function(_) {
+define([], function() {
     // Inline of CurveType used by Bezier2
     function CurveType() {
         // Points along the curve
@@ -43,7 +43,9 @@ define(["underscore"], function(_) {
         }
         this.init(approxLength);
     }
-    _.extend(Bezier2.prototype, CurveType.prototype);
+    // Inherit from CurveType
+    Bezier2.prototype = Object.create(CurveType.prototype);
+    Bezier2.prototype.constructor = Bezier2;
     // Instance methods
     Bezier2.prototype.pointAt = function(t) {
         var c = { x: 0, y: 0 };

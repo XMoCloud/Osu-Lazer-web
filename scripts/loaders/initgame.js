@@ -1,5 +1,5 @@
 ﻿// initgame.js — DOM/SVG bootstrap
-require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Playback) {
+require(["osu", "sound", "playback"], function (Osu, sound, Playback) {
   "use strict";
 
   // expose modules

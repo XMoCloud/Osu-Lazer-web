@@ -37,7 +37,6 @@ window.beatmaplistLoadedCallback = function () {
               require.config({
                 baseUrl: "scripts",
                 paths: {
-                  underscore: "lib/underscore",
                   sound: "lib/sound",
                   osu: "Engine/osu",
                   AudioEngine: "Engine/AudioEngine",
@@ -45,9 +44,7 @@ window.beatmaplistLoadedCallback = function () {
                   playerActions: "Engine/playerActions",
                   SliderMesh: "Engine/SliderMesh"
                 },
-                shim: {
-                  underscore: { exports: "_" },
-                },
+                shim: {},
                 // urlArgs: "bust=" + Date.now(),
               });
               // Kick main bootstrap after config is applied

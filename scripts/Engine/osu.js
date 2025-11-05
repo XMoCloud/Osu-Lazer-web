@@ -1,5 +1,5 @@
-define(["underscore", "AudioEngine", "curves/LinearBezier", "curves/CircumscribedCircle"],
-function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
+define(["AudioEngine", "curves/LinearBezier", "curves/CircumscribedCircle"],
+function(AudioEngine, LinearBezier, CircumscribedCircle) {
     var HIT_TYPE_CIRCLE = 1,
         HIT_TYPE_SLIDER = 2,
         HIT_TYPE_NEWCOMBO = 4,
@@ -20,7 +20,7 @@ function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
         this.timingPoints = [];
         this.hitObjects = [];
 
-        this.decode = _.bind(function decode() {
+    this.decode = (function decode() {
             // Decodes a .osu file
             var lines = self.track.replace("\r", "").split("\n");
             if (lines[0] != "osu file format v14") {
@@ -81,7 +81,7 @@ function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
                         if (t.millisecondsPerBeat < 0) {
                             t.uninherited = 0;
                         }
-                        this.timingPoints.push(t);
+                        self.timingPoints.push(t);
                         break;
                     case "[Colours]":
                         var parts = line.split(":");
@@ -199,24 +199,24 @@ function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
                 }
             }
             // Make some corrections
-            this.general.PreviewTime /= 10;
-            if (this.general.PreviewTime > this.hitObjects[0].time) {
-                this.general.PreviewTime = 0;
+            self.general.PreviewTime /= 10;
+            if (self.general.PreviewTime > self.hitObjects[0].time) {
+                self.general.PreviewTime = 0;
             } // WTF is this
 
             // complete with default values
-            if (this.colors.length === 0) {
-                this.colors = [
+            if (self.colors.length === 0) {
+                self.colors = [
                     [96,159,159],
                     [192,192,192],
                     [128,255,255],
                     [139,191,222]
                 ];
             }
-            if (this.difficulty.OverallDifficulty) {
-                this.difficulty.HPDrainRate = this.difficulty.HPDrainRate || this.difficulty.OverallDifficulty;
-                this.difficulty.CircleSize = this.difficulty.CircleSize || this.difficulty.OverallDifficulty;
-                this.difficulty.ApproachRate = this.difficulty.ApproachRate || this.difficulty.OverallDifficulty;
+            if (self.difficulty.OverallDifficulty) {
+                self.difficulty.HPDrainRate = self.difficulty.HPDrainRate || self.difficulty.OverallDifficulty;
+                self.difficulty.CircleSize = self.difficulty.CircleSize || self.difficulty.OverallDifficulty;
+                self.difficulty.ApproachRate = self.difficulty.ApproachRate || self.difficulty.OverallDifficulty;
             } else {
                 console.warn("[preproc]","Overall Difficulty undefined");
             }
@@ -224,9 +224,9 @@ function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
             // calculate inherited timing points
             // trueMillisecondsPerBeat represents BPM for song, which affects tick rate
             // millisecondsPerBeat, which affects slider velocity
-            var last = this.timingPoints[0];
-            for (var i = 0; i < this.timingPoints.length; i++) {
-                var point = this.timingPoints[i];
+            var last = self.timingPoints[0];
+            for (var i = 0; i < self.timingPoints.length; i++) {
+                var point = self.timingPoints[i];
                 if (point.uninherited === 0) {
                     point.uninherited = 1;
                     point.millisecondsPerBeat = Math.min(point.millisecondsPerBeat, -10);
@@ -238,30 +238,30 @@ function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
                     point.trueMillisecondsPerBeat = point.millisecondsPerBeat;
                 }
             }
-            preallocateTiming(this);
+            preallocateTiming(self);
             // calculate end time of each hit object
-            for (let i = 0; i < this.hitObjects.length; i++) {
-                let hit = this.hitObjects[i];
+            for (let i = 0; i < self.hitObjects.length; i++) {
+                let hit = self.hitObjects[i];
                 if (hit.type == "circle") hit.endTime = hit.time;
                 if (hit.type == "slider") {
-                    hit.sliderTime = hit.timing.millisecondsPerBeat * (hit.pixelLength / this.difficulty.SliderMultiplier) / 100;
+                    hit.sliderTime = hit.timing.millisecondsPerBeat * (hit.pixelLength / self.difficulty.SliderMultiplier) / 100;
                     hit.sliderTimeTotal = hit.sliderTime * hit.repeat;
                     hit.endTime = hit.time + hit.sliderTimeTotal;
                 }
                 // spinners already have an endTime
             }
             // just give an estimated track length
-            this.length = Math.round((this.hitObjects[this.hitObjects.length-1].endTime)/1000+1.5);
+            self.length = Math.round((self.hitObjects[self.hitObjects.length-1].endTime)/1000+1.5);
 
-            calculateCurve(this);
+            calculateCurve(self);
             // stack hitobjects
-            stackHitObjects(this);
+            stackHitObjects(self);
 
             // callback
-            if (this.ondecoded !== null) {
-                this.ondecoded(this);
+            if (self.ondecoded !== null) {
+                self.ondecoded(self);
             }
-        }, this);
+        }).bind(this);
     }
 
     function Osu(zip) {
@@ -283,14 +283,14 @@ function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
         };
 
         this.load = function load() {
-            self.raw_tracks = _.filter(this.zip.children, function(c) {
+            self.raw_tracks = this.zip.children.filter(function(c) {
                 return c.name.length >= 4 && c.name.indexOf(".osu") === c.name.length - 4;
             });
 
-            if (_.isEmpty(self.raw_tracks)) {
+            if (!self.raw_tracks || self.raw_tracks.length === 0) {
                 self.onerror("No .osu files found!");
             } else {
-                _.each(self.raw_tracks, function (t) {
+                self.raw_tracks.forEach(function (t) {
                     console.log("attemping loading track:", t.name)
                     t.getText(function (text) {
                         var track = new Track(this.zip, text);
@@ -359,7 +359,7 @@ function(_, AudioEngine, LinearBezier, CircumscribedCircle) {
 
         this.load_mp3 = function load_mp3(track) {
             track = track || self.tracks[0];
-            var mp3_raw = _.find(self.zip.children, function(c) { return c.name.toLowerCase() === track.general.AudioFilename.toLowerCase(); });
+            var mp3_raw = self.zip.children.find(function(c) { return c.name.toLowerCase() === track.general.AudioFilename.toLowerCase(); });
             mp3_raw.getBlob("audio/mpeg", function(blob) {
                 var reader = new FileReader();
                 reader.onload = function(e) {
