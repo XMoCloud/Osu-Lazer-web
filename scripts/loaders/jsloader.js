@@ -17,11 +17,8 @@ window.beatmaplistLoadedCallback = function () {
       loadScript("scripts/lib/zip-fs.js", checkdep);
     });
 
-    // 2) mp3 parser
-    loadScript("scripts/lib/mp3parse.min.js", checkdep);
-
-    // 3) localforage
-    loadScript("scripts/lib/localforage.min.js", checkdep);
+  // 2) mp3 parser
+  loadScript("scripts/lib/mp3parse.min.js", checkdep);
 
     // NOTE: PIXI IS REMOVED in DOM/SVG build
 
@@ -29,8 +26,8 @@ window.beatmaplistLoadedCallback = function () {
       if (!window._depCount) window._depCount = 0;
       window._depCount += 1;
 
-      // we expect: zip-fs, mp3parse, localforage  => total 3
-      if (window._depCount === 3) {
+  // we expect: zip-fs, mp3parse  => total 2
+  if (window._depCount === 2) {
         // Load require.js, then configure and explicitly require our main entry.
         // Avoid using data-main to prevent baseUrl/data-main race conditions.
         loadScript(
@@ -63,27 +60,7 @@ window.beatmaplistLoadedCallback = function () {
           }
         );
 
-        // (optional) load liked list
-        if (window.localforage) {
-          if (!window.liked_sid_set_callbacks) window.liked_sid_set_callbacks = [];
-          localforage.getItem("likedsidset", function (err, item) {
-            if (!err) {
-              window.liked_sid_set = item && item.size ? item : new Set();
-              if (Array.isArray(window.liked_sid_set_callbacks)) {
-                for (let i = 0; i < window.liked_sid_set_callbacks.length; ++i) {
-                  try {
-                    window.liked_sid_set_callbacks[i]();
-                  } catch (cbErr) {
-                    console.warn(cbErr);
-                  }
-                }
-                window.liked_sid_set_callbacks = [];
-              }
-            } else {
-              console.error("failed loading liked list");
-            }
-          });
-        }
+        // removed legacy liked list/localforage code
       }
     }
   }, 0);
@@ -148,7 +125,7 @@ window.beatmaplistLoadedCallback = function () {
         return;
       }
 
-      // start loading (zip, mp3parse, localforage, require/initgame)
+  // start loading (zip, mp3parse, require/initgame)
       triggerLoader();
 
       // polling loop until ready

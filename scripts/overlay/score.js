@@ -82,14 +82,7 @@
   })();
 
   // ----- Helpers & shared logic --------------------------------------------
-  function addPlayHistory(summary) {
-    if (!window.playHistory1000) window.playHistory1000 = [];
-    window.playHistory1000.push(summary);
-    if (window.playHistory1000.length > 1000) window.playHistory1000.shift();
-    if (window.localforage) {
-      localforage.setItem("playhistory1000", window.playHistory1000, function () {});
-    }
-  }
+  // (removed deprecated play history/localforage helper)
   function grade(acc) {
     if (acc >= 1) return 'SS';
     if (acc >= 0.95) return 'S';

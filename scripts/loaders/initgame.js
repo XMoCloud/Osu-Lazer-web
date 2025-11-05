@@ -182,12 +182,7 @@ require(["osu", "underscore", "sound", "playback"], function (Osu, _, sound, Pla
   if (scriptProgress) scriptProgress.classList.add("finished");
   document.body.classList.add("script-ready");
 
-  // ---------- load play history ----------
-  if (window.localforage) {
-    localforage.getItem("playhistory1000", function (err, item) {
-      if (!err && item && item.length) window.playHistory1000 = item;
-    });
-  }
+  // (removed legacy play history/localforage restore)
 
   // ---------- disable drag/drop defaults ----------
   [
