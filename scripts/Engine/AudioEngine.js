@@ -22,59 +22,19 @@ define([], function () {
     return false;
   }
 
-  function offset_predict_mp3(tags) {
-    let default_offset = 22;
-    if (!tags || !tags.length) {
-      console.warn("mp3 offset predictor: mp3 tag missing");
-      return default_offset;
+  // Heuristic start offset without mp3 tag parsing. Values mirror original logic.
+  function predictStartOffset(filename, decodedSampleRate) {
+    const ext = (filename || '').toLowerCase().split('.').pop();
+    if (ext && ext !== 'mp3') {
+      // OGG/WAV: keep the previous fixed offset
+      return 19; // ms
     }
-    let frametag = tags[tags.length - 1];
-    if (frametag._section.sampleLength != 1152) {
-      console.warn("mp3 offset predictor: unexpected sample length");
-      return default_offset;
-    }
-    let vbr_tag = null;
-    for (let i = 0; i < tags.length; ++i)
-      if (tags[i]._section.type == "Xing") vbr_tag = tags[i];
-    if (!vbr_tag) {
-      return default_offset;
-    }
-    if (!vbr_tag.identifier) {
-      console.warn("mp3 offset predictor: vbr tag identifier missing");
-      return default_offset;
-    }
-    if (vbr_tag.vbrinfo.ENC_DELAY != 576) {
-      console.warn("mp3 offset predictor: vbr ENC_DELAY value unexpected");
-      return default_offset;
-    }
-    let sampleRate = vbr_tag.header.samplingRate;
-    if (sampleRate == 32000) return 89 - 1152000 / sampleRate;
-    if (sampleRate == 44100) return 68 - 1152000 / sampleRate;
-    if (sampleRate == 48000) return 68 - 1152000 / sampleRate;
-    console.warn("mp3 offset predictor: sampleRate unexpected");
-    return default_offset;
-  }
-
-  function preprocAudio(filename, buffer) {
-    let suffix = filename.substr(-3);
-    if (suffix != "mp3") {
-      console.log("preproc audio: ogg", suffix);
-      return { startoffset: 19 };
-    }
-    let tags = mp3Parser.readTags(new DataView(buffer));
-    if (tags.length == 3 && tags[1]._section.type == "Xing") {
-      console.log("dumbifing", filename);
-      let arr = new Uint8Array(buffer.byteLength - tags[1]._section.byteLength);
-      arr.set(new Uint8Array(buffer, 0, tags[1]._section.offset), 0);
-      let offsetAfter = tags[1]._section.offset + tags[1]._section.byteLength;
-      arr.set(
-        new Uint8Array(buffer, offsetAfter, buffer.byteLength - offsetAfter),
-        tags[0]._section.offset
-      );
-      buffer = arr.buffer;
-      return { startoffset: offset_predict_mp3(tags), newbuffer: arr.buffer };
-    }
-    return { startoffset: offset_predict_mp3(tags) };
+    // MP3: approximate based on common sample rates (Xing skip heuristic)
+    const sr = decodedSampleRate || 44100;
+    if (sr === 32000) return 89 - 1152000 / sr; // ~= 53ms
+    if (sr === 44100) return 68 - 1152000 / sr; // ~= 42ms
+    if (sr === 48000) return 68 - 1152000 / sr; // ~= 44ms
+    return 22; // default fallback
   }
 
   const audioContext = new AudioContext();
@@ -101,20 +61,17 @@ define([], function () {
     this.gain = this.audio.createGain();
     this.gain.connect(this.audio.destination);
     this.playbackRate = 1.0;
-    this.posoffset = 0;
-
-    let t = preprocAudio(filename, buffer);
-    if (t.startoffset) this.posoffset = t.startoffset;
-    if (t.newbuffer) buffer = t.newbuffer;
-    console.log("set start offset to", this.posoffset, "ms");
-    console.log("you've set global offset to", game.globalOffset || 0, "ms");
-    this.posoffset += game.globalOffset || 0;
+  this.posoffset = 0;
 
     function decode(node) {
       self.audio.decodeAudioData(
         node.buf,
         function (decoded) {
           self.decoded = decoded;
+          // Compute heuristic start offset now that we know sampleRate
+          let baseOffsetMs = predictStartOffset(filename, decoded.sampleRate);
+          self.posoffset = baseOffsetMs + (game.globalOffset || 0);
+          console.log("Audio decoded; start offset:", baseOffsetMs, "ms, global:", (game.globalOffset||0), "ms, total:", self.posoffset, "ms");
           console.log("Song decoded");
           if (typeof callback !== "undefined") {
             callback(self);
@@ -181,6 +138,51 @@ define([], function () {
       return true;
     };
   }
+
+  // ---- Lightweight SFX loader using Web Audio ----
+  // Usage: OsuAudio.loadSfx([url1, url2], onProgress?) -> Promise<Record<string,Sfx>>
+  // Sfx: { play(): void, volume: number }
+  OsuAudio.loadSfx = function(urls, onProgress) {
+    urls = urls || [];
+    let loaded = 0;
+    const total = urls.length;
+    const results = Object.create(null);
+
+    function report(u){
+      loaded += 1;
+      if (typeof onProgress === 'function') {
+        try { onProgress(100 * loaded / Math.max(1,total), { url: u }); } catch(_) {}
+      }
+    }
+
+    function makeSfx(buffer) {
+      const gain = audioContext.createGain();
+      gain.connect(audioContext.destination);
+      let vol = 1;
+      Object.defineProperty(gain, '_volume', { value: true });
+      return {
+        get volume(){ return vol; },
+        set volume(v){ vol = Math.max(0, Number(v)||0); gain.gain.value = vol; },
+        play(){
+          try {
+            if (audioContext.state === 'suspended') audioContext.resume();
+          } catch(_){}
+          const src = audioContext.createBufferSource();
+          src.buffer = buffer;
+          src.connect(gain);
+          src.start(0);
+        }
+      };
+    }
+
+    return Promise.all(urls.map(function(u){
+      // fetch + decode
+      return fetch(u).then(function(r){ return r.arrayBuffer(); })
+        .then(function(ab){ return audioContext.decodeAudioData(ab); })
+        .then(function(decoded){ results[u] = makeSfx(decoded); report(u); })
+        .catch(function(err){ console.warn('SFX load failed:', u, err); report(u); });
+    })).then(function(){ return results; });
+  };
 
   return OsuAudio;
 });

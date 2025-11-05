@@ -17,8 +17,7 @@ window.beatmaplistLoadedCallback = function () {
       loadScript("scripts/lib/zip-fs.js", checkdep);
     });
 
-  // 2) mp3 parser
-  loadScript("scripts/lib/mp3parse.min.js", checkdep);
+  // (mp3 parser removed; using Web Audio decode instead)
 
     // NOTE: PIXI IS REMOVED in DOM/SVG build
 
@@ -26,8 +25,8 @@ window.beatmaplistLoadedCallback = function () {
       if (!window._depCount) window._depCount = 0;
       window._depCount += 1;
 
-  // we expect: zip-fs, mp3parse  => total 2
-  if (window._depCount === 2) {
+  // we expect: zip-fs  => total 1
+  if (window._depCount === 1) {
         // Load require.js, then configure and explicitly require our main entry.
         // Avoid using data-main to prevent baseUrl/data-main race conditions.
         loadScript(
@@ -37,7 +36,6 @@ window.beatmaplistLoadedCallback = function () {
               require.config({
                 baseUrl: "scripts",
                 paths: {
-                  sound: "lib/sound",
                   osu: "Engine/osu",
                   AudioEngine: "Engine/AudioEngine",
                   playback: "Engine/playback",
@@ -122,7 +120,7 @@ window.beatmaplistLoadedCallback = function () {
         return;
       }
 
-  // start loading (zip, mp3parse, require/initgame)
+  // start loading (zip, require/initgame)
       triggerLoader();
 
       // polling loop until ready

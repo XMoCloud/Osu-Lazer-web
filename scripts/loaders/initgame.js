@@ -1,5 +1,5 @@
 ﻿// initgame.js — DOM/SVG bootstrap
-require(["osu", "sound", "playback"], function (Osu, sound, Playback) {
+require(["osu", "AudioEngine", "playback"], function (Osu, AudioEngine, Playback) {
   "use strict";
 
   // expose modules
@@ -118,7 +118,7 @@ require(["osu", "sound", "playback"], function (Osu, sound, Playback) {
     }
   })();
 
-  // ---------- SOUNDS (same logic; uses global `sounds` module) ----------
+  // ---------- SOUNDS (Web Audio via AudioEngine) ----------
   var sample = [
     "hitsounds/normal-hitnormal.ogg",
     "hitsounds/normal-hitwhistle.ogg",
@@ -146,35 +146,36 @@ require(["osu", "sound", "playback"], function (Osu, sound, Playback) {
       return sp.join(".");
     });
   }
+  // Load with AudioEngine's SFX loader
+  AudioEngine.loadSfx(sample, function(pct){
+    const bar = document.getElementById('sound-progress');
+    if (bar && pct >= 100) bar.classList.add('finished');
+  }).then(function(map){
+    game.sample[1].hitnormal = map[sample[0]];
+    game.sample[1].hitwhistle = map[sample[1]];
+    game.sample[1].hitfinish = map[sample[2]];
+    game.sample[1].hitclap = map[sample[3]];
+    game.sample[1].slidertick = map[sample[4]];
 
-  // sound module → populate game.sample when loaded
-  sounds.whenLoaded = function () {
-    game.sample[1].hitnormal = sounds[sample[0]];
-    game.sample[1].hitwhistle = sounds[sample[1]];
-    game.sample[1].hitfinish = sounds[sample[2]];
-    game.sample[1].hitclap = sounds[sample[3]];
-    game.sample[1].slidertick = sounds[sample[4]];
+    game.sample[2].hitnormal = map[sample[5]];
+    game.sample[2].hitwhistle = map[sample[6]];
+    game.sample[2].hitfinish = map[sample[7]];
+    game.sample[2].hitclap = map[sample[8]];
+    game.sample[2].slidertick = map[sample[9]];
 
-    game.sample[2].hitnormal = sounds[sample[5]];
-    game.sample[2].hitwhistle = sounds[sample[6]];
-    game.sample[2].hitfinish = sounds[sample[7]];
-    game.sample[2].hitclap = sounds[sample[8]];
-    game.sample[2].slidertick = sounds[sample[9]];
+    game.sample[3].hitnormal = map[sample[10]];
+    game.sample[3].hitwhistle = map[sample[11]];
+    game.sample[3].hitfinish = map[sample[12]];
+    game.sample[3].hitclap = map[sample[13]];
+    game.sample[3].slidertick = map[sample[14]];
 
-    game.sample[3].hitnormal = sounds[sample[10]];
-    game.sample[3].hitwhistle = sounds[sample[11]];
-    game.sample[3].hitfinish = sounds[sample[12]];
-    game.sample[3].hitclap = sounds[sample[13]];
-    game.sample[3].slidertick = sounds[sample[14]];
-
-    game.sampleComboBreak = sounds[sample[15]];
+    game.sampleComboBreak = map[sample[15]];
 
     window.soundReady = true;
     const soundProgress = document.getElementById("sound-progress");
     if (soundProgress) soundProgress.classList.add("finished");
     document.body.classList.add("sound-ready");
-  };
-  sounds.load(sample);
+  });
 
   // ---------- script-ready flag ----------
   window.scriptReady = true;
