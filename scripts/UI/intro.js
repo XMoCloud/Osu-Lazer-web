@@ -621,6 +621,11 @@
         showNoMapsOverlay();
         return;
       }
+      // Clear any previous beatmap search query when entering the browser
+      try {
+        const sb = document.querySelector('.searchBox');
+        if (sb) { sb.value = ''; sb.dispatchEvent(new Event('input', { bubbles: true })); }
+      } catch(_) {}
       // Start hiding the menu immediately so its hide animation finishes
       // while the selection fade is running.
       closeMenu();
