@@ -196,11 +196,19 @@
 
   async function preloadClickBuffer(){
     try {
-  const res = await fetch('hitsounds/PlayClick.mp3');
+      const res = await fetch('hitsounds/PlayClick.mp3');
+      // If the asset isn't available (404), skip preloading silently.
+      if (!res || !res.ok) { clickBuffer = null; return; }
       const arr = await res.arrayBuffer();
-      clickBuffer = await audioCtx.decodeAudioData(arr);
+      // decodeAudioData may throw DOMException if content is unsuitable; guard it.
+      clickBuffer = await new Promise((resolve, reject) => {
+        try {
+          audioCtx.decodeAudioData(arr, b => resolve(b), err => reject(err));
+        } catch (e) { reject(e); }
+      }).catch(() => null);
     } catch (e) {
       // Fallback to HTMLAudioElement will still work
+      clickBuffer = null;
     }
   }
 

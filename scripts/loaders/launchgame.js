@@ -78,7 +78,7 @@ function launchOSU(osu, beatmapid, version) {
     }
   } catch(_) {}
 
-  // ---- quit callback (no PIXI cleanup) ----
+  // ---- quit callback ----
   var gameLoop = null;
   window.quitGame = function () {
     // hide gameplay

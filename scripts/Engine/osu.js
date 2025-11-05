@@ -18,7 +18,6 @@ export default (function() {
         this.general = {};
         this.metadata = {};
         this.difficulty = {};
-        this.colors = [];
         this.events = [];
         this.timingPoints = [];
         this.hitObjects = [];
@@ -86,16 +85,7 @@ export default (function() {
                         }
                         self.timingPoints.push(t);
                         break;
-                    case "[Colours]":
-                        var parts = line.split(":");
-                        var key = parts[0].trim();
-                        var value = parts[1].trim();
-                        if (key == "SliderTrackOverride")
-                            self.colors.SliderTrackOverride = value.split(',');
-                        else if (key == "SliderBorder")
-                            self.colors.SliderBorder = value.split(',');
-                        else self.colors.push(value.split(','));
-                        break;
+                    
                     case "[HitObjects]":
                         var parts = line.split(",");
                         var hit = {
@@ -208,14 +198,6 @@ export default (function() {
             } // WTF is this
 
             // complete with default values
-            if (self.colors.length === 0) {
-                self.colors = [
-                    [96,159,159],
-                    [192,192,192],
-                    [128,255,255],
-                    [139,191,222]
-                ];
-            }
             if (self.difficulty.OverallDifficulty) {
                 self.difficulty.HPDrainRate = self.difficulty.HPDrainRate || self.difficulty.OverallDifficulty;
                 self.difficulty.CircleSize = self.difficulty.CircleSize || self.difficulty.OverallDifficulty;
