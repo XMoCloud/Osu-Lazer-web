@@ -3,18 +3,33 @@ import LinearBezier from "../curves/LinearBezier.js";
 import CircumscribedCircle from "../curves/CircumscribedCircle.js";
 
 export default (function() {
-    var HIT_TYPE_CIRCLE = 1,
-        HIT_TYPE_SLIDER = 2,
-        HIT_TYPE_NEWCOMBO = 4,
-        HIT_TYPE_SPINNER = 8;
+    const HIT_TYPE_CIRCLE = 1;
+    const HIT_TYPE_SLIDER = 2;
+    const HIT_TYPE_NEWCOMBO = 4;
+    const HIT_TYPE_SPINNER = 8;
+
+    function parseKeyValue(line) {
+        const colonIdx = line.indexOf(":");
+        const key = line.substring(0, colonIdx);
+        const value = line.substring(colonIdx + 1).trim();
+        return { key, value: isNaN(value) ? value : +value };
+    }
+
+    function parseHitSample(parts, startIndex) {
+        const hitSample = (parts.length > startIndex ? parts[startIndex] : '0:0:0:0:').split(":");
+        return {
+            normalSet: +hitSample[0],
+            additionSet: +hitSample[1],
+            index: +hitSample[2],
+            volume: +hitSample[3],
+            filename: hitSample[4]
+        };
+    }
 
     function Track(zip, track) {
-        var self = this;
         this.track = track;
         this.zip = zip;
-
         this.ondecoded = null;
-
         this.general = {};
         this.metadata = {};
         this.difficulty = {};
@@ -22,53 +37,43 @@ export default (function() {
         this.timingPoints = [];
         this.hitObjects = [];
 
-    this.decode = (function decode() {
-            // Decodes a .osu file
-            var lines = self.track.replace("\r", "").split("\n");
-            if (lines[0] != "osu file format v14") {
-                // TODO: Do we care?
-            }
-            var section = null;
-            var combo = 0, index = 0;
-            var forceNewCombo = false;
-            for (var i = 0; i < lines.length; i++) {
-                var line = lines[i].trim();
-                if (line === "") continue;
-                if (line.indexOf("//") === 0) continue;
-                if (line.indexOf("[") === 0) {
+        this.decode = (() => {
+            const lines = this.track.replace(/\r/g, "").split("\n");
+            let section = null;
+            let combo = 0, index = 0;
+            let forceNewCombo = false;
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line || line.startsWith("//")) continue;
+                
+                if (line.startsWith("[")) {
                     section = line;
                     continue;
                 }
+
                 switch (section) {
-                    case "[General]":
-                        var key = line.substr(0, line.indexOf(":"));
-                        var value = line.substr(line.indexOf(":") + 1).trim();
-                        if (isNaN(value)) {
-                            self.general[key] = value;
-                        } else {
-                            self.general[key] = (+value);
-                        }
+                    case "[General]": {
+                        const { key, value } = parseKeyValue(line);
+                        this.general[key] = value;
                         break;
-                    case "[Metadata]":
-                        var key = line.substr(0, line.indexOf(":"));
-                        var value = line.substr(line.indexOf(":") + 1).trim();
-                        self.metadata[key] = value;
+                    }
+                    case "[Metadata]": {
+                        const { key, value } = parseKeyValue(line);
+                        this.metadata[key] = value;
                         break;
+                    }
                     case "[Events]":
-                        self.events.push(line.split(","));
+                        this.events.push(line.split(","));
                         break;
-                    case "[Difficulty]":
-                        var parts = line.split(":");
-                        var value = parts[1].trim();
-                        if (isNaN(value)) {
-                            self.difficulty[parts[0]] = value;
-                        } else {
-                            self.difficulty[parts[0]] = (+value);
-                        }
+                    case "[Difficulty]": {
+                        const { key, value } = parseKeyValue(line);
+                        this.difficulty[key] = value;
                         break;
-                    case "[TimingPoints]":
-                        var parts = line.split(",");
-                        var t = {
+                    }
+                    case "[TimingPoints]": {
+                        const parts = line.split(",");
+                        const t = {
                             offset: +parts[0],
                             millisecondsPerBeat: +parts[1],
                             meter: +parts[2],
@@ -78,140 +83,90 @@ export default (function() {
                             uninherited: +parts[6],
                             kaiMode: +parts[7]
                         };
-                        // fallback to default set if sampleset is illegal
-                        if (t.sampleSet>3) t.sampleSet = 0;
-                        if (t.millisecondsPerBeat < 0) {
-                            t.uninherited = 0;
-                        }
-                        self.timingPoints.push(t);
+                        if (t.sampleSet > 3) t.sampleSet = 0;
+                        if (t.millisecondsPerBeat < 0) t.uninherited = 0;
+                        this.timingPoints.push(t);
                         break;
-                    
-                    case "[HitObjects]":
-                        var parts = line.split(",");
-                        var hit = {
+                    }
+                    case "[HitObjects]": {
+                        const parts = line.split(",");
+                        const hit = {
                             x: +parts[0],
                             y: +parts[1],
                             time: +parts[2],
                             type: +parts[3],
                             hitSound: +parts[4]
                         };
-                        // Handle combos
+
                         if ((hit.type & HIT_TYPE_NEWCOMBO) > 0 || forceNewCombo) {
                             combo++;
-                            combo += (hit.type>>4)&7; // combo skip
+                            combo += (hit.type >> 4) & 7;
                             index = 0;
                         }
                         forceNewCombo = false;
                         hit.combo = combo;
                         hit.index = index++;
 
-                        // Decode specific hit object type
                         if ((hit.type & HIT_TYPE_CIRCLE) > 0) {
                             hit.type = "circle";
-                            // parse hitSample
-                            const hitSample = (parts.length > 5? parts[5]: '0:0:0:0:').split(":");
-                            hit.hitSample = {
-                                normalSet: +hitSample[0],
-                                additionSet: +hitSample[1],
-                                index: +hitSample[2],
-                                volume: +hitSample[3],
-                                filename: hitSample[4]
-                            };
+                            hit.hitSample = parseHitSample(parts, 5);
                         } else if ((hit.type & HIT_TYPE_SLIDER) > 0) {
                             hit.type = "slider";
-                            var sliderKeys = parts[5].split("|");
+                            const sliderKeys = parts[5].split("|");
                             hit.sliderType = sliderKeys[0];
-                            hit.keyframes = [];
-                            for (var j = 1; j < sliderKeys.length; j++) {
-                                var p = sliderKeys[j].split(":");
-                                hit.keyframes.push({ x: +p[0], y: +p[1] });
-                            }
+                            hit.keyframes = sliderKeys.slice(1).map(k => {
+                                const [x, y] = k.split(":");
+                                return { x: +x, y: +y };
+                            });
                             hit.repeat = +parts[6];
                             hit.pixelLength = +parts[7];
-
-                            if (parts.length > 8) {
-                                hit.edgeHitsounds = parts[8].split("|").map(Number);
-                            }
-                            else {
-                                hit.edgeHitsounds = new Array();
-                                for (var wdnmd=0; wdnmd<hit.repeat+1; wdnmd++)
-                                    hit.edgeHitsounds.push(0);
-                            }
-
-                            hit.edgeSets = new Array();
-                            for (var wdnmd=0; wdnmd<hit.repeat+1; wdnmd++)
-                                hit.edgeSets.push({
-                                    normalSet: 0,
-                                    additionSet: 0
-                                });
+                            hit.edgeHitsounds = parts.length > 8 
+                                ? parts[8].split("|").map(Number)
+                                : Array(hit.repeat + 1).fill(0);
+                            
+                            hit.edgeSets = Array(hit.repeat + 1).fill(null).map(() => ({ normalSet: 0, additionSet: 0 }));
                             if (parts.length > 9) {
-                                var additions = parts[9].split("|");
-                                for (var wdnmd=0; wdnmd<additions.length; wdnmd++) {
-                                    var sets = additions[wdnmd].split(":");
-                                    hit.edgeSets[wdnmd].normalSet = +sets[0];
-                                    hit.edgeSets[wdnmd].additionSet = +sets[1]
-                                }
+                                parts[9].split("|").forEach((addition, i) => {
+                                    const [normalSet, additionSet] = addition.split(":");
+                                    hit.edgeSets[i].normalSet = +normalSet;
+                                    hit.edgeSets[i].additionSet = +additionSet;
+                                });
                             }
-                            // parse hitSample
-                            const hitSample = (parts.length > 10? parts[10]: '0:0:0:0:').split(":");
-                            hit.hitSample = {
-                                normalSet: +hitSample[0],
-                                additionSet: +hitSample[1],
-                                index: +hitSample[2],
-                                volume: +hitSample[3],
-                                filename: hitSample[4]
-                            };
+                            hit.hitSample = parseHitSample(parts, 10);
                         } else if ((hit.type & HIT_TYPE_SPINNER) > 0) {
-                            if (hit.type & HIT_TYPE_NEWCOMBO)
-                                combo--;
-                            hit.combo = combo - ((hit.type>>4)&7); // force in same combo
-                            forceNewCombo = true; // force next object in new combo
+                            if (hit.type & HIT_TYPE_NEWCOMBO) combo--;
+                            hit.combo = combo - ((hit.type >> 4) & 7);
+                            forceNewCombo = true;
                             hit.type = "spinner";
-                            hit.endTime = +parts[5];
-                            if (hit.endTime < hit.time)
-                                hit.endTime = hit.time + 1;
-                            // parse hitSample
-                            const hitSample = (parts.length > 6? parts[6]: '0:0:0:0:').split(":");
-                            hit.hitSample = {
-                                normalSet: +hitSample[0],
-                                additionSet: +hitSample[1],
-                                index: +hitSample[2],
-                                volume: +hitSample[3],
-                                filename: hitSample[4]
-                            };
+                            hit.endTime = Math.max(+parts[5], hit.time + 1);
+                            hit.hitSample = parseHitSample(parts, 6);
                         } else {
-                            console.log("Attempted to decode unknown hit object type " + hit.type + ": " + line);
+                            console.log("Unknown hit object type " + hit.type + ": " + line);
                         }
-                        // fallback to default set if sampleset is illegal
-                        if (hit.hitSample && hit.hitSample.normalSet > 3)
-                            hit.hitSample.normalSet = 0;
-                        if (hit.hitSample && hit.hitSample.additionSet > 3)
-                            hit.hitSample.additionSet = 0;
-                        self.hitObjects.push(hit);
+
+                        if (hit.hitSample) {
+                            if (hit.hitSample.normalSet > 3) hit.hitSample.normalSet = 0;
+                            if (hit.hitSample.additionSet > 3) hit.hitSample.additionSet = 0;
+                        }
+                        this.hitObjects.push(hit);
                         break;
+                    }
                 }
             }
-            // Make some corrections
-            self.general.PreviewTime /= 10;
-            if (self.general.PreviewTime > self.hitObjects[0].time) {
-                self.general.PreviewTime = 0;
-            } // WTF is this
 
-            // complete with default values
-            if (self.difficulty.OverallDifficulty) {
-                self.difficulty.HPDrainRate = self.difficulty.HPDrainRate || self.difficulty.OverallDifficulty;
-                self.difficulty.CircleSize = self.difficulty.CircleSize || self.difficulty.OverallDifficulty;
-                self.difficulty.ApproachRate = self.difficulty.ApproachRate || self.difficulty.OverallDifficulty;
+            this.general.PreviewTime = Math.min(this.general.PreviewTime / 10, this.hitObjects[0]?.time || 0);
+            
+            if (this.difficulty.OverallDifficulty) {
+                this.difficulty.HPDrainRate = this.difficulty.HPDrainRate || this.difficulty.OverallDifficulty;
+                this.difficulty.CircleSize = this.difficulty.CircleSize || this.difficulty.OverallDifficulty;
+                this.difficulty.ApproachRate = this.difficulty.ApproachRate || this.difficulty.OverallDifficulty;
             } else {
-                console.warn("[preproc]","Overall Difficulty undefined");
+                console.warn("[preproc] Overall Difficulty undefined");
             }
 
-            // calculate inherited timing points
-            // trueMillisecondsPerBeat represents BPM for song, which affects tick rate
-            // millisecondsPerBeat, which affects slider velocity
-            var last = self.timingPoints[0];
-            for (var i = 0; i < self.timingPoints.length; i++) {
-                var point = self.timingPoints[i];
+            let last = this.timingPoints[0];
+            for (let i = 0; i < this.timingPoints.length; i++) {
+                const point = this.timingPoints[i];
                 if (point.uninherited === 0) {
                     point.uninherited = 1;
                     point.millisecondsPerBeat = Math.min(point.millisecondsPerBeat, -10);
@@ -223,66 +178,61 @@ export default (function() {
                     point.trueMillisecondsPerBeat = point.millisecondsPerBeat;
                 }
             }
-            preallocateTiming(self);
-            // calculate end time of each hit object
-            for (let i = 0; i < self.hitObjects.length; i++) {
-                let hit = self.hitObjects[i];
-                if (hit.type == "circle") hit.endTime = hit.time;
-                if (hit.type == "slider") {
-                    hit.sliderTime = hit.timing.millisecondsPerBeat * (hit.pixelLength / self.difficulty.SliderMultiplier) / 100;
+
+            preallocateTiming(this);
+
+            for (let i = 0; i < this.hitObjects.length; i++) {
+                const hit = this.hitObjects[i];
+                if (hit.type === "circle") {
+                    hit.endTime = hit.time;
+                } else if (hit.type === "slider") {
+                    hit.sliderTime = hit.timing.millisecondsPerBeat * (hit.pixelLength / this.difficulty.SliderMultiplier) / 100;
                     hit.sliderTimeTotal = hit.sliderTime * hit.repeat;
                     hit.endTime = hit.time + hit.sliderTimeTotal;
                 }
-                // spinners already have an endTime
             }
-            // just give an estimated track length
-            self.length = Math.round((self.hitObjects[self.hitObjects.length-1].endTime)/1000+1.5);
 
-            calculateCurve(self);
-            // stack hitobjects
-            stackHitObjects(self);
+            this.length = Math.round((this.hitObjects[this.hitObjects.length - 1].endTime) / 1000 + 1.5);
 
-            // callback
-            if (self.ondecoded !== null) {
-                self.ondecoded(self);
+            calculateCurve(this);
+            stackHitObjects(this);
+
+            if (this.ondecoded) {
+                this.ondecoded(this);
             }
         }).bind(this);
     }
 
     function Osu(zip) {
-        var self = this;
         this.zip = zip;
         this.song = null;
         this.ondecoded = null;
         this.onready = null;
         this.tracks = [];
+        this.raw_tracks = null;
 
-        var count = 0;
-        this.track_decoded = function() {
+        let count = 0;
+        this.track_decoded = () => {
             count++;
-            if (count == self.raw_tracks.length) {
-                if (self.ondecoded !== null) {
-                    self.ondecoded(this);
-                }
+            if (count === this.raw_tracks.length && this.ondecoded) {
+                this.ondecoded(this);
             }
         };
 
-        this.load = function load() {
-            self.raw_tracks = self.zip.children.filter(function(c) {
-                return c.name.length >= 4 && c.name.indexOf(".osu") === c.name.length - 4;
-            });
+        this.load = () => {
+            this.raw_tracks = this.zip.children.filter(c => c.name.endsWith(".osu"));
 
-            if (!self.raw_tracks || self.raw_tracks.length === 0) {
-                self.onerror("No .osu files found!");
+            if (!this.raw_tracks?.length) {
+                this.onerror?.("No .osu files found!");
             } else {
-                self.raw_tracks.forEach(function (t) {
-                    console.log("attemping loading track:", t.name)
-                    t.getText(function (text) {
-                        var track = new Track(self.zip, text);
-                        self.tracks.push(track);
-                        track.ondecoded = self.track_decoded;
+                this.raw_tracks.forEach(t => {
+                    console.log("Loading track:", t.name);
+                    t.getText(text => {
+                        const track = new Track(this.zip, text);
+                        this.tracks.push(track);
+                        track.ondecoded = this.track_decoded;
                         track.decode();
-                    })
+                    });
                 });
             }
         };
@@ -290,212 +240,204 @@ export default (function() {
         this.getCoverSrc = function(img) {
             let fileentry = null;
             try {
-                var file = this.tracks[0].events[0][2];
+                let file = this.tracks[0].events[0][2];
                 if (this.tracks[0].events[0][0] === "Video") {
                     file = this.tracks[0].events[1][2];
                 }
-                file = file.substr(1, file.length - 2);
+                file = file.slice(1, -1);
                 fileentry = this.zip.getChildByName(file);
-            }
-            catch (error) {
+            } catch (error) {
                 console.error(error);
-                fileentry = null;
             }
+            
             if (fileentry) {
-                fileentry.getBlob("image/jpeg", function (blob) {
+                fileentry.getBlob("image/jpeg", blob => {
                     img.src = URL.createObjectURL(blob);
                 });
             } else {
-                // No beatmap-specified cover — do not load a skin default background
-                // to avoid 404s. Leave img.src empty so no network request is made.
-                try { img.removeAttribute('src'); } catch (e) { img.src = ''; }
+                try { 
+                    img.removeAttribute('src'); 
+                } catch { 
+                    img.src = ''; 
+                }
             }
         };
 
         this.requestStar = function() {
-            let xhr = new XMLHttpRequest();
-            xhr.open("GET", "https://api.sayobot.cn/beatmapinfo?1=" + this.tracks[0].metadata.BeatmapSetID);
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", `https://api.sayobot.cn/beatmapinfo?1=${this.tracks[0].metadata.BeatmapSetID}`);
             xhr.responseType = 'text';
-            let self = this;
-            xhr.onload = function() {
-                let info = JSON.parse(xhr.response);
-                if (info.status == 0) {
-                    for (let i=0; i<info.data.length; ++i) {
-                        for (let j=0; j<self.tracks.length; ++j) {
-                            if (self.tracks[j].metadata.BeatmapID == info.data[i].bid) {
-                                self.tracks[j].difficulty.star = info.data[i].star;
-                                self.tracks[j].length = info.data[i].length;
-                            }
-                        }
+            xhr.onload = () => {
+                try {
+                    const info = JSON.parse(xhr.response);
+                    if (info.status === 0) {
+                        info.data.forEach(apiTrack => {
+                            this.tracks.forEach(track => {
+                                if (track.metadata.BeatmapID === apiTrack.bid) {
+                                    track.difficulty.star = apiTrack.star;
+                                    track.length = apiTrack.length;
+                                }
+                            });
+                        });
                     }
+                } catch (e) {
+                    console.error("Failed to parse star rating data:", e);
                 }
-            }
+            };
             xhr.send();
-        }
+        };
 
-        this.filterTracks = function() {
-            self.tracks = self.tracks.filter(function(t){ return t.general.Mode == 0; });
-        }
-        this.sortTracks = function() {
-            self.tracks.sort(function(a,b){
-                return a.difficulty.OverallDifficulty - b.difficulty.OverallDifficulty;
-            });
-        }
+        this.filterTracks = () => {
+            this.tracks = this.tracks.filter(t => t.general.Mode === 0);
+        };
 
-        this.load_mp3 = function load_mp3(track) {
-            track = track || self.tracks[0];
-            var mp3_raw = self.zip.children.find(function(c) { return c.name.toLowerCase() === track.general.AudioFilename.toLowerCase(); });
-            mp3_raw.getBlob("audio/mpeg", function(blob) {
-                var reader = new FileReader();
-                reader.onload = function(e) {
-                    var buffer = e.target.result;
-                    console.log("Loaded blob");
-                    self.audio = new AudioEngine(mp3_raw.name.toLowerCase(), buffer, function() {
-                        if (self.onready) {
-                            self.onready();
-                        }
+        this.sortTracks = () => {
+            this.tracks.sort((a, b) => a.difficulty.OverallDifficulty - b.difficulty.OverallDifficulty);
+        };
+
+        this.load_mp3 = (track) => {
+            track = track || this.tracks[0];
+            const mp3_raw = this.zip.children.find(c => c.name.toLowerCase() === track.general.AudioFilename.toLowerCase());
+            mp3_raw.getBlob("audio/mpeg", blob => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    console.log("Loaded audio blob");
+                    this.audio = new AudioEngine(mp3_raw.name.toLowerCase(), e.target.result, () => {
+                        if (this.onready) this.onready();
                     });
                 };
                 reader.readAsArrayBuffer(blob);
             });
-        }
-    };
+        };
+    }
 
     return Osu;
 
     function preallocateTiming(track) {
         let currentTimingIndex = 0;
-        for (let i=0; i<track.hitObjects.length; ++i) {
-            while (currentTimingIndex + 1 < track.timingPoints.length && track.timingPoints[currentTimingIndex + 1].offset <= track.hitObjects[i].time) {
-                currentTimingIndex += 1;
+        for (let i = 0; i < track.hitObjects.length; i++) {
+            while (currentTimingIndex + 1 < track.timingPoints.length && 
+                   track.timingPoints[currentTimingIndex + 1].offset <= track.hitObjects[i].time) {
+                currentTimingIndex++;
             }
             track.hitObjects[i].timing = track.timingPoints[currentTimingIndex];
         }
     }
 
     function calculateCurve(track) {
-        for (let i=0; i<track.hitObjects.length; ++i) {
-            let hit = track.hitObjects[i];
-            if (hit.type == "slider") {
-                if (hit.sliderType === "P" && hit.keyframes.length == 2) {
+        for (let i = 0; i < track.hitObjects.length; i++) {
+            const hit = track.hitObjects[i];
+            if (hit.type === "slider") {
+                if (hit.sliderType === "P" && hit.keyframes.length === 2) {
                     hit.curve = new CircumscribedCircle(hit);
-                    if (hit.curve.length == 0) // (not sure here) fallback
+                    if (hit.curve.length === 0) {
                         hit.curve = new LinearBezier(hit, hit.sliderType === "L");
-                }
-                else {
-                    if (hit.sliderType == "C")
-                        console.warn("[curve]",track.metadata.BeatmapID || track.metadata.Title + '/' + track.metadata.Version, "Catmull curve unsupported. fallback to bezier");
+                    }
+                } else {
+                    if (hit.sliderType === "C") {
+                        console.warn("[curve]", track.metadata.BeatmapID || `${track.metadata.Title}/${track.metadata.Version}`, 
+                                     "Catmull curve unsupported, fallback to bezier");
+                    }
                     hit.curve = new LinearBezier(hit, hit.sliderType === "L");
                 }
-                if (hit.curve.length < 2) // (not sure here)
+                if (hit.curve.length < 2) {
                     console.error("[curve] slider curve calculation failed");
+                }
             }
         }
     }
 
-
     function stackHitObjects(track) {
-        // stack coinciding objects to make them easier to see.
-        // stacked objects form chains (probably not with consecutive index)
         const AR = track.difficulty.ApproachRate;
-        const approachTime = AR<5? 1800-120*AR: 1950-150*AR;
+        const approachTime = AR < 5 ? 1800 - 120 * AR : 1950 - 150 * AR;
         const stackDistance = 3;
         const stackThreshold = approachTime * track.general.StackLeniency;
 
-        // time interval between hitobject A and hitobject B
-        // (it's guaranteed that A and B are not spinners)
-        function getintv(A, B) {
+        function getInterval(A, B) {
             let endTime = A.time;
-            if (A.type == "slider") {
-                // add slider duration
+            if (A.type === "slider") {
                 endTime += A.repeat * A.timing.millisecondsPerBeat * (A.pixelLength / track.difficulty.SliderMultiplier) / 100;
             }
             return B.time - endTime;
         }
-        // distance (in osu! pixels) between hitobject A and hitobject B
-        // (it's guaranteed that A and B are not spinners)
-        function getdist(A, B) {
-            let x = A.x;
-            let y = A.y;
-            if (A.type == "slider" && (A.repeat%2==1)) {
-                x = A.curve.curve[A.curve.curve.length-1].x;
-                y = A.curve.curve[A.curve.curve.length-1].y;
+
+        function getDistance(A, B) {
+            let x = A.x, y = A.y;
+            if (A.type === "slider" && A.repeat % 2 === 1) {
+                const lastPoint = A.curve.curve[A.curve.curve.length - 1];
+                x = lastPoint.x;
+                y = lastPoint.y;
             }
-            return Math.hypot(x-B.x, y-B.y);
+            return Math.hypot(x - B.x, y - B.y);
         }
 
-        let chains = new Array(); // array of chains represented by array of index
-        let stacked = new Array(track.hitObjects.length); // whether a hitobject has been added to chains
-        stacked.fill(false);
-        for (let i=0; i<track.hitObjects.length; ++i)
-        {
+        const chains = [];
+        const stacked = Array(track.hitObjects.length).fill(false);
+
+        for (let i = 0; i < track.hitObjects.length; i++) {
             if (stacked[i]) continue;
-            let hitI = track.hitObjects[i];
-            if (hitI.type == "spinner") continue;
-            // start a new chain
+            const hitI = track.hitObjects[i];
+            if (hitI.type === "spinner") continue;
+
             stacked[i] = true;
-            let newchain = [hitI];
-            // finding chain starting from hitI
-            for (let j=i+1; j<track.hitObjects.length; ++j)
-            {
-                let hitJ = track.hitObjects[j];
-                if (hitJ.type == "spinner") break;
-                if (getintv(newchain[newchain.length-1], hitJ) > stackThreshold) break;
-                // append hitJ to the chain if it's close in space & time
-                if (getdist(newchain[newchain.length-1], hitJ) <= stackDistance) {
-                    // first check if hitJ is already stacked
+            const newchain = [hitI];
+
+            for (let j = i + 1; j < track.hitObjects.length; j++) {
+                const hitJ = track.hitObjects[j];
+                if (hitJ.type === "spinner") break;
+                if (getInterval(newchain[newchain.length - 1], hitJ) > stackThreshold) break;
+
+                if (getDistance(newchain[newchain.length - 1], hitJ) <= stackDistance) {
                     if (stacked[j]) {
-                        // intersecting with a previous chain.
-                        // this shouldn't happen in a usual beatmap.
-                        console.warn("[preproc]",track.metadata.BeatmapID || track.metadata.Title + '/' + track.metadata.Version, "object stacks intersecting", i, j);
-                        // quit stacking
+                        console.warn("[preproc]", track.metadata.BeatmapID || `${track.metadata.Title}/${track.metadata.Version}`, 
+                                     "object stacks intersecting", i, j);
                         break;
                     }
                     stacked[j] = true;
                     newchain.push(hitJ);
                 }
             }
-            if (newchain.length > 1) { // just ignoring one-element chains
+
+            if (newchain.length > 1) {
                 chains.push(newchain);
             }
         }
-        // stack offset
+
         const stackScale = (1.0 - 0.7 * (track.difficulty.CircleSize - 5) / 5) / 2;
         const scaleX = stackScale * 6.4;
         const scaleY = stackScale * 6.4;
-        function movehit(hit, dep) {
-            hit.x += scaleX * dep;
-            hit.y += scaleY * dep;
-            if (hit.type == "slider") {
-                for (let j=0; j<hit.keyframes.length; ++j) {
-                    hit.keyframes[j].x += scaleX * dep;
-                    hit.keyframes[j].y += scaleY * dep;
-                }
-                for (let j=0; j<hit.curve.curve.length; ++j) {
-                    hit.curve.curve[j].x += scaleX * dep;
-                    hit.curve.curve[j].y += scaleY * dep;
-                }
+
+        function moveHit(hit, depth) {
+            hit.x += scaleX * depth;
+            hit.y += scaleY * depth;
+            if (hit.type === "slider") {
+                hit.keyframes.forEach(kf => {
+                    kf.x += scaleX * depth;
+                    kf.y += scaleY * depth;
+                });
+                hit.curve.curve.forEach(point => {
+                    point.x += scaleX * depth;
+                    point.y += scaleY * depth;
+                });
             }
         }
-        for (let i=0; i<chains.length; ++i) {
-            if (chains[i][0].type == "slider") {
-                // fix this slider and move objects below
-                for (let j=0, dep=0; j<chains[i].length; ++j) {
-                    movehit(chains[i][j], dep);
-                    if (chains[i][j].type != "slider" || chains[i][j].repeat%2==0)
-                        dep++;
+
+        chains.forEach(chain => {
+            if (chain[0].type === "slider") {
+                let depth = 0;
+                chain.forEach(hit => {
+                    moveHit(hit, depth);
+                    if (hit.type !== "slider" || hit.repeat % 2 === 0) depth++;
+                });
+            } else {
+                let depth = 0;
+                for (let j = 0; j < chain.length; j++) {
+                    const cur = chain.length - 1 - j;
+                    if (j > 0 && chain[cur].type === "slider" && chain[cur].repeat % 2 === 1) depth--;
+                    moveHit(chain[cur], -depth);
+                    depth++;
                 }
             }
-            else {
-                // fix object at bottom
-                for (let j=0, dep=0; j<chains[i].length; ++j) {
-                    let cur = chains[i].length-1-j;
-                    if (j>0 && (chains[i][cur].type == "slider" && chains[i][cur].repeat%2==1))
-                        dep--;
-                    movehit(chains[i][cur], -dep);
-                    dep++;
-                }
-            }
-        }
+        });
     }
 })();
