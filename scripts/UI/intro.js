@@ -82,8 +82,23 @@
     currentTrackIndex = index;
     const t = playlist[currentTrackIndex];
     const desired = t.src;
+    const seekTime = t.previewTime || 0;
     // If different source, set it; comparing absolute vs relative, so set unconditionally
     audio.src = desired;
+    // Set the seek time if provided
+    if (seekTime > 0) {
+      // Wait for loadedmetadata before seeking to avoid invalid state
+      const seek = () => {
+        if (audio.readyState >= 1) {
+          audio.currentTime = seekTime;
+        } else {
+          audio.addEventListener('loadedmetadata', () => {
+            audio.currentTime = seekTime;
+          }, { once: true });
+        }
+      };
+      seek();
+    }
     // Reset kick detector state so beat resumes promptly
     prevSpec = null;
     fluxHistory = [];

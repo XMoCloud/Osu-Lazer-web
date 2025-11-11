@@ -254,7 +254,8 @@ async function renderLeaderboard(mapId, diffName, diffBid) {
 function createBeatmapElementFromMap(map) {
   const title = map.title || 'Unknown', artist = map.artist || '';
   const coverUrl = map.coverBlob ? URL.createObjectURL(map.coverBlob) : null;
-  const audioUrl = map.audioBlob ? URL.createObjectURL(map.audioBlob) : null;
+  // Reuse the registered audio URL if available, otherwise create a new one
+  const audioUrl = (window._beatmapAudioUrls && window._beatmapAudioUrls.get(map.id)) || (map.audioBlob ? URL.createObjectURL(map.audioBlob) : null);
   const item = document.createElement('div');
   item.className = 'beatmapItem';
   item.oszblob = map.oszBlob || map.oszblob || null;
@@ -342,7 +343,14 @@ function createBeatmapElementFromMap(map) {
       }, 200);
     }
     if (!window.currentPlayingMap || window.currentPlayingMap.id !== map.id) {
-      if (audioUrl) fadeBgm(audioUrl, map.previewTime ? map.previewTime / 1000 : 0);
+      // Use the playlist system instead of fadeBgm to avoid conflicts
+      if (window._beatmapPlaylistIndices && window._beatmapPlaylistIndices.has(map.id) && window.playTrackByIndex) {
+        const playlistIndex = window._beatmapPlaylistIndices.get(map.id);
+        window.playTrackByIndex(playlistIndex);
+      } else if (audioUrl) {
+        // Fallback to fadeBgm if playlist index not available
+        fadeBgm(audioUrl, map.previewTime ? map.previewTime / 1000 : 0);
+      }
     }
     window.currentPlayingMap = map;
     const topTitle = document.getElementById('songTitle');
@@ -468,11 +476,20 @@ async function renderAllMaps(){
     if (!pBeatmapList) return;
     Array.from(pBeatmapList.querySelectorAll('.beatmapItem, .difficultyGroup')).forEach(n=>n.remove());
     window._registeredMapIds = window._registeredMapIds || new Set();
+    window._beatmapAudioUrls = window._beatmapAudioUrls || new Map();
+    window._beatmapPlaylistIndices = window._beatmapPlaylistIndices || new Map();
     for (const m of all){
       try {
         if (m.audioBlob && window.registerImportedTrack && !window._registeredMapIds.has(m.id)) {
           const url = URL.createObjectURL(m.audioBlob);
-          window.registerImportedTrack({ src: url, artist: m.artist, title: m.title });
+          window._beatmapAudioUrls.set(m.id, url);
+          const playlistIndex = window.registerImportedTrack({ 
+            src: url, 
+            artist: m.artist, 
+            title: m.title,
+            previewTime: m.previewTime ? m.previewTime / 1000 : 0
+          });
+          window._beatmapPlaylistIndices.set(m.id, playlistIndex);
           window._registeredMapIds.add(m.id);
         }
       } catch {}
@@ -501,7 +518,6 @@ async function renderAllMaps(){
 // === IMPORT OSZ ===
 async function importOsz(file){
   try {
-    await ensureGameEngineLoaded();
     if (!window.zip?.fs) throw new Error('zip.fs not available');
     const fs = new window.zip.fs.FS();
     await new Promise((resolve, reject)=>{ fs.root.importBlob(file, resolve, reject); });

@@ -219,10 +219,6 @@ async function launchGame(osublob, beatmapid, version) {
       try { sessionStorage.setItem('osu:lastSession', JSON.stringify(sessionInfo)); } catch(_) {}
       window.currentGameSession = sessionInfo;
 
-      // Ensure engine bits are ready (Osu/Playback/launchGame/zip/etc.)
-      if (typeof window.ensureGameEngineLoaded === 'function')
-        await window.ensureGameEngineLoaded();
-
       hide();
 
       const oszBlob = map.oszBlob;
