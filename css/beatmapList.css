@@ -226,8 +226,9 @@ body {
 .beatmapItemBg {
   position: absolute;
   inset: 0;
-  background: url('../sprites/Placeholder.png') center/auto no-repeat; /* show more of image, no stretch */
-  filter: brightness(0.5);
+  /* Fallback neutral gradient instead of missing placeholder image */
+  background: linear-gradient(135deg, #2d2d2d, #1b1b1b);
+  filter: brightness(0.55);
   z-index: 0;
 }
 
