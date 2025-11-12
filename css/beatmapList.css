@@ -553,7 +553,7 @@ body {
 .metaValue { font-weight:700; color:#eaf6ff; font-size:13px; }
 .scoreEntry .entryRight { display:flex; flex-direction:row; align-items:center; gap:10px; z-index:2; min-width:160px; justify-content:flex-end; }
 .scorePill { background: linear-gradient(90deg,#1ec7c7,#1aa3ff); padding:10px 18px; border-radius:18px; font-weight:800; font-size:20px; color:#fff; box-shadow:0 4px 10px rgba(26,163,255,0.18); }
-.entryRankImg { width:64px; height:48px; object-fit:contain; }
+.entryRankImg { width:48px; height:36px; object-fit:contain; }
 .scoreEntry.placeholder {
   /* Use the same parallelogram visual as regular entries but styled for a neutral "no score" state */
   background: rgba(40, 40, 40, 0.732);
@@ -639,7 +639,7 @@ body {
 */
 @font-face {
   font-family: 'Quicksand';
-  src: url('fonts/Quicksand-VariableFont_wght.ttf') format('truetype');
+  src: url('../fonts/Quicksand-VariableFont_wght.ttf') format('truetype');
   font-weight: 100 900; /* Define the variable weight range */
 }
 

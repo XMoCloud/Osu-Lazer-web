@@ -242,7 +242,7 @@ async function renderLeaderboard(mapId, diffName, diffBid) {
     scorePill.textContent = (Number(it.score) || 0).toLocaleString('en-US');
     const rankImg = document.createElement('img'); rankImg.className = 'entryRankImg';
     const rankName = (it.rank || '').toUpperCase();
-    if (rankName) { rankImg.src = `sprites/ranking-${rankName}.png`; rankImg.alt = rankName; }
+    if (rankName) { rankImg.src = `sprites/rank-${rankName}.png`; rankImg.alt = rankName; }
     else rankImg.style.display = 'none';
     right.append(scorePill, rankImg);
     row.append(left, middle, right);

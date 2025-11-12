@@ -241,7 +241,8 @@ import BreakOverlay from "../overlay/break.js";
       // overlays
   self.loadingMenu  = new LoadingMenu({ width: window.innerWidth, height: window.innerHeight }, track);
   self.breakOverlay = new BreakOverlay({ width: window.innerWidth, height: window.innerHeight });
-  self.scoreOverlay = new ScoreOverlay({ width: window.innerWidth, height: window.innerHeight }, self.HP, 1.0);
+  // Pass total map duration (endTime) so overlay can drive duration clock
+  self.scoreOverlay = new ScoreOverlay({ width: window.innerWidth, height: window.innerHeight }, self.HP, 1.0, self.endTime);
 
       // Make sure these overlays never cover the cursor
       self.loadingMenu._root.style.zIndex = "99990";
@@ -515,7 +516,9 @@ import BreakOverlay from "../overlay/break.js";
           const pos = repeatclamp((i * tickDuration) / hit.sliderTime);
           if (Math.min(pos, 1 - pos) * hit.sliderTime <= 10) continue;
           const at = hit.curve.pointAt(pos);
-          const tk = makeSpriteImage(hit._container, `sprites/sliderscorepoint.png`, at.x, at.y, 0.65 * 2 * self.circleRadius, 0);
+          // Tick base size: choose final desired diameter directly (no runtime scaling). Using 0.4 here.
+          // Reduced tick diameter from 0.4 to 0.3 of circle radius for a smaller appearance.
+          const tk = makeSpriteImage(hit._container, `sprites/sliderscorepoint.png`, at.x, at.y, 0.3 * 2 * self.circleRadius, 0);
           tk.img.appeartime = t - 2 * tickDuration;
           tk.img.time = t;
           tk.img.result = false;
@@ -784,7 +787,7 @@ import BreakOverlay from "../overlay/break.js";
           hit.body.alpha = aa * SLIDER_BODY_ALPHA_FACTOR;
           for (let i = 0; i < hit.ticks.length; i++) hit.ticks[i]._setAlpha(aa);
           if (hit.reverse)  hit.reverse._setAlpha(aa);
-          if (hit.reverse_b)hit.reverse_b._setAlpha(aa);
+          // Do NOT set alpha for reverse_b here; it's controlled separately below after activation check
         };
         if (diff <= self.approachTime && diff > noteFull) {
           setBodyAlpha((self.approachTime - diff) / hit.objectFadeInTime);
@@ -837,6 +840,8 @@ import BreakOverlay from "../overlay/break.js";
           const dx1 = predict.x - at.x, dy1 = predict.y - at.y;
           isfollowing |= dx1 * dx1 + dy1 * dy1 <= (followPx + predict.r) * (followPx + predict.r);
           const activated = (self.game.down && isfollowing) || hit.followSize > 1.01;
+          // Mark once the slider has been actively clicked/followed
+          if (activated && !hit.activatedOnce) hit.activatedOnce = true;
 
           // ticks
           for (let i = hit.nexttick; i < hit.ticks.length; i++) {
@@ -845,20 +850,17 @@ import BreakOverlay from "../overlay/break.js";
             if (time < tk.appeartime) {
               const u = clamp01(1 - (tk.appeartime - time) / 500);
               tk._setAlpha(baseA * u);
-              tk._setScale(0.5 + 0.5 * u * (2 - u));
+              // No scale changes; base size = final size.
             } else if (time < tk.time) {
               tk._setAlpha(baseA);
-              tk._setScale(0.5);
+              // Final size already set; do not modify scale.
             } else {
               const dtt = time - tk.time;
-              if (tk.result) {
-                const u = clamp01(1 - Math.pow(dtt / 150 - 1, 5));
-                tk._setAlpha(baseA * u);
-                tk._setScale(0.5 * (1 + 0.5 * (dtt / 150) * (2 - dtt / 150)));
-              } else {
-                const u = clamp01(1 - dtt / 150);
-                tk._setAlpha(baseA * u);
-              }
+              const u = tk.result
+                ? clamp01(1 - Math.pow(dtt / 150 - 1, 5))
+                : clamp01(1 - dtt / 150);
+              tk._setAlpha(baseA * u);
+              // Keep constant size regardless of result.
             }
           }
           if (hit.nexttick < hit.ticks.length && time >= hit.ticks[hit.nexttick].time) {
@@ -901,7 +903,12 @@ import BreakOverlay from "../overlay/break.js";
             const A = hit.repeat - (hit.repeat % 2);
             const B = hit.repeat - 1 + (hit.repeat % 2);
             if (hit.reverse)  hit.reverse._setAlpha(hit.currentRepeat < A ? 1 : 0);
-            if (hit.reverse_b)hit.reverse_b._setAlpha(hit.currentRepeat < B ? 1 : 0);
+            // Only reveal the second reverse arrow after the slider has been clicked/activated once,
+            // to avoid overlapping with the approach circle number before interaction.
+            if (hit.reverse_b) {
+              const showSecond = (hit.currentRepeat < B) && !!hit.activatedOnce;
+              hit.reverse_b._setAlpha(showSecond ? 1 : 0);
+            }
           }
         }
 

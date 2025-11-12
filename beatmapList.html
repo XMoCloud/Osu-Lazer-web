@@ -54,16 +54,6 @@
   <script src="scripts/loaders/minizip.js" defer></script>
   <script type="module" src="scripts/loaders/initgame.js" defer></script>
   <script src="scripts/loaders/importer.js" defer></script>
-  <script>
-    // Handle back button click on standalone beatmap list page
-    document.addEventListener('DOMContentLoaded', () => {
-      const backBtn = document.querySelector('.backButton');
-      if (backBtn) {
-        backBtn.addEventListener('click', () => {
-          window.location.href = 'index.html';
-        });
-      }
-    });
-  </script>
+  <script src="scripts/UI/intro.js" defer></script>
 </body>
 </html>

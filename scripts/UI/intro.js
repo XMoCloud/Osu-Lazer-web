@@ -83,6 +83,10 @@
     const t = playlist[currentTrackIndex];
     const desired = t.src;
     const seekTime = t.previewTime || 0;
+    
+    // Pause current playback to prevent "play() interrupted" errors
+    try { audio.pause(); } catch(e) {}
+    
     // If different source, set it; comparing absolute vs relative, so set unconditionally
     audio.src = desired;
     // Set the seek time if provided
@@ -109,7 +113,14 @@
     try { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch(e) {}
     updateSongTitle();
     if (autoplay) {
-      try { audio.play(); } catch(e) {}
+      // Use promise to handle play() errors gracefully
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(e => {
+          // Ignore AbortError and other expected play interruptions
+          if (e.name !== 'AbortError') console.warn('Audio play error:', e);
+        });
+      }
     }
     // Update toggle icon to stop if playing
     if (ctrlToggle) ctrlToggle.classList.toggle('paused', audio.paused);
@@ -979,6 +990,18 @@
       if (currentIndex < 0 || currentIndex >= items.length - 1) currentIndex = 0; else currentIndex++;
       const next = items[currentIndex];
       if (next) { next.click(); try { next.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(_) {} }
+    }
+  });
+
+  // Handle back button click on standalone beatmap list page
+  // This code only runs when intro.js is loaded from beatmapList.html
+  document.addEventListener('DOMContentLoaded', () => {
+    const backBtn = document.querySelector('.backButton');
+    if (backBtn && !document.getElementById('intro')) {
+      // Only add this handler if we're on the standalone page (no intro element)
+      backBtn.addEventListener('click', () => {
+        window.location.href = 'index.html';
+      });
     }
   });
 

@@ -1,4 +1,6 @@
-﻿export default (function () {
+﻿import { showResultsOverlay } from "../UI/resultsPage.js";
+
+export default (function () {
   // ----- One-time font + CSS ------------------------------------------------
   (function ensureStyle() {
     if (document.getElementById('score-overlay-style')) return;
@@ -28,6 +30,32 @@
   pointer-events: none;
 }
 
+/* Row that holds progress circle + accuracy */
+.score-mid-row { display: flex; flex-direction: row; align-items: center; gap: 14px; }
+
+/* Circular duration clock */
+.progress-circle {
+  --size: clamp(48px, 6vmin, 72px);
+  width: var(--size); height: var(--size);
+  position: relative;
+  border-radius: 50%;
+  background: conic-gradient(#ffffff 0deg, rgba(255,255,255,0.15) 0deg);
+  box-shadow: 0 0 8px rgba(255,255,255,0.25);
+}
+.progress-circle::before { /* inner hollow (no blur) */
+  content: '';
+  position: absolute; inset: 6px;
+  background: rgba(0,0,0,0.35);
+  border-radius: 50%;
+  /* removed backdrop-filter blur */
+}
+.progress-circle::after { /* thin outer ring */
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 4px rgba(255,255,255,0.4) inset;
+}
+
 /* Bottom-left: combo only */
 .score-bottom-left {
   position: fixed; left: 14px; bottom: 14px;
@@ -51,7 +79,17 @@
 /* Bigger text sizes */
 .score-chip.score .value { font-size: clamp(24px, 3.6vmin, 36px); }
 .score-chip.acc   .value { font-size: clamp(20px, 2.8vmin, 28px); }
-.score-chip.combo .value { font-size: clamp(48px, 4.2vmin, 42px); }
+.score-chip.combo .value { font-size: clamp(60px, 7.5vmin, 110px); }
+
+/* Remove background + border for score & acc per user request */
+.score-chip.score, .score-chip.acc { background: none; border: none; backdrop-filter: none; padding: 0; }
+.score-chip.score { align-items: flex-end; }
+.score-chip.score .label { display: block; font-size: 11px; letter-spacing: 1px; }
+
+/* Combo vertical layout: label above, left-aligned */
+.score-chip.combo { flex-direction: column; align-items: flex-start; gap: 2px; }
+.score-chip.combo .label { font-size: 11px; letter-spacing: 1px; }
+.score-chip.combo .value { line-height: .9; }
 
 /* Remove background/border from combo chip - just the number */
 .score-chip.combo {
@@ -120,11 +158,12 @@
      * @param {number} HPdrain
      * @param {number} scoreMultiplier
      */
-    constructor(windowfield, HPdrain, scoreMultiplier) {
+    constructor(windowfield, HPdrain, scoreMultiplier, totalDurationMs) {
       this.field = windowfield || { width: innerWidth, height: innerHeight };
       this.HPdrain = HPdrain;
   this.scoreMultiplier = scoreMultiplier;
   this.scaleMul = this.field.height / 800;
+  this.totalDurationMs = (typeof totalDurationMs === 'number' && totalDurationMs > 0) ? totalDurationMs : null;
 
       // state (kept identical to original)
       this.score = 0;
@@ -160,7 +199,7 @@
   this._bottomLeft = document.createElement('div');
   this._bottomLeft.className = 'score-bottom-left';
 
-      // Accuracy chip
+  // Accuracy chip
       this._accChip = document.createElement('div');
       this._accChip.className = 'score-chip acc';
       this._accLabel = document.createElement('span');
@@ -172,7 +211,7 @@
       this._accChip.appendChild(this._accLabel);
       this._accChip.appendChild(this._accVal);
 
-      // Score chip (bigger)
+  // Score chip (bigger)
       this._scoreChip = document.createElement('div');
       this._scoreChip.className = 'score-chip score';
       this._scoreLabel = document.createElement('span');
@@ -184,7 +223,7 @@
       this._scoreChip.appendChild(this._scoreLabel);
       this._scoreChip.appendChild(this._scoreVal);
 
-      // Combo chip
+    // Combo chip
       this._comboChip = document.createElement('div');
       this._comboChip.className = 'score-chip combo';
       this._comboLabel = document.createElement('span');
@@ -195,10 +234,19 @@
       this._comboVal.textContent = '0x';
       this._comboChip.appendChild(this._comboLabel);
       this._comboChip.appendChild(this._comboVal);
+    // Duration progress circle
+    this._progressCircle = document.createElement('div');
+    this._progressCircle.className = 'progress-circle';
 
-  // Top-right stack: score (top), accuracy (below)
-  this._topRight.appendChild(this._scoreChip);
-  this._topRight.appendChild(this._accChip);
+    // Mid row (progress + accuracy)
+    this._midRow = document.createElement('div');
+    this._midRow.className = 'score-mid-row';
+    this._midRow.appendChild(this._progressCircle);
+    this._midRow.appendChild(this._accChip);
+
+    // Top-right stack: score (top), then row with circle + acc
+    this._topRight.appendChild(this._scoreChip);
+    this._topRight.appendChild(this._midRow);
   // Bottom-left: combo only
   this._bottomLeft.appendChild(this._comboChip);
   this._root.appendChild(this._topRight);
@@ -290,9 +338,16 @@
       // HP bar width (0..1 -> 0..100%)
       const hpRatio = Math.max(0, Math.min(1, this.HP4display.valueAt(time)));
       this._hpFill.style.width = (hpRatio * 100).toFixed(2) + '%';
+
+      // Duration clock progress
+      if (this.totalDurationMs && this._progressCircle) {
+        const progress = Math.max(0, Math.min(1, time / this.totalDurationMs));
+        const deg = (progress * 360).toFixed(1);
+        this._progressCircle.style.background = `conic-gradient(#ffffff ${deg}deg, rgba(255,255,255,0.15) 0deg)`;
+      }
     }
 
-    async showSummary(metadata, hiterrors, retryCallback, quitCallback) {
+  async showSummary(metadata, hiterrors, retryCallback, quitCallback) {
       function errortext(a) {
         if (!a || !a.length) return '';
         let sum = 0; for (let i = 0; i < a.length; ++i) sum += a[i];
@@ -375,9 +430,13 @@
         /* ignore persistence errors */
       }
       
-      if (typeof quitCallback === 'function') quitCallback();
-      // navigate to grade screen
-      window.location.href = 'gradetest.html';
+      // Show in-game results overlay (keep audio and background)
+      try {
+        await showResultsOverlay(summary, { onRetry: retryCallback, onQuit: quitCallback });
+      } catch (_) {
+        // If overlay injection fails for any reason, fall back to legacy page navigation.
+        try { window.location.href = 'gradetest.html'; } catch (_) {}
+      }
     }
 
     destroy() {
