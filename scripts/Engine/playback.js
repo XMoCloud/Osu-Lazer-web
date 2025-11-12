@@ -41,11 +41,14 @@ import BreakOverlay from "../overlay/break.js";
       img.loading = "eager";
       cursorNode = img;
       // Apply cursor size (unconditionally) based on game.cursorSize
+      // Multiply by 1.5 to make cursor visually larger while keeping hit calculations at original size
       try {
         const mul = (window.game && typeof window.game.cursorSize === 'number') ? Math.max(0.5, Math.min(2.0, window.game.cursorSize)) : 1;
-        const px = Math.round(64 * mul);
-        cursorNode.style.width = px + 'px';
-        cursorNode.style.height = px + 'px';
+        const visualPx = Math.round(64 * mul * 2.3); // 1.5x larger for display
+        cursorNode.style.width = visualPx + 'px';
+        cursorNode.style.height = visualPx + 'px';
+        // Store original size for hit detection calculation
+        cursorNode.dataset.logicalSize = String(Math.round(64 * mul));
       } catch (_) {}
 
       // Neutralize prior layout & move into portal
@@ -62,6 +65,7 @@ import BreakOverlay from "../overlay/break.js";
     }
 
     function pxHalf(node) {
+      // Use actual visual size for centering the cursor image on the click point
       const ow = node.offsetWidth || parseFloat(node.style.width) || node.width || 64;
       return ow / 2;
     }
