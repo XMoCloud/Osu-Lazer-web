@@ -594,7 +594,8 @@ body.gaming {
   letter-spacing: 0.04em;
   text-transform: none;
   cursor: pointer;
-  transition: transform 140ms ease, filter 140ms ease;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 4px 16px rgba(0,0,0,0.4);
+  transition: transform 140ms ease, filter 140ms ease, width 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Skewed colored background for each button */
@@ -607,6 +608,7 @@ body.gaming {
   transform: skewX(-10deg);
   border-radius: 0;
   box-shadow: 0 10px 26px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.06);
+  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Colors */
@@ -615,7 +617,11 @@ body.gaming {
 #pausebtn-quit::before      { background: linear-gradient(180deg, #b8202f, #9f1a27); }
 
 #pause-menu button:hover,
-#fail-menu button:hover { transform: translateY(-2px); filter: brightness(1.05); }
+#fail-menu button:hover { 
+  transform: translateY(0); 
+  filter: brightness(1.05); 
+  width: min(1400px, 94vw);
+}
 #pause-menu button:active,
 #fail-menu button:active { transform: translateY(0); filter: brightness(0.98); }
 #pause-menu button:focus-visible,

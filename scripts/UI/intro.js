@@ -438,10 +438,16 @@
   // (visualizer removed)
     if (!rafId) rafId = requestAnimationFrame(frame);
     if (autoOpenBeatmaps) {
-      const playBtn = document.querySelector("#menuStrip .menuBtn.play");
-      if (playBtn) {
-        setTimeout(() => playBtn.click(), 450);
-      }
+      // Open beatmap browser immediately (no brief detour to the start menu)
+      try {
+        if (window.__openBeatmapBrowserNow) {
+          window.__openBeatmapBrowserNow();
+        } else {
+          // Fallback: click the Play button if helper isn't initialized yet
+          const playBtn = document.querySelector("#menuStrip .menuBtn.play");
+          if (playBtn) playBtn.click();
+        }
+      } catch (_) {}
     }
   }
 
@@ -638,8 +644,8 @@
       } catch(_) { return false; }
     }
 
-    btnPlay.addEventListener('click', async () => {
-      clickFlash(btnPlay);
+    // Expose an immediate open helper (used when returning from gameplay)
+    window.__openBeatmapBrowserNow = async () => {
       // If no maps exist, show an overlay and stay on the start menu
       if (!(await hasAnyBeatmaps())) {
         showNoMapsOverlay();
@@ -650,27 +656,19 @@
         const sb = document.querySelector('.searchBox');
         if (sb) { sb.value = ''; sb.dispatchEvent(new Event('input', { bubbles: true })); }
       } catch(_) {}
-      // Start hiding the menu immediately so its hide animation finishes
-      // while the selection fade is running.
+      // Ensure menu is closed and run the selection fade
       closeMenu();
-      // Run the fade-to-black overlay
       if (selectionFade) {
         selectionFade.classList.remove('anim');
         void selectionFade.offsetWidth;
         selectionFade.classList.add('anim');
       }
-      // Immediately reveal the beatmap browser so it can layout/load while
-      // the overlay is running (the overlay masks this change). The menu
-      // was already told to close, so its hide animation will run under the
-      // overlay.
+      // Reveal beatmap browser immediately
       viewBeatmaps = true;
       document.body.classList.add('view-beatmaps');
       if (topBar) topBar.classList.add('active');
       if (beatmapBrowser) beatmapBrowser.hidden = false;
-  // Ensure leaderboard sits under the info box, even with long titles
-  setupLeaderboardPushdown();
-      // Removed auto-focus of search box on entering beatmap browser
-      // Add parallax effect to beatmap background
+      setupLeaderboardPushdown();
       if (!parallaxHandler) {
         parallaxHandler = (e) => {
           const bg = document.querySelector('.pageBackground');
@@ -685,6 +683,7 @@
         document.addEventListener('mousemove', parallaxHandler);
       }
       document.dispatchEvent(new CustomEvent('osu:beatmaps-opened'));
+      // After layout, select the intended beatmap (pending) or a fallback
       setTimeout(() => {
         const pendingSelection = sessionStorage.getItem('osu:autoSelectMap');
         const chooseFallbackBeatmap = () => {
@@ -709,10 +708,8 @@
             }
           }
         };
-
         if (pendingSelection) {
-          // Allow importer/applyPendingSelection to drive the selection. If it fails,
-          // fall back to the old random selection after a short grace period.
+          // Let importer try to apply; if it doesn't, pick a fallback shortly after
           setTimeout(() => {
             if (sessionStorage.getItem('osu:autoSelectMap')) {
               sessionStorage.removeItem('osu:autoSelectMap');
@@ -721,9 +718,14 @@
           }, 600);
           return;
         }
-
         chooseFallbackBeatmap();
-      }, 120); // small delay to ensure rendering
+      }, 80);
+    };
+
+    // Play button opens browser (uses same logic as the direct helper)
+    btnPlay.addEventListener('click', async () => {
+      clickFlash(btnPlay);
+      window.__openBeatmapBrowserNow && window.__openBeatmapBrowserNow();
     });
     btnImport.addEventListener('click', () => {
       clickFlash(btnImport);
