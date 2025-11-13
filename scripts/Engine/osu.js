@@ -226,7 +226,6 @@ export default (function() {
                 this.onerror?.("No .osu files found!");
             } else {
                 this.raw_tracks.forEach(t => {
-                    console.log("Loading track:", t.name);
                     t.getText(text => {
                         const track = new Track(this.zip, text);
                         this.tracks.push(track);
@@ -238,62 +237,11 @@ export default (function() {
         };
 
         this.getCoverSrc = function(img) {
-            let fileentry = null;
-            try {
-                let file = this.tracks[0].events[0][2];
-                if (this.tracks[0].events[0][0] === "Video") {
-                    file = this.tracks[0].events[1][2];
-                }
-                file = file.slice(1, -1);
-                fileentry = this.zip.getChildByName(file);
-            } catch (error) {
-                console.error(error);
-            }
-            
-            if (fileentry) {
-                fileentry.getBlob("image/jpeg", blob => {
-                    img.src = URL.createObjectURL(blob);
-                });
-            } else {
-                try { 
-                    img.removeAttribute('src'); 
-                } catch { 
-                    img.src = ''; 
-                }
-            }
+            // Removed unused cover retrieval to simplify code.
+            try { img.removeAttribute('src'); } catch { img.src = ''; }
         };
 
-        this.requestStar = function() {
-            const xhr = new XMLHttpRequest();
-            xhr.open("GET", `https://api.sayobot.cn/beatmapinfo?1=${this.tracks[0].metadata.BeatmapSetID}`);
-            xhr.responseType = 'text';
-            xhr.onload = () => {
-                try {
-                    const info = JSON.parse(xhr.response);
-                    if (info.status === 0) {
-                        info.data.forEach(apiTrack => {
-                            this.tracks.forEach(track => {
-                                if (track.metadata.BeatmapID === apiTrack.bid) {
-                                    track.difficulty.star = apiTrack.star;
-                                    track.length = apiTrack.length;
-                                }
-                            });
-                        });
-                    }
-                } catch (e) {
-                    console.error("Failed to parse star rating data:", e);
-                }
-            };
-            xhr.send();
-        };
-
-        this.filterTracks = () => {
-            this.tracks = this.tracks.filter(t => t.general.Mode === 0);
-        };
-
-        this.sortTracks = () => {
-            this.tracks.sort((a, b) => a.difficulty.OverallDifficulty - b.difficulty.OverallDifficulty);
-        };
+        // Removed unused requestStar, filterTracks, and sortTracks helpers.
 
         this.load_mp3 = (track) => {
             track = track || this.tracks[0];
@@ -301,7 +249,6 @@ export default (function() {
             mp3_raw.getBlob("audio/mpeg", blob => {
                 const reader = new FileReader();
                 reader.onload = (e) => {
-                    console.log("Loaded audio blob");
                     this.audio = new AudioEngine(mp3_raw.name.toLowerCase(), e.target.result, () => {
                         if (this.onready) this.onready();
                     });

@@ -137,16 +137,11 @@ export default (function () {
 
     hide() { this.hidden = true; }
 
-    updateloading(/*timestamp*/) {
-      // No-op: spinner is animated with CSS now.
-    }
-
     update(timestamp) {
       if (!this.visible) return;
 
       if (!this.hidden) {
         this._root.style.opacity = '1';
-        this.updateloading(timestamp);
         return;
       }
 

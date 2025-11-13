@@ -50,15 +50,6 @@ export default (function () {
     };
   }
 
-  function inUpcoming_grace(predicted) {
-    return (hit) => {
-      const dx = predicted.x - hit.x;
-      const dy = predicted.y - hit.y;
-      const r = predicted.r + playback.circleRadius;
-      return hit.score < 0 && dx * dx + dy * dy < r * r && Math.abs(predicted.time - hit.time) < playback.MehTime;
-    };
-  }
-
   function updateDownState(pb) {
     pb.game.down = pb.game.K1down || pb.game.K2down || pb.game.M1down || pb.game.M2down;
   }

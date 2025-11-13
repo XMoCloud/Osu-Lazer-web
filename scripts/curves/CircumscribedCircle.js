@@ -47,11 +47,7 @@ export default (function() {
         var arcAng = Math.abs(startAng - endAng);
         let expectAng = hit.pixelLength / radius;
         if (arcAng > expectAng * 0.97) {
-            // console.log("truncating arc to ", expectAng / arcAng);
             arcAng = expectAng; // truncate to given len
-        }
-        else {
-            // Silent truncation: some maps have slight discrepancies due to rounding.
         }
 
         // now use it for our new end angle

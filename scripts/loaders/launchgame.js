@@ -29,8 +29,7 @@ function launchOSU(osu, beatmapid, version) {
   if (window.__osuRunning__) return;
   window.__osuRunning__ = true;
 
-  // remember scroll and prep page
-  let scrollTop = document.documentElement.scrollTop || document.body.scrollTop || 0;
+  // prep page
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); return false; });
   document.body.classList.add("gaming");
 
@@ -86,12 +85,6 @@ function launchOSU(osu, beatmapid, version) {
     if (pMainPage) pMainPage.removeAttribute("hidden");
     if (pNav) pNav.removeAttribute("style");
     document.body.classList.remove("gaming");
-
-    // restore scroll
-    if (scrollTop) {
-      document.documentElement.scrollTop = scrollTop;
-      document.body.scrollTop = scrollTop;
-    }
 
     // stop loop
     if (gameLoop) {

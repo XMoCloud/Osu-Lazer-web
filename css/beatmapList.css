@@ -1,12 +1,4 @@
 /* Beatmap List Page Styles */
-/* Load Quicksand locally */
-@font-face {
-  font-family: 'Quicksand';
-  src: url('../fonts/Quicksand-VariableFont_wght.ttf') format('truetype');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
 
 :root {
   --magenta: #E91E63;
@@ -612,97 +604,9 @@ body {
   color: #fff;
 }
 
-/* ---- Layout override to keep leaderboard below the info box ----
-   We dynamically set a CSS variable --beatmapInfoBottom from JS to the
-   bottom pixel of #beatmapInfoBox, so the leaderboard sits right under it.
-   This avoids overlap when long titles make the info box taller. */
-#beatmapBrowser .leaderboardContainer {
-  position: fixed !important;
-  left: 20px !important;
-  right: auto !important;
-  /* Give enough width for score pill and metadata so it doesn't get cut */
-  width: clamp(520px, 40vw, 400px) !important;
-  top: calc(var(--beatmapInfoBottom, 220px) + 12px) !important; /* 12px gap under info box */
-  bottom: 100px; /* room above bottom bar */
-  z-index: 10;
-}
-
 /* Make the beatmap info box the same width as the leaderboard for alignment */
 #beatmapBrowser #beatmapInfoBox {
   width: clamp(520px, 40vw, 600px) !important;
   max-width: none !important;
   min-width: 0 !important;
-}
-
-/* 1. Define the custom font from your local 'fonts' folder.
-  Adjust the 'src' path if your font file is located elsewhere.
-*/
-@font-face {
-  font-family: 'Quicksand';
-  src: url('../fonts/Quicksand-VariableFont_wght.ttf') format('truetype');
-  font-weight: 100 900; /* Define the variable weight range */
-}
-
-/* 2. Base styles for the loading menu elements.
-*/
-
-/* The main container that holds everything */
-.loading-menu-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  /* Use the loaded font */
-  font-family: 'Quicksand', sans-serif;
-  color: white; /* Default text color, adjust as needed */
-}
-
-/* The vertical background bar */
-.loading-menu-bg {
-  position: absolute;
-  background-color: rgba(30, 30, 30, 0.8); /* Replaced sprite with a dark bar */
-  width: 50px; /* Arbitrary width, adjust as needed */
-  height: 200%; /* Emulates the 'scale.set(0.6, 500)' for a very tall bar */
-  transform: translate(-50%, -50%); /* Center the bar */
-  /* Note: The original rotation is skipped as this bar is already vertical */
-}
-
-/* Common styles for all text elements */
-.loading-menu-text {
-  position: absolute;
-  width: 100%;
-  text-align: center;
-  transform: translateX(-50%); /* Center horizontally */
-  left: 50%;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7); /* Added for readability */
-}
-
-/* Specific font sizes from the original code */
-.loading-title {
-  font-size: 24px;
-  font-weight: 700; /* Bolder for the title */
-}
-
-.loading-artist {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.loading-version,
-.loading-source,
-.loading-mapper {
-  font-size: 14px;
-  font-weight: 400;
-}
-
-/* The rotating loading spinner */
-.loading-spinner {
-  position: absolute;
-  /* Assumes 'dot.png' is 100x100, adjust as needed */
-  width: 100px;
-  height: 60px; /* Emulates 'scale.set(1, 0.6)' */
-  /* Emulates 'anchor.set(0.5, 0.3)' */
-  transform-origin: 50% 30%;
 }

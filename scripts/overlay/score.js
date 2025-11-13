@@ -35,7 +35,7 @@ export default (function () {
 
 /* Circular duration clock */
 .progress-circle {
-  --size: clamp(48px, 6vmin, 72px);
+  --size: clamp(44px, 5vmin, 65px);
   width: var(--size); height: var(--size);
   position: relative;
   border-radius: 50%;
@@ -431,12 +431,7 @@ export default (function () {
       }
       
       // Show in-game results overlay (keep audio and background)
-      try {
-        await showResultsOverlay(summary, { onRetry: retryCallback, onQuit: quitCallback });
-      } catch (_) {
-        // If overlay injection fails for any reason, fall back to legacy page navigation.
-        try { window.location.href = 'gradetest.html'; } catch (_) {}
-      }
+      await showResultsOverlay(summary, { onRetry: retryCallback, onQuit: quitCallback });
     }
 
     destroy() {

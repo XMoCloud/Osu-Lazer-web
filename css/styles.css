@@ -29,8 +29,7 @@ body {
   margin: 0;
   background: var(--bg-color);
   color: #fff;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
-    font-family: 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
+  font-family: 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
 }
 
 /* Intro Screen */
@@ -255,19 +254,11 @@ body.view-beatmaps #menuStrip {
   transform: translate(-65%, -50%) scale(0.9); /* slide away, looks more dynamic */
 }
 
-/* Lift logo/visualizer above the selection UI and bottom bar in beatmaps view */
-body.view-beatmaps #logo,
-body.view-beatmaps #vizWrap {
+/* Lift logo above the selection UI and bottom bar in beatmaps view */
+body.view-beatmaps #logo {
   z-index: 120; /* above bottom bar (~100) */
   position: relative;
   pointer-events: none; /* decorative during selection */
-}
-
-/* Ensure visualizer is fully hidden during beatmap selection to avoid layout glitches */
-body.view-beatmaps #vizWrap {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
 }
 
 /* Do not show the osu logo in the selection (beatmap) page as requested */
@@ -467,28 +458,6 @@ body.view-beatmaps #logo-stable-sibling {
 #menuStrip.hover-exit .menuBtn.play,
 #menuStrip.hover-exit .menuBtn.import { width: clamp(140px, 16vmin, 240px); }
 
-/* Circular audio visualizer around the logo */
-#vizWrap {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  transform-origin: center center;
-  pointer-events: none; /* purely decorative */
-  z-index: 5; /* under the logo, above strip (same as strip but later in DOM) */
-}
-#vizWrap svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.viz-bar {
-  fill: #fff;
-  opacity: 0.95;
-  shape-rendering: crispEdges;
-}
-
 /* Black fade overlay and outro video */
 #blackFade {
   position: fixed;
@@ -542,42 +511,6 @@ body.gaming {
 #game-area,
 #game-area * {
   cursor: none !important;
-}
-
-#game-loader {
-  position: fixed;
-  left: 16px;
-  bottom: 16px;
-  display: grid;
-  gap: 6px;
-  max-width: 240px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 160ms ease;
-  z-index: 1050;
-  font-family: 'Quicksand', sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 12px;
-}
-
-body.game-loading #game-loader {
-  opacity: 1;
-}
-
-.game-loader-row {
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-}
-
-.game-loader-row.finished {
-  background: rgba(40, 167, 69, 0.38);
-  border-color: rgba(72, 201, 127, 0.65);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
 #pause-menu {

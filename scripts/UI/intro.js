@@ -7,7 +7,6 @@
   const logo = document.getElementById('logo');
   const logoStable = document.getElementById('logo-stable-sibling');
   const menuStrip = document.getElementById('menuStrip');
-  const vizWrap = document.getElementById('vizWrap');
   let firstPlay = true;
   const sfxOpen = document.getElementById('sfxOpen');
   const sfxBack = document.getElementById('sfxBack');
@@ -50,7 +49,6 @@
   window.registerImportedTrack = function(track) {
     if (!track || !track.src) return -1;
     playlist.push(track);
-    console.log('registered imported track', track.title || track.src);
     return playlist.length - 1; // return index
   };
 

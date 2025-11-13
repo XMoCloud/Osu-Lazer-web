@@ -149,6 +149,7 @@ import BreakOverlay from "../overlay/break.js";
       host.style.overflow = "visible";
 
       // Beatmap background image
+      // Note: bgLayer is created but left empty; background is now rendered via document.body
       const bgLayer = document.createElement("div");
       Object.assign(bgLayer.style, {
         position: "absolute", inset: "0",
@@ -321,7 +322,7 @@ import BreakOverlay from "../overlay/break.js";
 
       // === Background from [Events] (osu.zip) ===
       (function setBackgroundFromEvents() {
-        function setBg(url) { bgLayer.style.backgroundImage = `url("${url}")`; }
+        // setBg helper removed (unused; we now set body background directly)
         let bgName = null;
         if (self.track.events && self.track.events.length) {
           let f = self.track.events[0][2];
@@ -349,22 +350,16 @@ import BreakOverlay from "../overlay/break.js";
               document.body.style.backgroundSize = 'cover';
               document.body.style.backgroundRepeat = 'no-repeat';
               document.body.style.backgroundPosition = 'center';
-              // keep bgLayer empty (we render background via body now)
-              bgLayer.style.backgroundImage = 'none';
+              // bgLayer is kept as empty placeholder for potential future use
             }, function () {
-              // No default background: if the beatmap's event-specified file
-              // isn't available, don't set a fallback image to avoid 404s.
-              try { bgLayer.style.backgroundImage = 'none'; } catch (e) {}
             });
             return;
           }
         }
         // If we couldn't find a file inside the beatmap zip, stop here and report.
-        // No external fallbacks (osuMapStore) — surface a clear error and continue without a background.
         try {
           document.body.style.backgroundImage = '';
           if (document.body && document.body.dataset) document.body.dataset.bgUrl = '';
-          bgLayer.style.backgroundImage = 'none';
         } catch (e) { /* non-fatal */ }
       })();
 
@@ -510,25 +505,6 @@ import BreakOverlay from "../overlay/break.js";
         hit.body.alpha = 0; // driven by setBodyAlpha
         hit.objects = hit.objects || [];
         hit.objects.push(hit.body.g);
-
-        // Ticks
-        hit.ticks = [];
-        const tickDuration = hit.timing.trueMillisecondsPerBeat / self.track.difficulty.SliderTickRate;
-        const nticks = Math.floor(hit.sliderTimeTotal / tickDuration) + 1;
-        for (let i = 0; i < nticks; ++i) {
-          const t = hit.time + i * tickDuration;
-          const pos = repeatclamp((i * tickDuration) / hit.sliderTime);
-          if (Math.min(pos, 1 - pos) * hit.sliderTime <= 10) continue;
-          const at = hit.curve.pointAt(pos);
-          // Tick base size: choose final desired diameter directly (no runtime scaling). Using 0.4 here.
-          // Reduced tick diameter from 0.4 to 0.3 of circle radius for a smaller appearance.
-          const tk = makeSpriteImage(hit._container, `sprites/sliderscorepoint.png`, at.x, at.y, 0.3 * 2 * self.circleRadius, 0);
-          tk.img.appeartime = t - 2 * tickDuration;
-          tk.img.time = t;
-          tk.img.result = false;
-          hit.ticks.push(tk.img);
-          hit.objects.push(tk.g);
-        }
 
         // Reverse arrows: make smaller and rotate to face along the slider path
         if (hit.repeat > 1) {
@@ -789,7 +765,6 @@ import BreakOverlay from "../overlay/break.js";
           const aa = Math.max(0, Math.min(1, a));
           // Make the body translucent overall for readability
           hit.body.alpha = aa * SLIDER_BODY_ALPHA_FACTOR;
-          for (let i = 0; i < hit.ticks.length; i++) hit.ticks[i]._setAlpha(aa);
           if (hit.reverse)  hit.reverse._setAlpha(aa);
           // Do NOT set alpha for reverse_b here; it's controlled separately below after activation check
         };
@@ -846,36 +821,6 @@ import BreakOverlay from "../overlay/break.js";
           const activated = (self.game.down && isfollowing) || hit.followSize > 1.01;
           // Mark once the slider has been actively clicked/followed
           if (activated && !hit.activatedOnce) hit.activatedOnce = true;
-
-          // ticks
-          for (let i = hit.nexttick; i < hit.ticks.length; i++) {
-            const tk = hit.ticks[i];
-            const baseA = hit.body.alpha || 1;
-            if (time < tk.appeartime) {
-              const u = clamp01(1 - (tk.appeartime - time) / 500);
-              tk._setAlpha(baseA * u);
-              // No scale changes; base size = final size.
-            } else if (time < tk.time) {
-              tk._setAlpha(baseA);
-              // Final size already set; do not modify scale.
-            } else {
-              const dtt = time - tk.time;
-              const u = tk.result
-                ? clamp01(1 - Math.pow(dtt / 150 - 1, 5))
-                : clamp01(1 - dtt / 150);
-              tk._setAlpha(baseA * u);
-              // Keep constant size regardless of result.
-            }
-          }
-          if (hit.nexttick < hit.ticks.length && time >= hit.ticks[hit.nexttick].time) {
-            if (activated) {
-              hit.ticks[hit.nexttick].result = true;
-              self.playTicksound(hit, hit.ticks[hit.nexttick].time);
-              hit.judgements[hit.judgements.length - 1]._defaultScore = 50;
-            }
-            self.scoreOverlay.hit(activated ? 10 : 0, 10, time);
-            hit.nexttick++;
-          }
 
           if (atEnd && activated) {
             const idx = Math.max(0, Math.min(hit.judgements.length - 1, hit.lastrep));
@@ -1105,7 +1050,6 @@ import BreakOverlay from "../overlay/break.js";
               const desiredInternalSec = desiredStartMs / 1000 + posoffsetMs / 1000;
               // assign internal position and start immediately
               self.osu.audio.position = desiredInternalSec;
-              self._skippedInitialBreak = true;
               self.osu.audio.play(0);
               return;
             }

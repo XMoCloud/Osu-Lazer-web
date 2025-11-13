@@ -61,7 +61,7 @@ import Playback from "../Engine/playback.js";
   window.soundReady = false;
   window.scriptReady = false;
 
-  const skinProgress = document.getElementById("skin-progress");
+  // removed unused skin-progress element hook
 
   function preloadImages(urls) {
     if (!urls || !urls.length) return Promise.resolve();
@@ -102,13 +102,11 @@ import Playback from "../Engine/playback.js";
 
       // Removed old bitmap font preload (venera.fnt) to avoid unused-preload warnings.
 
-      window.skinReady = true;
-      if (skinProgress) skinProgress.classList.add("finished");
-      document.body.classList.add("skin-ready");
+  window.skinReady = true;
+  document.body.classList.add("skin-ready");
     } catch (_) {
-      window.skinReady = true; // don't block game if optional skin fails
-      if (skinProgress) skinProgress.classList.add("finished");
-      document.body.classList.add("skin-ready");
+  window.skinReady = true; // don't block game if optional skin fails
+  document.body.classList.add("skin-ready");
     }
   })();
 
@@ -141,10 +139,7 @@ import Playback from "../Engine/playback.js";
     });
   }
   // Load with AudioEngine's SFX loader
-  AudioEngine.loadSfx(sample, function(pct){
-    const bar = document.getElementById('sound-progress');
-    if (bar && pct >= 100) bar.classList.add('finished');
-  }).then(function(map){
+  AudioEngine.loadSfx(sample).then(function(map){
     game.sample[1].hitnormal = map[sample[0]];
     game.sample[1].hitwhistle = map[sample[1]];
     game.sample[1].hitfinish = map[sample[2]];
@@ -166,18 +161,12 @@ import Playback from "../Engine/playback.js";
     game.sampleComboBreak = map[sample[15]];
 
     window.soundReady = true;
-    const soundProgress = document.getElementById("sound-progress");
-    if (soundProgress) soundProgress.classList.add("finished");
     document.body.classList.add("sound-ready");
   });
 
   // ---------- script-ready flag ----------
   window.scriptReady = true;
-  const scriptProgress = document.getElementById("script-progress");
-  if (scriptProgress) scriptProgress.classList.add("finished");
   document.body.classList.add("script-ready");
-
-  // (removed legacy play history/localforage restore)
 
   // ---------- disable drag/drop defaults ----------
   [

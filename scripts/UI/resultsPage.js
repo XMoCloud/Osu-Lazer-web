@@ -170,34 +170,6 @@ export async function showResultsOverlay(summary, opts={}){
   return root;
 }
 
-// ---- Legacy page mode (gradetest.html) fallback ----
-(function pageMode(){
-  if (document.currentScript && /resultsPage\.js$/i.test(document.currentScript.src)) {
-    // If loaded directly on a standalone page, render from session storage
-    document.addEventListener('DOMContentLoaded', async () => {
-      const raw = sessionStorage.getItem('osu:lastResult');
-      let summary = null; try{ summary = raw ? JSON.parse(raw) : null; }catch(_){ summary = null; }
-      if (!summary) return;
-      await showResultsOverlay(summary, {
-        onRetry: () => {
-          if (!summary || !summary.mapId) { window.location.href = 'index.html'; return; }
-          const params = new URLSearchParams({ map: summary.mapId, diff: summary.diffName||'', bid: summary.diffBid||'' });
-          window.location.href = `game.html?${params.toString()}`;
-        },
-        onQuit: () => {
-          sessionStorage.setItem('osu:autoOpenBeatmaps', '1');
-          if (summary && summary.mapId) {
-            const autoSelectData = { mapId: String(summary.mapId), diffName: summary.diffName||undefined, diffBid: summary.diffBid? String(summary.diffBid):undefined };
-            Object.keys(autoSelectData).forEach(k=>{ if(!autoSelectData[k]) delete autoSelectData[k]; });
-            if (autoSelectData.mapId) sessionStorage.setItem('osu:autoSelectMap', JSON.stringify(autoSelectData));
-          }
-          window.location.href = 'index.html';
-        }
-      });
-    });
-  }
-})();
-
 export default { showResultsOverlay };
 
 

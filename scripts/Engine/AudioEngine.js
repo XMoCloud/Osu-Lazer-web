@@ -1,26 +1,4 @@
 export default (function () {
-  function syncStream(node) {
-    var buf8 = new Uint8Array(node.buf);
-    buf8.indexOf = Array.prototype.indexOf;
-    var i = node.sync,
-      b = buf8;
-    while (1) {
-      node.retry++;
-      i = b.indexOf(0xff, i);
-      if (i == -1 || b[i + 1] & (0xe0 == 0xe0)) break;
-      i++;
-    }
-    if (i != -1) {
-      var tmp = node.buf.slice(i);
-      delete node.buf;
-      node.buf = null;
-      node.buf = tmp;
-      node.sync = i;
-      return true;
-    }
-    return false;
-  }
-
   // Heuristic start offset without mp3 tag parsing. Values mirror original logic.
   function predictStartOffset(filename, decodedSampleRate) {
     const ext = (filename || '').toLowerCase().split('.').pop();
@@ -71,21 +49,12 @@ export default (function () {
           let baseOffsetMs = predictStartOffset(filename, decoded.sampleRate);
           const globalOffset = (window && window.game && typeof window.game.globalOffset === 'number') ? window.game.globalOffset : 0;
           self.posoffset = baseOffsetMs + globalOffset;
-          console.log("Audio decoded; start offset:", baseOffsetMs, "ms, global:", globalOffset, "ms, total:", self.posoffset, "ms");
-          console.log("Song decoded");
           if (typeof callback !== "undefined") {
             callback(self);
           }
         },
         function (err) {
-          console.log("Error");
-          alert(
-            "Audio decode failed. Please report by filing an issue on Github"
-          );
-          if (syncStream(node)) {
-            console.log("Attempting again");
-            decode(node);
-          }
+          alert("Audio decode failed. Please try a different browser or audio file.");
         }
       );
     }
