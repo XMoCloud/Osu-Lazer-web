@@ -1,46 +1,8 @@
 ﻿// Results overlay for in-game use + legacy page mode fallback
 
-// Inject style once
+// Ensure styles are loaded (now in game.css)
 function ensureResultsStyle() {
-  if (document.getElementById('results-overlay-style')) return;
-  const css = `
-.results-overlay-root{position:fixed;inset:0;z-index:10010;display:flex;align-items:center;justify-content:center;pointer-events:auto;opacity:0;animation:fadeInOverlay 0.4s ease forwards}
-@keyframes fadeInOverlay{from{opacity:0}to{opacity:1}}
-.results-card{width:min(520px,90vw);border-radius:18px;background:linear-gradient(180deg,rgba(30,30,35,.9),rgba(25,25,30,.9));box-shadow:0 20px 60px rgba(0,0,0,.45);backdrop-filter:blur(6px);color:#fff;font-family:Quicksand,system-ui,sans-serif;overflow:hidden;opacity:0;transform:scale(0.92);animation:fadeInCard 0.5s ease 0.15s forwards}
-@keyframes fadeInCard{from{transform:scale(0.92);opacity:0}to{transform:scale(1);opacity:1}}
-.results-card .hdr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 20px;background:rgba(255,255,255,.05)}
-.results-card .hdr img{width:52px;height:52px;border-radius:14px;object-fit:cover}
-.results-card .hdr .name{font-weight:800;font-size:16px}
-.results-card .meta{padding:16px 20px 0 20px;text-align:center}
-.results-card .title{font-weight:800;font-size:20px;line-height:1.2}
-.results-card .artist{opacity:.8;margin-top:2px}
-.results-card .rank-wrap{display:flex;align-items:center;justify-content:center;padding:24px 0}
-.results-card .rank-img{width:180px;height:auto;filter:drop-shadow(0 4px 12px rgba(0,0,0,.7))}
-.results-card .score{padding:4px 20px 0 20px;font-size:36px;font-weight:800;letter-spacing:1px;text-align:center}
-.results-card .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px 20px 0}
-.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-weight:700}
-.chip .star{color:#ffd25e;font-size:16px}
-.results-card .diff{opacity:.85;text-align:center;padding:4px 20px 0}
-.results-card .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 20px}
-.stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;text-align:center}
-.stat .label{font-size:12px;opacity:.8}
-.stat .value{font-size:22px;font-weight:800}
-.results-card .judges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 20px 20px}
-.judge{border-radius:10px;padding:8px;text-align:center;font-weight:800}
-.jg-great{background:rgba(102,204,255,.12);color:#66ccff}
-.jg-ok{background:rgba(136,179,0,.12);color:#88b300}
-.jg-meh{background:rgba(255,204,34,.12);color:#ffcc22}
-.jg-miss{background:rgba(237,17,33,.12);color:#ed1121}
-.results-actions{display:flex;gap:10px;justify-content:center;padding:12px 16px;border-top:1px solid rgba(255,255,255,.08)}
-.results-actions .btn{padding:10px 24px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer;transition:all .2s ease}
-.results-actions .btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.3)}
-.results-actions .btn.primary{background:#00c2ff;border-color:#00c2ff;color:#00131a}
-.results-actions .btn.primary:hover{background:#00d4ff}
-`;
-  const style = document.createElement('style');
-  style.id = 'results-overlay-style';
-  style.textContent = css;
-  document.head.appendChild(style);
+  // CSS is now in game.css - no need to inject
 }
 
 function formatScore(n){return (Number(n)||0).toLocaleString();}

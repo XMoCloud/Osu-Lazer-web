@@ -1,52 +1,5 @@
 export default (function () {
-  // one-time styles
-  (function ensureStyle() {
-    if (document.getElementById('break-overlay-style')) return;
-    const style = document.createElement('style');
-    style.id = 'break-overlay-style';
-    style.textContent = `
-@font-face{
-  font-family:'QuicksandVar';
-  src:url('fonts/Quicksand-VariableFont_wght.ttf') format('truetype');
-  font-weight:100 900; font-style:normal; font-display:swap;
-}
-.break-overlay-root{
-  position:absolute;
-  /* bounds (left/top/width/height) are set at runtime to match playfield */
-  z-index:10001;
-  pointer-events:none;
-  display:none;
-  opacity:0;
-  transition:opacity .18s linear;
-  font-family:'QuicksandVar',system-ui,sans-serif;
-  color:#fff;
-  text-shadow:0 1px 2px rgba(0,0,0,.6);
-}
-.break-overlay-center{
-  position:absolute; left:50%; top:50%;
-  transform:translate(-50%,-50%);
-  text-align:center;
-}
-.break-number{
-  font-weight:800; font-size:56px; line-height:1;
-}
-.break-line{
-  position:absolute; left:50%;
-  /* sit just under the number regardless of playfield location */
-  top:calc(50% + 56px);
-  transform:translateX(-50%);
-  height:6px; width:400px;
-  background:rgba(255,255,255,.25);
-  border-radius:999px; overflow:hidden;
-}
-.break-line-fill{
-  position:absolute; left:50%; top:0; bottom:0;
-  transform:translateX(-50%);
-  width:0px; background:#fff; border-radius:999px;
-}
-`;
-    document.head.appendChild(style);
-  })();
+  // Styles are now in game.css - no need to inject
 
   class BreakOverlay {
     constructor() {
