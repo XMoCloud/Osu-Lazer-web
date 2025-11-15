@@ -22,7 +22,7 @@ import Playback from "../Engine/playback.js";
 
     // display
     backgroundDimRate: 0.85,
-  cursorSize: 1.15,
+    cursorSize: 1.15,
     showhwmouse: false,
 
     // audio
@@ -99,8 +99,6 @@ import Playback from "../Engine/playback.js";
         "sprites/cursor.png"
       ];
       await preloadImages(SKIN_ASSETS);
-
-      // Removed old bitmap font preload (venera.fnt) to avoid unused-preload warnings.
 
   window.skinReady = true;
   document.body.classList.add("skin-ready");
