@@ -61,15 +61,6 @@ export default (function () {
     if (movehistory.length > 10) movehistory.pop();
   }
 
-  function updateTouchPosition(e, pb, movehistory) {
-    if (!e.touches?.[0]) return;
-    const touch = e.touches[0];
-    pb.game.mouseX = ((touch.clientX - gfx.xoffset) / gfx.width) * 512;
-    pb.game.mouseY = ((touch.clientY - gfx.yoffset) / gfx.height) * 384;
-    movehistory.unshift({ x: pb.game.mouseX, y: pb.game.mouseY, t: Date.now() });
-    if (movehistory.length > 10) movehistory.pop();
-  }
-
   const playerActions = function (pb) {
     playback = pb;
 
@@ -132,24 +123,6 @@ export default (function () {
       updateDownState(pb);
     };
 
-    const touchmoveCallback = (e) => updateTouchPosition(e, pb, movehistory);
-
-    const touchstartCallback = (e) => {
-      updateTouchPosition(e, pb, movehistory);
-      if (pb.game.M1down) return;
-      pb.game.M1down = true;
-      if (!pb.game.paused && !pb.ended) e.preventDefault();
-      updateDownState(pb);
-      checkClickdown();
-    };
-
-    const touchendCallback = (e) => {
-      updateTouchPosition(e, pb, movehistory);
-      pb.game.M1down = false;
-      if (!pb.game.paused && !pb.ended) e.preventDefault();
-      updateDownState(pb);
-    };
-
     const pauseKeydownCallback = (e) => {
       const isEsc = e.key === "Escape" || e.code === "Escape" || e.keyCode === 27;
       if (!isEsc) return;
@@ -184,8 +157,6 @@ export default (function () {
     };
 
     const win = pb.game.window;
-    const hasTouchSupport = "ontouchstart" in window;
-
     // Set event listeners
     if (!pb.autoplay) {
       win.addEventListener("mousemove", mousemoveCallback);
@@ -198,14 +169,6 @@ export default (function () {
           win.addEventListener("mousedown", mousedownCallback);
           win.addEventListener("mouseup", mouseupCallback);
         }
-        
-        if (hasTouchSupport) {
-          win.addEventListener("touchmove", touchmoveCallback);
-          if (pb.game.allowMouseButton) {
-            win.addEventListener("touchstart", touchstartCallback);
-            win.addEventListener("touchend", touchendCallback);
-          }
-        }
       }
     }
 
@@ -216,9 +179,6 @@ export default (function () {
       win.removeEventListener("keydown", keydownCallback);
       win.removeEventListener("keyup", keyupCallback);
       win.removeEventListener("keydown", pauseKeydownCallback);
-      win.removeEventListener("touchmove", touchmoveCallback);
-      win.removeEventListener("touchstart", touchstartCallback);
-      win.removeEventListener("touchend", touchendCallback);
     };
   };
 

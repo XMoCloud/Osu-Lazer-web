@@ -469,6 +469,8 @@
   function openMenu(opts = {}) {
     const { suppressSfx = false } = opts;
     if (menuStrip.classList.contains('open')) return;
+    // Make the menu focusable/interactive
+    try { menuStrip.inert = false; } catch(_) {}
     menuStrip.classList.add('open');
     menuTarget = 0.68; // shrink logo while menu is open
     // Shift logo left to make space for right-side buttons
@@ -486,6 +488,16 @@
   function closeMenu() {
     if (!menuStrip.classList.contains('open')) return;
     menuStrip.classList.remove('open');
+    // Prevent focusable descendants and remove any lingering focus inside
+    try {
+      menuStrip.inert = true;
+      const active = document.activeElement;
+      if (active && menuStrip.contains(active)) {
+        try { active.blur(); } catch(_) {}
+        // Fallback: move focus to body
+        try { document.body.focus({ preventScroll: true }); } catch(_) {}
+      }
+    } catch(_) {}
     menuTarget = 1.0;
     menuShiftTarget = 0;
     // Clear hover state
