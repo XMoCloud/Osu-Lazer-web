@@ -82,21 +82,21 @@ import Playback from "../Engine/playback.js";
     try {
       // List only what gameplay uses (match your playback.js & skin folder)
       const SKIN_ASSETS = [
-        "sprites/disc.png",
-        "sprites/hitcircleoverlay.png",
-        "sprites/approachcircle.png",
-        "sprites/score-0.png", "sprites/score-1.png", "sprites/score-2.png",
-        "sprites/score-3.png", "sprites/score-4.png", "sprites/score-5.png",
-        "sprites/score-6.png", "sprites/score-7.png", "sprites/score-8.png",
-        "sprites/score-9.png",
-        "sprites/sliderscorepoint.png",
-        "sprites/reversearrow.png",
-        "sprites/sliderfollowcircle.png",
-        "sprites/sliderb.png",
-        "sprites/spinnerbase.png",
-        "sprites/spinnerprogress.png",
-        "sprites/spinnertop.png",
-        "sprites/cursor.png"
+        "assets/disc.png",
+        "assets/hitcircleoverlay.png",
+        "assets/approachcircle.png",
+        "assets/score-0.png", "assets/score-1.png", "assets/score-2.png",
+        "assets/score-3.png", "assets/score-4.png", "assets/score-5.png",
+        "assets/score-6.png", "assets/score-7.png", "assets/score-8.png",
+        "assets/score-9.png",
+        "assets/sliderscorepoint.png",
+        "assets/reversearrow.png",
+        "assets/sliderfollowcircle.png",
+        "assets/sliderb.png",
+        "assets/spinnerbase.png",
+        "assets/spinnerprogress.png",
+        "assets/spinnertop.png",
+        "assets/cursor.png"
       ];
       await preloadImages(SKIN_ASSETS);
 

@@ -419,7 +419,7 @@ async function renderLeaderboard(mapId, diffName, diffBid) {
     const row = document.createElement('div'); row.className = 'scoreEntry';
     const left = document.createElement('div'); left.className = 'entryLeft';
     const rankEl = document.createElement('div'); rankEl.className = 'rankNum'; rankEl.textContent = `#${idx + 1}`;
-    const pfp = document.createElement('img'); pfp.className = 'entryPfp'; pfp.src = it.pfp || 'sprites/pfp.png'; pfp.alt = it.player || 'player';
+    const pfp = document.createElement('img'); pfp.className = 'entryPfp'; pfp.src = it.pfp || 'assets/pfp.png'; pfp.alt = it.player || 'player';
     left.append(rankEl, pfp);
     const middle = document.createElement('div'); middle.className = 'entryMiddle';
     const nameEl = document.createElement('div'); nameEl.className = 'playerName'; nameEl.textContent = it.player || 'osuPlayer1';
@@ -435,7 +435,7 @@ async function renderLeaderboard(mapId, diffName, diffBid) {
     scorePill.textContent = (Number(it.score) || 0).toLocaleString('en-US');
     const rankImg = document.createElement('img'); rankImg.className = 'entryRankImg';
     const rankName = (it.rank || '').toUpperCase();
-    if (rankName) { rankImg.src = `sprites/rank-${rankName}.png`; rankImg.alt = rankName; }
+    if (rankName) { rankImg.src = `assets/rank-${rankName}.png`; rankImg.alt = rankName; }
     else rankImg.style.display = 'none';
     right.append(scorePill, rankImg);
     row.append(left, middle, right);

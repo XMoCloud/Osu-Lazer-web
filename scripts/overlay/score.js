@@ -289,7 +289,7 @@ export default (function () {
                 const entry = {
                   timestamp: Date.now(),
                   player: 'osuPlayer1',
-                  pfp: 'sprites/pfp.png',
+                  pfp: 'assets/pfp.png',
                   combo: summary.combo || 0,
                   accuracy: summary.accuracy || 0,
                   score: summary.score || 0,

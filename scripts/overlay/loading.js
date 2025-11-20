@@ -16,7 +16,7 @@ export default (function () {
       // background
       this.bg = document.createElement('img');
       this.bg.className = 'loading-menu-bg';
-      this.bg.src = 'sprites/hpbarright.png';
+      this.bg.src = 'assets/hpbarright.png';
       this._bgScaleX = 0.6;
       this._bgScaleY = 500;
       this.bg.style.transform = `translate(-50%, -50%) rotate(90deg) scale(${this._bgScaleX}, ${this._bgScaleY})`;

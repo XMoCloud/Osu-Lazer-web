@@ -11,7 +11,7 @@ function mapRankToImage(rank){
   const r = String(rank||'').toUpperCase();
   const known = ['SS','S','A','B','C','D','F'];
   const key = known.includes(r)? r : 'D';
-  return `sprites/rank-${key}.png`;
+  return `assets/rank-${key}.png`;
 }
 
 async function resolveStarsFromStore(mapId, diffName){
@@ -67,7 +67,7 @@ export async function showResultsOverlay(summary, opts={}){
   hdr.className = 'hdr';
   const avatar = document.createElement('img');
   const playerName = window.game?.playerName || 'osuplayer1';
-  avatar.src = window.game?.profileImage || 'sprites/pfp.png';
+  avatar.src = window.game?.profileImage || 'assets/pfp.png';
   avatar.alt = playerName;
   const name = document.createElement('div');
   name.className = 'name'; name.textContent = playerName;

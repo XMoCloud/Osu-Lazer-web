@@ -35,7 +35,7 @@ import BreakOverlay from "../overlay/break.js";
 
       // Always use our own sprite cursor (no DOM querying)
       const img = new Image();
-      img.src = "sprites/cursor.png";
+      img.src = "assets/cursor.png"; 
       img.id = "cursor";
       img.decoding = "async";
       img.loading = "eager";
@@ -465,13 +465,13 @@ import BreakOverlay from "../overlay/break.js";
 
         const circleDiam = 2 * self.circleRadius;
 
-        const base = makeSpriteImage(hit._container, `sprites/disc.png`, hit.x, hit.y, circleDiam, 0);
-        const over = makeSpriteImage(hit._container, `sprites/hitcircleoverlay.png`, hit.x, hit.y, circleDiam, 0);
+        const base = makeSpriteImage(hit._container, `assets/disc.png`, hit.x, hit.y, circleDiam, 0);
+        const over = makeSpriteImage(hit._container, `assets/hitcircleoverlay.png`, hit.x, hit.y, circleDiam, 0);
         hit.base = base.img; hit.circle = over.img;
         hit.objects.push(base.g, over.g);
 
         // Approach circle
-        const appr = makeSpriteImage(hit._container, `sprites/approachcircle.png`, hit.x, hit.y, circleDiam, 0);
+        const appr = makeSpriteImage(hit._container, `assets/approachcircle.png`, hit.x, hit.y, circleDiam, 0);
         hit.approach = appr.img;
         hit.objects.push(appr.g);
 
@@ -479,13 +479,13 @@ import BreakOverlay from "../overlay/break.js";
         hit.numbers = [];
         const idx = hit.index + 1;
         if (idx <= 9) {
-          const n = makeSpriteImage(hit._container, `sprites/score-${idx}.png`, hit.x, hit.y, circleDiam * 0.42, 0);
+          const n = makeSpriteImage(hit._container, `assets/score-${idx}.png`, hit.x, hit.y, circleDiam * 0.42, 0);
           hit.numbers.push(n.img);
           hit.objects.push(n.g);
         } else if (idx <= 99) {
           const d0 = String(idx % 10), d1 = String(Math.floor(idx / 10));
-          const n0 = makeSpriteImage(hit._container, `sprites/score-${d0}.png`, hit.x + circleDiam * 0.10, hit.y - circleDiam * 0.04, circleDiam * 0.36, 0);
-          const n1 = makeSpriteImage(hit._container, `sprites/score-${d1}.png`, hit.x - circleDiam * 0.10, hit.y - circleDiam * 0.04, circleDiam * 0.36, 0);
+          const n0 = makeSpriteImage(hit._container, `assets/score-${d0}.png`, hit.x + circleDiam * 0.10, hit.y - circleDiam * 0.04, circleDiam * 0.36, 0);
+          const n1 = makeSpriteImage(hit._container, `assets/score-${d1}.png`, hit.x - circleDiam * 0.10, hit.y - circleDiam * 0.04, circleDiam * 0.36, 0);
           hit.numbers.push(n0.img, n1.img);
           hit.objects.push(n0.g, n1.g);
         }
@@ -515,7 +515,7 @@ import BreakOverlay from "../overlay/break.js";
           const dirY = prev.y - p.y;
           const angle = Math.atan2(dirY, dirX);
           // smaller arrow (45% of circle radius diameter)
-          const ra = makeSpriteImage(hit._container, `sprites/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
+          const ra = makeSpriteImage(hit._container, `assets/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
           ra.img._setRot(angle);
           hit.reverse = ra.img; hit.objects.push(ra.g);
         }
@@ -526,15 +526,15 @@ import BreakOverlay from "../overlay/break.js";
           const dirX = next.x - p.x;
           const dirY = next.y - p.y;
           const angle = Math.atan2(dirY, dirX);
-          const rb = makeSpriteImage(hit._container, `sprites/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
+          const rb = makeSpriteImage(hit._container, `assets/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
           rb.img._setRot(angle);
           hit.reverse_b = rb.img; hit.objects.push(rb.g);
           hit.reverse_b._setAlpha(0);
         }
 
         // Follow + ball
-        const follow = makeSpriteImage(hit._container, `sprites/sliderfollowcircle.png`, hit.x, hit.y, 0.9 * 2 * self.circleRadius, 0);
-        const ball   = makeSpriteImage(hit._container, `sprites/sliderb.png`,            hit.x, hit.y, 2 * self.circleRadius,       0);
+        const follow = makeSpriteImage(hit._container, `assets/sliderfollowcircle.png`, hit.x, hit.y, 0.9 * 2 * self.circleRadius, 0);
+        const ball   = makeSpriteImage(hit._container, `assets/sliderb.png`,            hit.x, hit.y, 2 * self.circleRadius,       0);
         hit.follow = follow.img; hit.followSize = 1;
         hit.ball   = ball.img;
         hit.objects.push(follow.g, ball.g);
@@ -561,7 +561,7 @@ import BreakOverlay from "../overlay/break.js";
         hit.rotationRequired = 2 * Math.PI * spinRequiredPerSec * (hit.endTime - hit.time) / 1000;
 
         function make(name, diamMul) {
-          const s = makeSpriteImage(hit._container, `sprites/${name}`, hit.x, hit.y, diamMul * 2 * self.circleRadius, 0);
+          const s = makeSpriteImage(hit._container, `assets/${name}`, hit.x, hit.y, diamMul * 2 * self.circleRadius, 0);
           return s;
         }
         const baseObj = make("spinnerbase.png", 7.0);

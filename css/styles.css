@@ -93,8 +93,8 @@ body {
   inset: 0;
   display: none; /* becomes grid after intro */
   place-items: center;
-  /* Background moved to /sprites; path relative to this CSS file in /assets */
-  background: url("../sprites/background.png") center/cover no-repeat fixed;
+  /* Background moved to /assets; path relative to this CSS file in /assets */
+  background: url("../assets/background.png") center/cover no-repeat fixed;
   z-index: 1;
 }
 #main.active {
