@@ -3,11 +3,11 @@ export default (function () {
 
   const SVG_NS = "http://www.w3.org/2000/svg";
 
-  // Fixed styling per your request
+  
   const CFG = {
-    borderColor: "#ffffff",   // pure white border
-    bodyColor: "rgba(0,0,0,0.35)", // transparent black inner
-    borderWidthFrac: 0.128,   // keep the proportion from original
+    borderColor: "#ffffff",   
+    bodyColor: "rgba(0,0,0,0.35)", 
+    borderWidthFrac: 0.128,   
   };
 
   function pathFromPoints(points) {
@@ -18,35 +18,30 @@ export default (function () {
   }
 
   class SliderMesh {
-    /**
-     * @param {Object} curve  { curve:[{x,y,t}...], pointAt(t) }
-     * @param {number} radius osu units
-     * @param {number} _tintId unused (kept for API compatibility)
-     * @param {SVGSVGElement} svgRoot (viewBox 0 0 512 384)
-     */
+    
     constructor(curve, radius, _tintId, svgRoot) {
       this.curve = curve;
       this.radius = radius;
       this._alpha = 0;
 
-      // container
+      
       this.g = document.createElementNS(SVG_NS, "g");
       this.g.setAttribute("opacity", "0");
       if (svgRoot) svgRoot.appendChild(this.g);
 
       const d = pathFromPoints(curve.curve);
 
-      // Border (under)
+      
       this.border = document.createElementNS(SVG_NS, "path");
       this.border.setAttribute("d", d);
       this.border.setAttribute("fill", "none");
       this.border.setAttribute("stroke", CFG.borderColor);
       this.border.setAttribute("stroke-linecap", "round");
       this.border.setAttribute("stroke-linejoin", "round");
-      this.border.setAttribute("stroke-width", String(2 * radius)); // full diameter
+      this.border.setAttribute("stroke-width", String(2 * radius)); 
       this.g.appendChild(this.border);
 
-      // Inner (over)
+      
       this.inner = document.createElementNS(SVG_NS, "path");
       this.inner.setAttribute("d", d);
       this.inner.setAttribute("fill", "none");
@@ -73,3 +68,4 @@ export default (function () {
 
   return SliderMesh;
 })();
+

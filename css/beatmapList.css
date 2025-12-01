@@ -364,14 +364,16 @@ body {
 /* Leaderboard (left side) */
 .leaderboardContainer {
   position: fixed;
-  top: 66px; /* below the taller top bar */
+  /* Use the JS-calculated bottom of the info box, plus a gap */
+  top: calc(var(--beatmapInfoBottom, 220px) + 20px);
   left: 20px;
-  width: clamp(260px, 28vw, 400px);
+  width: clamp(450px, 40vw, 550px);
   bottom: 100px; /* room above bottom bar */
   z-index: 10;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition: top 0.2s ease; /* smooth transition when info box resizes */
 }
 
 /* Leaderboard header (parallelogram) */
@@ -483,10 +485,7 @@ body {
   align-items: flex-start;
 }
 
-.leaderboardContainer {
-  top: 220px !important;
-  position: relative;
-}
+
 
 #beatmapInfoBox .infoTitle {
   font-size: 28px;
@@ -529,7 +528,6 @@ body {
 }
 
 /* Leaderboard styles */
-.leaderboardContainer { position: absolute; right: 24px; top: 120px; width: 520px; }
 .leaderboardHeader { font-weight:700; color:#fff; margin-bottom:8px; top: 30px;}
 .leaderboardList { display:flex; flex-direction:column; gap:12px; }
 .scoreEntry { background: rgba(40, 40, 40, 0.732); color:#fff; padding:14px 16px; display:flex; align-items:center; border-radius:10px; box-shadow: 0 6px 18px rgba(0,0,0,0.45); position:relative; overflow:hidden; }

@@ -1,22 +1,22 @@
 export default (function() {
-    // Inline of CurveType used by Bezier2
+    
     function CurveType() {
-        // Points along the curve
+        
         this.curve = [];
-        // Distance between a given point and the previous point
+        
         this.curveDistance = [];
-        // Number of points along this curve
+        
         this.ncurve = 0;
-        // Total distances of this curve
+        
         this.totalDistance = 0;
     }
     CurveType.prototype.init = function init(approxLength) {
-        // Subdivide the curve
+        
         this.ncurve = Math.floor(approxLength/5) + 2;
         for (var i = 0; i < this.ncurve; i++) {
             this.curve.push(this.pointAt(i / (this.ncurve - 1)));
         }
-        // Find distance of each point from the previous point
+        
         for (var j = 0; j < this.ncurve; j++) {
             if (j === 0) {
                 this.curveDistance.push(0);
@@ -29,7 +29,7 @@ export default (function() {
         }
     };
 
-    // Adapted from Bezier2.java from github://itdelatrisu/opsu
+    
     function Bezier2(points) {
         CurveType.call(this);
 
@@ -43,10 +43,10 @@ export default (function() {
         }
         this.init(approxLength);
     }
-    // Inherit from CurveType
+    
     Bezier2.prototype = Object.create(CurveType.prototype);
     Bezier2.prototype.constructor = Bezier2;
-    // Instance methods
+    
     Bezier2.prototype.pointAt = function(t) {
         var c = { x: 0, y: 0 };
         var n = this.points.length - 1;
@@ -57,7 +57,7 @@ export default (function() {
         }
         return c;
     }
-    // Static methods
+    
     Bezier2.bernstein = function bernstein(i, n, t) {
         return Bezier2.binomialCoefficient(n, i) * Math.pow(t, i) * Math.pow(1 - t, n - i);
     }
@@ -76,7 +76,7 @@ export default (function() {
         return c;
     }
 
-    // Inline of EqualDistanceMultiCurve and its tiny dependency (lerp)
+    
     const CURVE_POINTS_SEPERATION = 3;
     function lerp(a, b, t) { return a * (1 - t) + b * t; }
 
@@ -92,17 +92,17 @@ export default (function() {
             this.ncurve = Math.floor(this.hitObject.pixelLength / CURVE_POINTS_SEPERATION) + 1;
             this.curve = [];
 
-            let distanceAt = 0; // accumulated length of new curve
+            let distanceAt = 0; 
             let curPoint = 0;
             let curCurveIndex = 0;
-            let curCurve = curves[0]; // current pointer of raw curve array
+            let curCurve = curves[0]; 
             let lastCurve = curCurve.curve[0];
             let lastDistanceAt = 0;
 
-            const pixelLength = this.hitObject.pixelLength; // expected value of length
+            const pixelLength = this.hitObject.pixelLength; 
             if (pixelLength < 0) console.error("osu curve: negative slider length");
             for (let i = 0; i <= this.ncurve; i++) {
-                const prefDistance = i * pixelLength / this.ncurve; // expected current accumulated length
+                const prefDistance = i * pixelLength / this.ncurve; 
                 while (distanceAt < prefDistance) {
                     lastDistanceAt = distanceAt;
                     lastCurve = curCurve.curve[curPoint];
@@ -116,9 +116,9 @@ export default (function() {
                         } else {
                             curPoint = curCurve.ncurve - 1;
                             if (lastDistanceAt === distanceAt) {
-                                // If the raw curve length is slightly shorter than expected pixel length,
-                                // just proceed silently. This happens on some maps due to control point rounding.
-                                // out of points even though the preferred distance hasn't been reached
+                                
+                                
+                                
                                 break;
                             }
                         }
@@ -127,13 +127,13 @@ export default (function() {
                 }
                 const thisCurve = curCurve.curve[curPoint];
 
-                // linear interpolate between lastCurve & thisCurve
+                
                 if (lastCurve === thisCurve) {
                     this.curve[i] = thisCurve;
                 } else {
                     const EPSILON = 0.001;
                     if (Math.abs(distanceAt - lastDistanceAt) < EPSILON) {
-                        // Fall back to a simple average along this segment
+                        
                         this.curve[i] = {
                             x: (lastCurve.x + thisCurve.x) / 2,
                             y: (lastCurve.y + thisCurve.y) / 2,
@@ -153,10 +153,10 @@ export default (function() {
         pointAt(t) {
             const indexF = t * this.ncurve;
             const index = Math.floor(indexF);
-            if (index >= this.ncurve) { // overflowing or at exact endpoint
+            if (index >= this.ncurve) { 
                 return this.curve[this.ncurve];
             } else {
-                // linear interpolation between two points
+                
                 const poi = this.curve[index];
                 const poi2 = this.curve[index + 1];
                 const tt = indexF - index;
@@ -170,12 +170,12 @@ export default (function() {
 
     class LinearBeizer extends EqualDistanceMultiCurve {
         constructor(hit, line) {
-            super(hit); // calls the EqualDistanceMultiCurve constructor
+            super(hit); 
 
             let beziers = [];
             let points = [];
             let lastPoi = null;
-            // Loop through keyframes (starting at -1 for the initial point)
+            
             for (let i = -1; i < hit.keyframes.length; i++) {
                 let tpoi = (i !== -1) ? hit.keyframes[i] : { x: hit.x, y: hit.y };
                 if (line) {
@@ -197,9 +197,10 @@ export default (function() {
                 beziers.push(new Bezier2(points));
                 points = [];
             }
-            // Use the inherited init method to set up the curve.
+            
             this.init(beziers);
         }
     }
     return LinearBeizer;
 })();
+

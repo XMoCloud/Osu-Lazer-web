@@ -1,17 +1,17 @@
 export default (function () {
-  // Heuristic start offset without mp3 tag parsing. Values mirror original logic.
+  
   function predictStartOffset(filename, decodedSampleRate) {
     const ext = (filename || '').toLowerCase().split('.').pop();
     if (ext && ext !== 'mp3') {
-      // OGG/WAV: keep the previous fixed offset
-      return 19; // ms
+      
+      return 19; 
     }
-    // MP3: approximate based on common sample rates (Xing skip heuristic)
+    
     const sr = decodedSampleRate || 44100;
-    if (sr === 32000) return 89 - 1152000 / sr; // ~= 53ms
-    if (sr === 44100) return 68 - 1152000 / sr; // ~= 42ms
-    if (sr === 48000) return 68 - 1152000 / sr; // ~= 44ms
-    return 22; // default fallback
+    if (sr === 32000) return 89 - 1152000 / sr; 
+    if (sr === 44100) return 68 - 1152000 / sr; 
+    if (sr === 48000) return 68 - 1152000 / sr; 
+    return 22; 
   }
 
   const audioContext = new AudioContext();
@@ -45,7 +45,7 @@ export default (function () {
         node.buf,
         function (decoded) {
           self.decoded = decoded;
-          // Compute heuristic start offset now that we know sampleRate
+          
           let baseOffsetMs = predictStartOffset(filename, decoded.sampleRate);
           const globalOffset = (window && window.game && typeof window.game.globalOffset === 'number') ? window.game.globalOffset : 0;
           self.posoffset = baseOffsetMs + globalOffset;
@@ -97,7 +97,7 @@ export default (function () {
       }
     };
 
-    // return value true: success
+    
     this.pause = function pause() {
       if (!self.playing || self._getPosition() <= 0) return false;
       self.position +=
@@ -108,9 +108,9 @@ export default (function () {
     };
   }
 
-  // ---- Lightweight SFX loader using Web Audio ----
-  // Usage: OsuAudio.loadSfx([url1, url2], onProgress?) -> Promise<Record<string,Sfx>>
-  // Sfx: { play(): void, volume: number }
+  
+  
+  
   OsuAudio.loadSfx = function(urls, onProgress) {
     urls = urls || [];
     let loaded = 0;
@@ -145,7 +145,7 @@ export default (function () {
     }
 
     return Promise.all(urls.map(function(u){
-      // fetch + decode
+      
       return fetch(u).then(function(r){ return r.arrayBuffer(); })
         .then(function(ab){ return audioContext.decodeAudioData(ab); })
         .then(function(decoded){ results[u] = makeSfx(decoded); report(u); })
@@ -155,3 +155,4 @@ export default (function () {
 
   return OsuAudio;
 })();
+

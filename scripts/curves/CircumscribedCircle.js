@@ -1,14 +1,14 @@
 export default (function() {
-    // Keep the same subdivision constant used elsewhere
-    const CURVE_POINTS_SEPERATION = 3; // (typo kept for compatibility)
-    // Adapted from CircumscribedCircle.java @ github.com/itdelatrisu/opsu
+    
+    const CURVE_POINTS_SEPERATION = 3; 
+    
     function CircumscribedCircle(hit) {
 
         var start = { x: hit.x, y: hit.y };
         var mid = { x: hit.keyframes[0].x, y: hit.keyframes[0].y };
         var end = { x: hit.keyframes[1].x, y: hit.keyframes[1].y };
 
-        // find the circle center
+        
         var mida = vecmid(start, mid);
         var midb = vecmid(end, mid);
         var nora = nor(vecsub(mid, start));
@@ -16,7 +16,7 @@ export default (function() {
         var circleCenter = intersect(mida, nora, midb, norb);
         if (!circleCenter) return [];
 
-        // find the angles relative to the circle center
+        
         var startAngPoint = vecsub(start, circleCenter);
         var midAngPoint   = vecsub(mid, circleCenter);
         var endAngPoint   = vecsub(end, circleCenter);
@@ -28,7 +28,7 @@ export default (function() {
         const TWO_PI = Math.PI * 2;
         const HALF_PI = Math.PI / 2;
 
-        // find the angles that pass through midAng
+        
         if (!isIn(startAng, midAng, endAng)) {
             if (Math.abs(startAng + TWO_PI - endAng) < TWO_PI && isIn(startAng + (TWO_PI), midAng, endAng))
                 startAng += TWO_PI;
@@ -42,18 +42,18 @@ export default (function() {
                 throw "Cannot find angles between midAng.";
         }
 
-        // find an angle with an arc length of pixelLength along this circle
+        
         var radius = veclen(startAngPoint);
         var arcAng = Math.abs(startAng - endAng);
         let expectAng = hit.pixelLength / radius;
         if (arcAng > expectAng * 0.97) {
-            arcAng = expectAng; // truncate to given len
+            arcAng = expectAng; 
         }
 
-        // now use it for our new end angle
+        
         endAng = (endAng > startAng) ? startAng + arcAng : startAng - arcAng;
 
-        // calculate points
+        
     var step = Math.floor(hit.pixelLength / CURVE_POINTS_SEPERATION);
         var curve = new Array(step + 1);
 
@@ -70,7 +70,7 @@ export default (function() {
             curve[i] = pointAt(i / step);
         }
 
-        // check total distance
+        
         var l = 0;
         for (let i=1; i<curve.length; ++i) {
             let dx = curve[i].x - curve[i-1].x;
@@ -116,3 +116,4 @@ export default (function() {
         return { x: b.x + tb.x * u, y: b.y + tb.y * u };
     }
 })();
+

@@ -157,7 +157,7 @@ export default (function () {
     };
 
     const win = pb.game.window;
-    // Set event listeners
+    
     if (!pb.autoplay) {
       win.addEventListener("mousemove", mousemoveCallback);
       if (!pb.relax) {
@@ -184,3 +184,4 @@ export default (function () {
 
   return playerActions;
 })();
+

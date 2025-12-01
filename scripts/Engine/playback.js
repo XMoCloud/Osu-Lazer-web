@@ -9,14 +9,13 @@ import BreakOverlay from "../overlay/break.js";
     function clamp01(a) { return Math.min(1, Math.max(0, a)); }
     function repeatclamp(a) { a %= 2; return a > 1 ? 2 - a : a; }
 
-    // === Visual tuning (requested) ===
-    const FILL_ALPHA_CIRCLE = 0.7;        // circle white fill opacity
-    const SLIDER_BODY_ALPHA_FACTOR = 0.7; // slider body transparency
+    
+    const FILL_ALPHA_CIRCLE = 0.7;        
+    const SLIDER_BODY_ALPHA_FACTOR = 0.7; 
 
     const SVG_NS = "http://www.w3.org/2000/svg";
     const XLINK_NS = "http://www.w3.org/1999/xlink";
-
-    // === Cursor portal (always-on-top) ===
+    
     let cursorPortal = null, cursorNode = null;
 
     function ensureCursorPortal() {
@@ -29,29 +28,29 @@ import BreakOverlay from "../overlay/break.js";
         width: "100vw", height: "100vh",
         pointerEvents: "none",
         zIndex: "2147483647",
-        isolation: "isolate" // own top stacking context
+        isolation: "isolate" 
       });
       document.body.appendChild(cursorPortal);
 
-      // Always use our own sprite cursor (no DOM querying)
+      
       const img = new Image();
       img.src = "assets/cursor.png"; 
       img.id = "cursor";
       img.decoding = "async";
       img.loading = "eager";
       cursorNode = img;
-      // Apply cursor size (unconditionally) based on game.cursorSize
-      // Multiply by 1.5 to make cursor visually larger while keeping hit calculations at original size
+      
+      
       try {
         const mul = (window.game && typeof window.game.cursorSize === 'number') ? Math.max(0.5, Math.min(2.0, window.game.cursorSize)) : 1;
-        const visualPx = Math.round(64 * mul * 2.3); // 1.5x larger for display
+        const visualPx = Math.round(64 * mul * 2.3); 
         cursorNode.style.width = visualPx + 'px';
         cursorNode.style.height = visualPx + 'px';
-        // Store original size for hit detection calculation
+        
         cursorNode.dataset.logicalSize = String(Math.round(64 * mul));
       } catch (_) {}
 
-      // Neutralize prior layout & move into portal
+      
       Object.assign(cursorNode.style, {
         position: "absolute",
         left: "0", top: "0",
@@ -65,7 +64,7 @@ import BreakOverlay from "../overlay/break.js";
     }
 
     function pxHalf(node) {
-      // Use actual visual size for centering the cursor image on the click point
+      
       const ow = node.offsetWidth || parseFloat(node.style.width) || node.width || 64;
       return ow / 2;
     }
@@ -95,7 +94,7 @@ import BreakOverlay from "../overlay/break.js";
       img.setAttribute("href", url);
     }
 
-    // Center-anchored <image> helper (osu units)
+    
     function makeSpriteImage(parentGroup, url, x, y, diameter, opacity = 0) {
       const g = svgEl("g", {}, parentGroup);
       const img = svgEl("image", {}, g);
@@ -131,7 +130,7 @@ import BreakOverlay from "../overlay/break.js";
       return { g, img };
     }
 
-    // Insert node at the *bottom* so older objects stay visually on top
+    
     function sendToBack(parent, node) {
       if (parent.firstChild) parent.insertBefore(node, parent.firstChild);
       else parent.appendChild(node);
@@ -143,13 +142,13 @@ import BreakOverlay from "../overlay/break.js";
 
       self.game = game; self.osu = osu; self.track = track;
 
-      // ---------- root ----------
+      
       const host = document.getElementById("game-area") || document.body;
       host.style.position = "relative";
       host.style.overflow = "visible";
 
-      // Beatmap background image
-      // Note: bgLayer is created but left empty; background is now rendered via document.body
+      
+      
       const bgLayer = document.createElement("div");
       Object.assign(bgLayer.style, {
         position: "absolute", inset: "0",
@@ -160,9 +159,9 @@ import BreakOverlay from "../overlay/break.js";
       });
       host.appendChild(bgLayer);
 
-      // (legacy black dim overlay removed; we now dim via a body gradient)
+      
 
-      // One world group so stacking works across all types
+      
       const svg = svgEl("svg", {
         id: "svg-layer", viewBox: "0 0 512 384", preserveAspectRatio: "xMidYMid meet"
       }, host);
@@ -170,14 +169,14 @@ import BreakOverlay from "../overlay/break.js";
 
       const world = svgEl("g", { id: "world" }, svg);
 
-      // HUD (judgements)
+      
       const hud = document.createElement("div");
       Object.assign(hud.style, {
         position: "absolute", inset: "0", pointerEvents: "none", zIndex: "99998"
       });
       host.appendChild(hud);
 
-      // ---------- size ----------
+      
       const gfx = (window.gfx = {});
       self.calcSize = function () {
         const W = game.window.innerWidth, H = game.window.innerHeight;
@@ -190,21 +189,21 @@ import BreakOverlay from "../overlay/break.js";
         Object.assign(svg.style, { left: `${gfx.xoffset}px`, top: `${gfx.yoffset}px`, width: `${gw}px`, height: `${gh}px` });
         Object.assign(hud.style, { left: `${gfx.xoffset}px`, top: `${gfx.yoffset}px`, width: `${gw}px`, height: `${gh}px` });
 
-        // keep cursor synced after layout
+        
         ensureCursorPortal();
         updateCursorPortal(self.game, gfx);
       };
       self.calcSize();
 
-      // ---------- state/mods ----------
+      
       self.started = false;
-      // *** OPTIMIZATION: upcomingHits is now the list of *active* objects (spawned)
+      
       self.upcomingHits = [];
-      // *** OPTIMIZATION: self.hits is now just *data*, no DOM elements yet
+      
       self.hits = track.hitObjects.map(o => Object.assign({}, o));
       self.offset = 0;
       self.currentHitIndex = 0;
-      // *** OPTIMIZATION: Index to track the next hit object to spawn
+      
       self.nextHitToSpawn = 0;
       self.ended = false;
       self.audioReady = false;
@@ -214,13 +213,13 @@ import BreakOverlay from "../overlay/break.js";
       self.endTime = self.hits[self.hits.length - 1].endTime + 1500;
       self.wait = Math.max(0, 1500 - self.hits[0].time);
 
-      // difficulties
+      
       self.OD = track.difficulty.OverallDifficulty;
       self.CS = track.difficulty.CircleSize;
       self.AR = track.difficulty.ApproachRate;
       self.HP = track.difficulty.HPDrainRate;
 
-      // geometry (osu)
+      
       self.circleRadius = (109 - 9 * self.CS) / 2;
   
 
@@ -231,7 +230,7 @@ import BreakOverlay from "../overlay/break.js";
       self.approachFadeInTime = Math.min(800, self.approachTime);
       self.approachScale = 3;
 
-      // precompute fades
+      
       for (let i = 0; i < self.hits.length; i++) {
         const hit = self.hits[i];
         hit.objectFadeInTime   = Math.min(400, self.approachTime);
@@ -243,13 +242,13 @@ import BreakOverlay from "../overlay/break.js";
         }
       }
 
-      // overlays
+      
   self.loadingMenu  = new LoadingMenu({ width: window.innerWidth, height: window.innerHeight }, track);
   self.breakOverlay = new BreakOverlay({ width: window.innerWidth, height: window.innerHeight });
-  // Pass total map duration (endTime) so overlay can drive duration clock
+  
   self.scoreOverlay = new ScoreOverlay({ width: window.innerWidth, height: window.innerHeight }, self.HP, 1.0, self.endTime);
 
-      // Make sure these overlays never cover the cursor
+      
       self.loadingMenu._root.style.zIndex = "99990";
       self.breakOverlay._root.style.zIndex = "99990";
       self.scoreOverlay._root.style.zIndex = "99990";
@@ -259,12 +258,12 @@ import BreakOverlay from "../overlay/break.js";
 
       host.appendChild(self.loadingMenu._root);
       host.appendChild(self.scoreOverlay._root);
-      self.breakOverlay.mount(host); // centered by its own CSS
+      self.breakOverlay.mount(host); 
 
-      // Ensure break overlay is centered in the viewport (fix vertical shift).
-      // Some layouts make `host` positioned/offset which shifts absolutely-positioned
-      // children; force the break overlay root to be fixed and centered so it
-      // remains exactly in the middle of the screen.
+      
+      
+      
+      
       try {
         const br = self.breakOverlay._root;
         if (br && br.style) {
@@ -275,26 +274,26 @@ import BreakOverlay from "../overlay/break.js";
           br.style.zIndex = '99990';
           br.style.pointerEvents = 'none';
         }
-      } catch (e) { /* non-fatal */ }
+      } catch (e) {  }
 
-      // input
+      
       game.mouseX = 256; game.mouseY = 192;
       setPlayerActions(self);
 
-      // audio ready
+      
       self.osu.onready = function () {
         self.loadingMenu.hide();
         self.audioReady = true;
         if (self.onload) self.onload();
         self.start();
 
-        // Ensure cursor is rendered in the absolute top-most layer
+        
         ensureCursorPortal();
         updateCursorPortal(self.game, gfx);
       };
       self.load = function () { self.osu.load_mp3(self.track); };
 
-      // pause/resume
+      
       self.game.paused = false;
       this.pause = function () {
         if (self.osu.audio.pause()) {
@@ -320,15 +319,15 @@ import BreakOverlay from "../overlay/break.js";
       };
       this.fadeOutEasing = function (t) { if (t <= 0) return 1; if (t > 1) return 0; return 1 - Math.sin((t * Math.PI) / 2); };
 
-      // === Background from [Events] (osu.zip) ===
+      
       (function setBackgroundFromEvents() {
-        // setBg helper removed (unused; we now set body background directly)
+        
         let bgName = null;
         if (self.track.events && self.track.events.length) {
           let f = self.track.events[0][2];
           if (self.track.events[0][0] === "Video" && self.track.events.length > 1) f = self.track.events[1][2];
           if (typeof f === "string") {
-            // strip surrounding quotes robustly (previous code used an incorrect -2)
+            
             const m = f.match(/^"(.*)"$/);
             if (m) bgName = m[1];
             else bgName = f;
@@ -340,39 +339,39 @@ import BreakOverlay from "../overlay/break.js";
             const mime = /\.png$/i.test(bgName) ? "image/png" : (/\.webp$/i.test(bgName) ? "image/webp" : "image/jpeg");
             entry.getBlob(mime, function (blob) {
               const url = URL.createObjectURL(blob);
-              // Use the beatmap background as the page background, dimmed with a black gradient.
+              
               try { if (self._bgObjectUrl && self._bgObjectUrl !== url) URL.revokeObjectURL(self._bgObjectUrl); } catch (e) {}
               self._bgObjectUrl = url;
               document.body.dataset.bgUrl = url;
               const fade = (typeof self.game?.backgroundDimRate === 'number') ? self.game.backgroundDimRate : 0.9;
-              const effectiveFade = Math.min(Math.max(0, fade), 1); // darker cap
+              const effectiveFade = Math.min(Math.max(0, fade), 1); 
               document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${effectiveFade}), rgba(0,0,0,${effectiveFade})), url("${url}")`;
               document.body.style.backgroundSize = 'cover';
               document.body.style.backgroundRepeat = 'no-repeat';
               document.body.style.backgroundPosition = 'center';
-              // bgLayer is kept as empty placeholder for potential future use
+              
             }, function () {
             });
             return;
           }
         }
-        // If we couldn't find a file inside the beatmap zip, stop here and report.
+        
         try {
           document.body.style.backgroundImage = '';
           if (document.body && document.body.dataset) document.body.dataset.bgUrl = '';
-        } catch (e) { /* non-fatal */ }
+        } catch (e) {  }
       })();
 
-      // ---- Judgements (HUD text) ----
+      
       function osuToCss(x, y) {
         return { left: (x / 512) * gfx.width, top:  (y / 384) * gfx.height };
       }
 
       function createJudge(x, y, finalTime) {
         const div = document.createElement("div");
-        // Smaller judgements
+        
         const diameterPx = (2 * self.circleRadius) * (gfx.height / 384);
-        const fontPx = Math.max(9, Math.min(diameterPx * 0.18, 20)); // ~18% of circle, ≤20px
+        const fontPx = Math.max(9, Math.min(diameterPx * 0.18, 20)); 
 
         Object.assign(div.style, {
           position: "absolute",
@@ -448,16 +447,16 @@ import BreakOverlay from "../overlay/break.js";
         }
       };
 
-      // Containers
+      
       function ensureContainer(hit) {
         if (!hit._container) {
           hit._container = svgEl("g", { class: "hitobj" }, world);
-          sendToBack(world, hit._container); // older on top
+          sendToBack(world, hit._container); 
         }
         return hit._container;
       }
 
-      // Hit circle creation
+      
       this.createHitCircle = function (hit) {
         ensureContainer(hit);
         hit.objects = hit.objects || [];
@@ -470,12 +469,12 @@ import BreakOverlay from "../overlay/break.js";
         hit.base = base.img; hit.circle = over.img;
         hit.objects.push(base.g, over.g);
 
-        // Approach circle
+        
         const appr = makeSpriteImage(hit._container, `assets/approachcircle.png`, hit.x, hit.y, circleDiam, 0);
         hit.approach = appr.img;
         hit.objects.push(appr.g);
 
-        // Numbers — smaller inside circle
+        
         hit.numbers = [];
         const idx = hit.index + 1;
         if (idx <= 9) {
@@ -490,38 +489,38 @@ import BreakOverlay from "../overlay/break.js";
           hit.objects.push(n0.g, n1.g);
         }
 
-        // Head judgement
+        
         hit.judgements.push(createJudge(hit.x, hit.y, hit.time + self.MehTime));
       };
 
-      // Slider creation (older-on-top respected via container insertion)
+      
       this.createSlider = function (hit) {
         ensureContainer(hit);
         hit.lastrep = 0;
         hit.nexttick = 0;
 
-        // Body path inside same container
+        
         hit.body = new SliderMesh(hit.curve, self.circleRadius, 0, hit._container);
-        hit.body.alpha = 0; // driven by setBodyAlpha
+        hit.body.alpha = 0; 
         hit.objects = hit.objects || [];
         hit.objects.push(hit.body.g);
 
-        // Reverse arrows: make smaller and rotate to face along the slider path
+        
         if (hit.repeat > 1) {
           const p = hit.curve.curve[hit.curve.curve.length - 1];
-          // choose an inward direction along the curve: vector from previous to last
+          
           const prev = hit.curve.curve[Math.max(0, hit.curve.curve.length - 2)];
           const dirX = prev.x - p.x;
           const dirY = prev.y - p.y;
           const angle = Math.atan2(dirY, dirX);
-          // smaller arrow (45% of circle radius diameter)
+          
           const ra = makeSpriteImage(hit._container, `assets/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
           ra.img._setRot(angle);
           hit.reverse = ra.img; hit.objects.push(ra.g);
         }
         if (hit.repeat > 2) {
           const p = hit.curve.curve[0];
-          // inward direction from first toward next point
+          
           const next = hit.curve.curve[Math.min(hit.curve.curve.length - 1, 1)];
           const dirX = next.x - p.x;
           const dirY = next.y - p.y;
@@ -532,17 +531,17 @@ import BreakOverlay from "../overlay/break.js";
           hit.reverse_b._setAlpha(0);
         }
 
-        // Follow + ball
+        
         const follow = makeSpriteImage(hit._container, `assets/sliderfollowcircle.png`, hit.x, hit.y, 0.9 * 2 * self.circleRadius, 0);
         const ball   = makeSpriteImage(hit._container, `assets/sliderb.png`,            hit.x, hit.y, 2 * self.circleRadius,       0);
         hit.follow = follow.img; hit.followSize = 1;
         hit.ball   = ball.img;
         hit.objects.push(follow.g, ball.g);
 
-        // Head circle visuals (reuse container)
+        
         self.createHitCircle(hit);
 
-        // Endpoint judgements for repeats: indices 1..repeat
+        
         const endPoint = hit.curve.curve[hit.curve.curve.length - 1];
         for (let i = 1; i <= hit.repeat; ++i) {
           const x = (i % 2 === 1) ? endPoint.x : hit.x;
@@ -576,9 +575,9 @@ import BreakOverlay from "../overlay/break.js";
         hit.judgements.push(createJudge(hit.x, hit.y, hit.endTime + 233));
       };
 
-      // populate
+      
       this.populateHit = function (hit) {
-        // *** OPTIMIZATION: Prevent double-spawning if logic overlaps
+        
         if (hit.isSpawned) return;
 
         self.currentHitIndex += 1;
@@ -590,11 +589,11 @@ import BreakOverlay from "../overlay/break.js";
         if (hit.type === "slider")  self.createSlider(hit);
         if (hit.type === "spinner") self.createSpinner(hit);
 
-        // *** OPTIMIZATION: Mark as spawned
+        
         hit.isSpawned = true;
       };
 
-      // ---- hitsounds (unchanged interface) ----
+      
       self.curtimingid = 0;
       this.playTicksound = function (hit, time) {
         while (self.curtimingid + 1 < self.track.timingPoints.length && self.track.timingPoints[self.curtimingid + 1].offset <= time) self.curtimingid++;
@@ -640,21 +639,21 @@ import BreakOverlay from "../overlay/break.js";
         }
         hit.score = points; hit.clickTime = time;
 
-        // Pin judgement to live position (sliders → ball)
+        
         let jx = hit.x, jy = hit.y;
         if (hit.type === "slider" && hit.ball) { jx = hit.ball._x; jy = hit.ball._y; }
         self.invokeJudgement(hit.judgements[0], points, time, jx, jy);
       };
 
-      // Upcoming & culling
-      // *** OPTIMIZATION: futuremost is removed, waitinghitid is kept for breaks
+      
+      
       let waitinghitid = 0;
 
       this.updateUpcoming = function (time) {
-        // Keep advancing waitinghitid for break overlay logic
+        
         while (waitinghitid < self.hits.length && self.hits[waitinghitid].endTime < time) waitinghitid++;
 
-        // cull (destroy) old objects that are off-screen
+        
         for (let i = self.upcomingHits.length - 1; i >= 0; i--) {
           const hit = self.upcomingHits[i];
           const diff = hit.time - time;
@@ -662,50 +661,50 @@ import BreakOverlay from "../overlay/break.js";
           if (hit.type === "slider") despawn -= hit.sliderTimeTotal;
           if (hit.type === "spinner") despawn -= (hit.endTime - hit.time);
           if (diff < despawn) {
-            self.upcomingHits.splice(i, 1); // Remove from active list
-            try { hit._container?.remove(); } catch (e) {} // Destroy DOM
-            (hit.judgements || []).forEach(j => { try { j.remove(); } catch (e) {} }); // Destroy judgements
+            self.upcomingHits.splice(i, 1); 
+            try { hit._container?.remove(); } catch (e) {} 
+            (hit.judgements || []).forEach(j => { try { j.remove(); } catch (e) {} }); 
             hit.destroyed = true;
           }
         }
 
-        // *** OPTIMIZATION: Spawn new objects
-        // This loop checks the *main data array* (self.hits) and spawns objects
-        // that are about to appear within the 3-second window.
+        
+        
+        
         const spawnTimeWindow = time + 3000;
         while (self.nextHitToSpawn < self.hits.length) {
           const hit = self.hits[self.nextHitToSpawn];
 
-          // Calculate when the object will first appear
+          
           let appearTime;
           if (hit.type === "spinner") {
-            // Spinners use a pre-calculated approach time
+            
             appearTime = hit.time - (self.approachTime + 300);
           } else {
-            // Circles and sliders use the standard approach time
+            
             appearTime = hit.time - self.approachTime;
           }
 
           if (appearTime < spawnTimeWindow) {
-            // This object is in the window! Time to spawn (create) it.
-            self.populateHit(hit); // This creates the SVG/DOM elements
-            self.upcomingHits.push(hit); // Add it to the "active" list for updates/culling
-            self.nextHitToSpawn++; // Advance the spawn index
+            
+            self.populateHit(hit); 
+            self.upcomingHits.push(hit); 
+            self.nextHitToSpawn++; 
           } else {
-            // This object is too far in the future. Stop checking for this frame.
+            
             break;
           }
         }
       };
 
-      // ---- per-type update ----
+      
       this.updateHitCircle = function (hit, time) {
         const diff = hit.time - time;
 
-        // Approach circle — at hit moment scale = 1.0 (outer edge = circle edge)
+        
         const fullAppear = self.approachTime - self.approachFadeInTime;
         if (diff <= self.approachTime && diff > 0) {
-          const mul = (diff / self.approachTime) * self.approachScale + 1; // [1 .. approachScale+1]
+          const mul = (diff / self.approachTime) * self.approachScale + 1; 
           hit.approach._setScale(Math.max(1, mul));
         } else {
           hit.approach._setScale(1);
@@ -716,12 +715,12 @@ import BreakOverlay from "../overlay/break.js";
           hit.approach._setAlpha(1);
         }
 
-        // circle alpha — base (white fill) is intentionally more transparent
+        
         const noteFull = self.approachTime - hit.objectFadeInTime;
         const setCircleAlpha = (a) => {
           const aa = Math.max(0, Math.min(1, a));
-          hit.base._setAlpha(aa * FILL_ALPHA_CIRCLE); // transparent white fill
-          hit.circle._setAlpha(aa);                    // crisp overlay ring
+          hit.base._setAlpha(aa * FILL_ALPHA_CIRCLE); 
+          hit.circle._setAlpha(aa);                    
           for (let i = 0; i < (hit.numbers || []).length; i++) hit.numbers[i]._setAlpha(aa);
         };
         if (diff <= self.approachTime && diff > noteFull) {
@@ -734,7 +733,7 @@ import BreakOverlay from "../overlay/break.js";
           } else setCircleAlpha(1);
         }
 
-        // post-click shrink/hide
+        
         if (hit.score > 0 && Number(hit.base.getAttribute("opacity")) > 0) {
           const ta = time - hit.clickTime;
           if (ta < 40) {
@@ -763,10 +762,10 @@ import BreakOverlay from "../overlay/break.js";
 
         const setBodyAlpha = (a) => {
           const aa = Math.max(0, Math.min(1, a));
-          // Make the body translucent overall for readability
+          
           hit.body.alpha = aa * SLIDER_BODY_ALPHA_FACTOR;
           if (hit.reverse)  hit.reverse._setAlpha(aa);
-          // Do NOT set alpha for reverse_b here; it's controlled separately below after activation check
+          
         };
         if (diff <= self.approachTime && diff > noteFull) {
           setBodyAlpha((self.approachTime - diff) / hit.objectFadeInTime);
@@ -779,7 +778,7 @@ import BreakOverlay from "../overlay/break.js";
           }
         }
 
-        // follow/ball & ticks
+        
         function resizeFollow(dir) {
           if (!hit.followLasttime) hit.followLasttime = time;
           if (!hit.followLinearSize) hit.followLinearSize = 1;
@@ -811,7 +810,7 @@ import BreakOverlay from "../overlay/break.js";
             hit.approach._setXY(at.x, at.y);
           }
 
-          // activation in osu units
+          
           const dx = game.mouseX - at.x, dy = game.mouseY - at.y;
           const followPx = hit.followSize * self.circleRadius;
           let isfollowing = dx * dx + dy * dy <= followPx * followPx;
@@ -819,7 +818,7 @@ import BreakOverlay from "../overlay/break.js";
           const dx1 = predict.x - at.x, dy1 = predict.y - at.y;
           isfollowing |= dx1 * dx1 + dy1 * dy1 <= (followPx + predict.r) * (followPx + predict.r);
           const activated = (self.game.down && isfollowing) || hit.followSize > 1.01;
-          // Mark once the slider has been actively clicked/followed
+          
           if (activated && !hit.activatedOnce) hit.activatedOnce = true;
 
           if (atEnd && activated) {
@@ -830,7 +829,7 @@ import BreakOverlay from "../overlay/break.js";
             self.playHitsound(hit, hit.lastrep, hit.time + hit.lastrep * hit.sliderTime);
           }
 
-          // sliderball/follow visuals
+          
           if (-diff >= 0 && -diff <= hit.sliderTimeTotal) {
             hit.ball._setAlpha(1);
             const fs = Math.max(1, hit.followSize);
@@ -852,8 +851,8 @@ import BreakOverlay from "../overlay/break.js";
             const A = hit.repeat - (hit.repeat % 2);
             const B = hit.repeat - 1 + (hit.repeat % 2);
             if (hit.reverse)  hit.reverse._setAlpha(hit.currentRepeat < A ? 1 : 0);
-            // Only reveal the second reverse arrow after the slider has been clicked/activated once,
-            // to avoid overlapping with the approach circle number before interaction.
+            
+            
             if (hit.reverse_b) {
               const showSecond = (hit.currentRepeat < B) && !!hit.activatedOnce;
               hit.reverse_b._setAlpha(showSecond ? 1 : 0);
@@ -869,7 +868,7 @@ import BreakOverlay from "../overlay/break.js";
         const appearTime = hit.time - 500;
         if (time >= appearTime) {
           if (time <= hit.endTime) {
-            // fast fade in over 0.3 seconds
+            
             const fadeInDuration = 300;
             const fadeProgress = (time - appearTime) / fadeInDuration;
             alpha = Math.min(1, fadeProgress);
@@ -914,12 +913,12 @@ import BreakOverlay from "../overlay/break.js";
         this.updateJudgement(hit.judgements[0], time);
       };
 
-      // Update per frame
+      
       this.updateHitObjects = function (time) {
-        // *** OPTIMIZATION: This now handles both spawning *and* culling
+        
         self.updateUpcoming(time);
         
-        // This loop now only iterates over the *active, spawned* objects
+        
         for (let i = self.upcomingHits.length - 1; i >= 0; i--) {
           const hit = self.upcomingHits[i];
           if (hit.type === "circle")  self.updateHitCircle(hit, time);
@@ -928,13 +927,13 @@ import BreakOverlay from "../overlay/break.js";
         }
       };
 
-      // Dim by adjusting the body background gradient alpha
+      
       this.updateBackground = function (time) {
-        let fade = self.game.backgroundDimRate; // 0..1
+        let fade = self.game.backgroundDimRate; 
         if (time < -self.wait) fade *= Math.max(0, 1 - (-self.wait - time) / 800);
         fade = Math.max(0, Math.min(1, fade));
 
-        // Update the body background gradient, with a darker cap
+        
         const bgUrl = document.body?.dataset?.bgUrl;
         const effectiveFade = Math.min(Math.max(0, fade), 0.95);
         try {
@@ -946,7 +945,7 @@ import BreakOverlay from "../overlay/break.js";
           document.body.style.backgroundSize = 'cover';
           document.body.style.backgroundRepeat = 'no-repeat';
           document.body.style.backgroundPosition = 'center';
-        } catch (e) { /* non-fatal */ }
+        } catch (e) {  }
       };
 
       this.render = function () {
@@ -966,14 +965,14 @@ import BreakOverlay from "../overlay/break.js";
           self.scoreOverlay.update(time);
           self.game.updatePlayerActions(time);
 
-          // FAIL handling kept intact
+          
           if (!self.game.paused &&
               self.scoreOverlay &&
               typeof self.scoreOverlay.HP !== "undefined" &&
               self.scoreOverlay.HP <= 0) {
             if (self.osu?.audio?.pause) self.osu.audio.pause();
             self.game.paused = true;
-            // Play fail SFX once when failing. Ignore errors if missing or blocked.
+            
             try {
               const sfx = new Audio('hitsounds/beatmapFail.mp3');
               sfx.volume = 1.0;
@@ -1002,24 +1001,24 @@ import BreakOverlay from "../overlay/break.js";
           self.updateBackground(-100000);
         }
 
-        // Keep cursor above everything and at the correct position each frame
+        
         ensureCursorPortal();
         updateCursorPortal(self.game, gfx);
 
         self.loadingMenu.update(Date.now());
 
-        // finish
+        
         if (time > self.endTime) {
           if (!self.ended) {
             self.ended = true;
             self.pause = function () {};
             self.scoreOverlay.visible = false;
-            // showSummary is now async and must be awaited, but render() can't be async.
-            // Use .then() to ensure the promise completes without blocking the render loop.
+            
+            
             self.scoreOverlay.showSummary(self.track.metadata, null, self.retry, self.quit)
               .catch(() => {});
           }
-          // clear dim at summary
+          
           try {
             const bgUrl = document.body?.dataset?.bgUrl;
             if (bgUrl) {
@@ -1027,36 +1026,36 @@ import BreakOverlay from "../overlay/break.js";
             } else {
               document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,0), rgba(0,0,0,0))`;
             }
-          } catch (e) { /* non-fatal */ }
+          } catch (e) {  }
         }
       };
 
-      // lifecycle
+      
       this.start = function () {
         self.started = true;
         self.osu.audio.gain.gain.value = self.game.masterVolume;
         self.osu.audio.playbackRate = self.playbackRate;
-        // If there is a very long initial break before the first hit (>5000ms),
-        // skip forward so there are only 5000ms left before the first hit.
+        
+        
         try {
           if (self.hits && self.hits.length > 0) {
             const firstHitMs = Number(self.hits[0].time) || 0;
             if (firstHitMs > 5000) {
               const desiredStartMs = Math.max(0, firstHitMs - 5000);
-              // OsuAudio.getPosition() = internal position (s) - posoffset(ms)/1000
-              // To make getPosition() return desiredStartMs/1000, set internal position to
-              // desiredStartSec + posoffsetSec.
+              
+              
+              
               const posoffsetMs = (self.osu.audio && self.osu.audio.posoffset) ? self.osu.audio.posoffset : 0;
               const desiredInternalSec = desiredStartMs / 1000 + posoffsetMs / 1000;
-              // assign internal position and start immediately
+              
               self.osu.audio.position = desiredInternalSec;
               self.osu.audio.play(0);
               return;
             }
           }
-        } catch (e) { /* non-fatal */ }
+        } catch (e) {  }
 
-        // default behaviour: schedule small pre-start wait as before
+        
         self.osu.audio.play(800 + self.wait);
       };
       this.retry = function () {
@@ -1078,13 +1077,13 @@ import BreakOverlay from "../overlay/break.js";
         try { self.loadingMenu._root.remove(); } catch (e) {}
         try { svg.remove(); } catch (e) {}
         try { hud.remove(); } catch (e) {}
-        // remove both bg and black dim layers
+        
         try { host.querySelectorAll(':scope > div').forEach(n => n.remove()); } catch (e) {}
         try {
           if (self._bgObjectUrl) { try { URL.revokeObjectURL(self._bgObjectUrl); } catch (e) {} self._bgObjectUrl = null; }
         } catch (e) {}
         try {
-          // Clear any body background we applied and revoke any created object URL tracked on body
+          
           const url = document.body?.dataset?.bgUrl;
           if (url && (!self._bgObjectUrl || self._bgObjectUrl !== url)) {
             try { URL.revokeObjectURL(url); } catch (e) {}
@@ -1097,7 +1096,7 @@ import BreakOverlay from "../overlay/break.js";
         self.render = function () {};
       };
 
-      // resize
+      
       window.onresize = function () {
         if (self.audioReady) self.pause();
         self.calcSize();
@@ -1112,3 +1111,4 @@ import BreakOverlay from "../overlay/break.js";
   }
 
 export default Playback;
+

@@ -1,4 +1,4 @@
-﻿// initgame.js — DOM/SVG bootstrap (ES modules)
+
 import Osu from "../Engine/osu.js";
 import AudioEngine from "../Engine/AudioEngine.js";
 import Playback from "../Engine/playback.js";
@@ -6,30 +6,30 @@ import Playback from "../Engine/playback.js";
 (() => {
   "use strict";
 
-  // expose modules
+  
   window.Osu = Osu;
   window.Playback = Playback;
 
-  // compatible audio context
+  
   window.AudioContext = window.AudioContext || window.webkitAudioContext;
 
-  // --------- global game state (kept same keys as before) ----------
+  
   var game = {
     window: window,
     stage: null,          
     scene: null,
     updatePlayerActions: function () {},
 
-    // display
+    
     backgroundDimRate: 0.85,
     cursorSize: 1.15,
     showhwmouse: false,
 
-    // audio
+    
     masterVolume: 0.7,
     effectVolume: 1.0,
 
-    // input
+    
     allowMouseButton: false,
     allowMouseScroll: true,
     K1keycode: 90,
@@ -37,10 +37,10 @@ import Playback from "../Engine/playback.js";
     ESCkeycode: 27,
     ESC2keycode: 27,
 
-    // cursor info
+    
     mouseX: 0,
     mouseY: 0,
-    mouse: null,     // function -> {x,y,r}
+    mouse: null,     
     K1down: false,
     K2down: false,
     M1down: false,
@@ -56,12 +56,12 @@ import Playback from "../Engine/playback.js";
 
   if (window.gamesettings) window.gamesettings.loadToGame();
 
-  // ---------- SKIN: preload images & (optionally) bitmap font ----------
+  
   window.skinReady = false;
   window.soundReady = false;
   window.scriptReady = false;
 
-  // removed unused skin-progress element hook
+  
 
   function preloadImages(urls) {
     if (!urls || !urls.length) return Promise.resolve();
@@ -80,7 +80,7 @@ import Playback from "../Engine/playback.js";
 
   (async function loadSkinAssets() {
     try {
-      // List only what gameplay uses (match your playback.js & skin folder)
+      
       const SKIN_ASSETS = [
         "assets/disc.png",
         "assets/hitcircleoverlay.png",
@@ -103,12 +103,12 @@ import Playback from "../Engine/playback.js";
   window.skinReady = true;
   document.body.classList.add("skin-ready");
     } catch (_) {
-  window.skinReady = true; // don't block game if optional skin fails
+  window.skinReady = true; 
   document.body.classList.add("skin-ready");
     }
   })();
 
-  // ---------- SOUNDS (Web Audio via AudioEngine) ----------
+  
   var sample = [
     "hitsounds/normal-hitnormal.ogg",
     "hitsounds/normal-hitwhistle.ogg",
@@ -136,7 +136,7 @@ import Playback from "../Engine/playback.js";
       return sp.join(".");
     });
   }
-  // Load with AudioEngine's SFX loader
+  
   AudioEngine.loadSfx(sample).then(function(map){
     game.sample[1].hitnormal = map[sample[0]];
     game.sample[1].hitwhistle = map[sample[1]];
@@ -162,11 +162,11 @@ import Playback from "../Engine/playback.js";
     document.body.classList.add("sound-ready");
   });
 
-  // ---------- script-ready flag ----------
+  
   window.scriptReady = true;
   document.body.classList.add("script-ready");
 
-  // ---------- disable drag/drop defaults ----------
+  
   [
     "drag","dragend","dragenter","dragexit","dragleave","dragover","dragstart","drop"
   ].forEach((ev) => {
@@ -177,3 +177,4 @@ import Playback from "../Engine/playback.js";
     });
   });
 })();
+

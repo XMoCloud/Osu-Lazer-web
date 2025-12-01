@@ -1,4 +1,4 @@
-// Optional helper: start gameplay directly from game.html URL params
+
 (function attachURLLauncher(){
   function createStatusBanner(){
     const div = document.createElement('div');
@@ -16,7 +16,7 @@
       const mapId = params.get('map');
       const diffName = params.get('diff');
       const diffBid = params.get('bid');
-      if (!mapId || !diffName) return; // not a direct game launch
+      if (!mapId || !diffName) return; 
 
       const statusEl = createStatusBanner();
       const show = (m)=>{ statusEl.textContent=m; statusEl.style.display='block'; };
@@ -59,14 +59,14 @@
   window.addEventListener('DOMContentLoaded', startFromURL);
 })();
 
-// Keep the public API: launchGame(osublob, beatmapid, version)
+
 async function launchGame(osublob, beatmapid, version) {
   if (!osublob) throw new Error("No beatmap data provided.");
   if (!window.zip || !window.zip.fs) throw new Error("zip.fs is not available.");
 
   await waitForSkinReady().catch(() => {});
 
-  // unzip osz & parse beatmap (same as before)
+  
   const fs = new zip.fs.FS();
   await new Promise((resolve, reject) => {
     fs.root.importBlob(osublob, () => resolve(), (err) => reject(err || new Error("unzip failed")));
@@ -74,15 +74,15 @@ async function launchGame(osublob, beatmapid, version) {
 
   const osu = new Osu(fs.root);
   osu.ondecoded = function () {
-    createOsuMap(osu, beatmapid, version); // now launches DOM/SVG flow
+    createOsuMap(osu, beatmapid, version); 
   };
   osu.onerror = function () {};
   osu.load();
 }
 
-// Core launcher (rewritten to DOM): select beatmap, create/enter game view, drive main loop
+
 function createOsuMap(osu, beatmapid, version) {
-  // --- resolve track (unchanged logic) ---
+  
   let trackid = -1;
   for (let i = 0; i < osu.tracks.length; ++i) {
     if (
@@ -94,21 +94,21 @@ function createOsuMap(osu, beatmapid, version) {
   }
   if (trackid === -1) return;
 
-  // prevent multiple launches
+  
   if (window.__osuRunning__) return;
   window.__osuRunning__ = true;
 
-  // prep page
+  
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); return false; });
   document.body.classList.add("gaming");
 
-  // sync settings
+  
   if (window.gamesettings) {
     window.gamesettings.refresh();
     window.gamesettings.loadToGame();
   }
 
-  // DOM game area setup
+  
   let pGameArea = document.getElementById("game-area");
   if (!pGameArea) {
     pGameArea = document.createElement("div");
@@ -119,7 +119,7 @@ function createOsuMap(osu, beatmapid, version) {
   const pMainPage = document.getElementById("main-page") || document.getElementById("main");
   const pNav = document.getElementById("main-nav") || document.getElementById("topBar");
 
-  // Cursor visibility classes (same class names as before)
+  
   if (game.showhwmouse) {
     pGameArea.classList.remove("shownomouse");
     pGameArea.classList.remove("showhwmousemedium", "showhwmousesmall", "showhwmousetiny");
@@ -131,12 +131,12 @@ function createOsuMap(osu, beatmapid, version) {
     pGameArea.classList.remove("showhwmousemedium", "showhwmousesmall", "showhwmousetiny");
   }
 
-  // toggle views
+  
   if (pMainPage) pMainPage.setAttribute("hidden", "");
   if (pNav) pNav.setAttribute("style", "display: none");
   pGameArea.removeAttribute("hidden");
 
-  // Play launch SFX once when entering the gameplay view (non-blocking).
+  
   try {
     if (!window.__launchSfxPlayedOnce__) {
       const sfx = new Audio('hitsounds/beatmapLaunch.mp3');
@@ -146,27 +146,27 @@ function createOsuMap(osu, beatmapid, version) {
     }
   } catch(_) {}
 
-  // ---- quit callback ----
+  
   var gameLoop = null;
   window.quitGame = function () {
-    // hide gameplay
+    
     pGameArea.setAttribute("hidden", "");
     if (pMainPage) pMainPage.removeAttribute("hidden");
     if (pNav) pNav.removeAttribute("style");
     document.body.classList.remove("gaming");
 
-    // stop loop
+    
     if (gameLoop) {
       cancelAnimationFrame(gameLoop);
       gameLoop = null;
     }
     window.animationRequestID && cancelAnimationFrame(window.animationRequestID);
 
-    // clear state
+    
     window.__osuRunning__ = false;
     window.game.scene = null;
 
-    // Navigate to beatmap selection on index.html, skipping intro
+    
     sessionStorage.setItem("osu:autoOpenBeatmaps", "1");
     try {
       const sessionInfo = window.currentGameSession || JSON.parse(sessionStorage.getItem('osu:lastSession') || '{}');
@@ -185,11 +185,11 @@ function createOsuMap(osu, beatmapid, version) {
     window.location.href = "index.html";
   };
 
-  // ---- create playback scene (DOM/SVG renderer) ----
+  
   var playback = new Playback(window.game, osu, osu.tracks[trackid]);
   game.scene = playback;
 
-  // stop any preview audio on load
+  
   playback.onload = function () {
     let audios = document.getElementsByTagName("audio");
     for (let i = 0; i < audios.length; ++i) {
@@ -199,9 +199,9 @@ function createOsuMap(osu, beatmapid, version) {
   else { try { el.pause(); } catch (_) {} }
     }
   };
-  playback.load(); // load audio
+  playback.load(); 
 
-  // ---- main loop (DOM): just call scene.render(timestamp) ----
+  
   function tick(ts) {
     if (game.scene) game.scene.render(ts);
     gameLoop = requestAnimationFrame(tick);
@@ -211,7 +211,7 @@ function createOsuMap(osu, beatmapid, version) {
 }
 
 
-// launchgame.js — DOM/SVG launcher
+
 function waitForSkinReady(timeoutMs = 8000) {
   if (window.skinReady) return Promise.resolve();
   return new Promise((resolve, reject) => {
@@ -223,3 +223,4 @@ function waitForSkinReady(timeoutMs = 8000) {
     })();
   });
 }
+

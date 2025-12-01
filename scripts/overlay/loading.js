@@ -1,5 +1,5 @@
 export default (function () {
-  // Styles are now in game.css - no need to inject
+  
 
   return class LoadingMenu {
     constructor(windowfield, track) {
@@ -9,11 +9,11 @@ export default (function () {
       this.visible = true;
       this.t0 = 0;
 
-      // create a root container but DON'T attach to document yet
+      
       this._root = document.createElement('div');
       this._root.className = 'loading-menu-root';
 
-      // background
+      
       this.bg = document.createElement('img');
       this.bg.className = 'loading-menu-bg';
       this.bg.src = 'assets/hpbarright.png';
@@ -28,7 +28,7 @@ export default (function () {
       this.versiontext= this._makeText('loading-menu-text loading-menu-sub',   meta.Version || '-');
       this.mappertext = this._makeText('loading-menu-text loading-menu-sub',   `Mapper: ${meta.Creator || '-'}`);
 
-  // Use a CSS-based circular spinner instead of a rotating PNG
+  
   this.loading = document.createElement('div');
   this.loading.className = 'loading-menu-dot';
   this._root.appendChild(this.loading);
@@ -36,10 +36,10 @@ export default (function () {
       this.resize(windowfield || { width: window.innerWidth, height: window.innerHeight });
     }
 
-    // NEW: let playback choose where to attach (default: #game-area or body)
+    
     mount(parent) {
       const host = parent || document.getElementById('game-area') || document.body;
-      // ensure host is relatively positioned so absolute children fit
+      
       const cs = getComputedStyle(host);
       if (cs.position === 'static') host.style.position = 'relative';
       host.appendChild(this._root);
@@ -56,7 +56,7 @@ export default (function () {
     resize(windowfield) {
       const w = windowfield.width, h = windowfield.height;
 
-      // center bg
+      
       this.bg.style.left = (w/2) + 'px';
       this.bg.style.top  = (h/2) + 'px';
       this.bg.style.transform = `translate(-50%, -50%) rotate(90deg) scale(${this._bgScaleX}, ${this._bgScaleY})`;
@@ -109,3 +109,4 @@ export default (function () {
     }
   };
 })();
+

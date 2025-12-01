@@ -1,10 +1,10 @@
-﻿import { showResultsOverlay } from "../UI/resultsPage.js";
+import { showResultsOverlay } from "../UI/resultsPage.js";
 
 export default (function () {
-  // Styles are now in game.css - no need to inject
+  
 
-  // ----- Helpers & shared logic --------------------------------------------
-  // (removed deprecated play history/localforage helper)
+  
+  
   function grade(acc) {
     if (acc >= 1) return 'SS';
     if (acc >= 0.95) return 'S';
@@ -35,13 +35,9 @@ export default (function () {
     }
   }
 
-  // ----- DOM Score Overlay ---------------------------------------
+  
   class ScoreOverlay {
-    /**
-     * @param {{width:number,height:number}} windowfield
-     * @param {number} HPdrain
-     * @param {number} scoreMultiplier
-     */
+    
     constructor(windowfield, HPdrain, scoreMultiplier, totalDurationMs) {
       this.field = windowfield || { width: innerWidth, height: innerHeight };
       this.HPdrain = HPdrain;
@@ -49,7 +45,7 @@ export default (function () {
   this.scaleMul = this.field.height / 800;
   this.totalDurationMs = (typeof totalDurationMs === 'number' && totalDurationMs > 0) ? totalDurationMs : null;
 
-      // state (kept identical to original)
+      
       this.score = 0;
       this.combo = 0;
       this.maxcombo = 0;
@@ -65,11 +61,11 @@ export default (function () {
       this.accuracy4display = new LazyNumber(1);
       this.HP4display = new LazyNumber(this.HP);
 
-      // Root (not added to document yet; use mount())
+      
       this._root = document.createElement('div');
       this._root.className = 'score-overlay-root';
 
-      // HP bar (top)
+      
       this._hp = document.createElement('div');
       this._hp.className = 'hpbar';
       this._hpFill = document.createElement('div');
@@ -77,13 +73,13 @@ export default (function () {
       this._hp.appendChild(this._hpFill);
       this._root.appendChild(this._hp);
 
-  // New layout containers
+  
   this._topRight = document.createElement('div');
   this._topRight.className = 'score-top-right';
   this._bottomLeft = document.createElement('div');
   this._bottomLeft.className = 'score-bottom-left';
 
-  // Accuracy chip
+  
       this._accChip = document.createElement('div');
       this._accChip.className = 'score-chip acc';
       this._accLabel = document.createElement('span');
@@ -95,7 +91,7 @@ export default (function () {
       this._accChip.appendChild(this._accLabel);
       this._accChip.appendChild(this._accVal);
 
-  // Score chip (bigger)
+  
       this._scoreChip = document.createElement('div');
       this._scoreChip.className = 'score-chip score';
       this._scoreLabel = document.createElement('span');
@@ -107,7 +103,7 @@ export default (function () {
       this._scoreChip.appendChild(this._scoreLabel);
       this._scoreChip.appendChild(this._scoreVal);
 
-    // Combo chip
+    
       this._comboChip = document.createElement('div');
       this._comboChip.className = 'score-chip combo';
       this._comboLabel = document.createElement('span');
@@ -118,29 +114,29 @@ export default (function () {
       this._comboVal.textContent = '0x';
       this._comboChip.appendChild(this._comboLabel);
       this._comboChip.appendChild(this._comboVal);
-    // Duration progress circle
+    
     this._progressCircle = document.createElement('div');
     this._progressCircle.className = 'progress-circle';
 
-    // Mid row (progress + accuracy)
+    
     this._midRow = document.createElement('div');
     this._midRow.className = 'score-mid-row';
     this._midRow.appendChild(this._progressCircle);
     this._midRow.appendChild(this._accChip);
 
-    // Top-right stack: score (top), then row with circle + acc
+    
     this._topRight.appendChild(this._scoreChip);
     this._topRight.appendChild(this._midRow);
-  // Bottom-left: combo only
+  
   this._bottomLeft.appendChild(this._comboChip);
   this._root.appendChild(this._topRight);
   this._root.appendChild(this._bottomLeft);
 
-      // default mounting and position
+      
       this.resize(this.field);
     }
 
-    // Allow playback to attach inside #game-area
+    
     mount(parent) {
       const host = parent || document.getElementById('game-area') || document.body;
       const cs = getComputedStyle(host);
@@ -148,15 +144,15 @@ export default (function () {
       host.appendChild(this._root);
     }
 
-    // ---------- API parity methods ----------
+    
     resize(windowfield) {
       this.field = windowfield || { width: innerWidth, height: innerHeight };
       this.scaleMul = this.field.height / 800;
 
-  // Elements are absolutely positioned via CSS wrappers (top-right and bottom-left)
+  
 
-      // Make HP bar full width
-      // HP fill will be updated in update()
+      
+      
       this._hp.style.width = this.field.width + 'px';
     }
 
@@ -202,7 +198,7 @@ export default (function () {
       this.HP4display.set(time, Math.max(0, this.HP));
     }
 
-    // Kept for API compatibility (no-ops in DOM version)
+    
     newSpriteArray() { return []; }
     setSpriteArrayText() {}
     setSpriteArrayPos() {}
@@ -210,7 +206,7 @@ export default (function () {
     update(time) {
       if (Number.isNaN(time)) return;
 
-      // Update displayed numbers with easing
+      
       const scoreDisp = Math.round(this.score4display.valueAt(time)).toString().padStart(6, '0');
       const comboDisp = Math.round(this.combo4display.valueAt(time)).toString() + 'x';
       const accDisp   = (this.accuracy4display.valueAt(time) * 100).toFixed(2) + '%';
@@ -219,11 +215,11 @@ export default (function () {
       this._comboVal.textContent = comboDisp;
       this._accVal.textContent   = accDisp;
 
-      // HP bar width (0..1 -> 0..100%)
+      
       const hpRatio = Math.max(0, Math.min(1, this.HP4display.valueAt(time)));
       this._hpFill.style.width = (hpRatio * 100).toFixed(2) + '%';
 
-      // Duration clock progress
+      
       if (this.totalDurationMs && this._progressCircle) {
         const progress = Math.max(0, Math.min(1, time / this.totalDurationMs));
         const deg = (progress * 360).toFixed(1);
@@ -276,7 +272,7 @@ export default (function () {
   try { sessionStorage.setItem('osu:lastResult', JSON.stringify(summary)); }
   catch (_) {}
 
-      // Persist leaderboard entry (local) - MUST complete before navigation
+      
       try {
         const session = JSON.parse(sessionStorage.getItem('osu:lastSession') || '{}');
         const mapId = session.mapId || summary.mapId;
@@ -306,15 +302,15 @@ export default (function () {
                 }
               }
             } catch (e) {
-              /* ignore persistence errors */
+              
             }
           })();
         }
       } catch (e) {
-        /* ignore persistence errors */
+        
       }
       
-      // Show in-game results overlay (keep audio and background)
+      
       await showResultsOverlay(summary, { onRetry: retryCallback, onQuit: quitCallback });
     }
 
@@ -332,3 +328,4 @@ export default (function () {
 
   return ScoreOverlay;
 })();
+

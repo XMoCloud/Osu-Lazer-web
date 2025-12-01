@@ -237,11 +237,11 @@ export default (function() {
         };
 
         this.getCoverSrc = function(img) {
-            // Removed unused cover retrieval to simplify code.
+            
             try { img.removeAttribute('src'); } catch { img.src = ''; }
         };
 
-        // Removed unused requestStar, filterTracks, and sortTracks helpers.
+        
 
         this.load_mp3 = (track) => {
             track = track || this.tracks[0];
@@ -388,3 +388,4 @@ export default (function() {
         });
     }
 })();
+

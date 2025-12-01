@@ -1,5 +1,5 @@
 export default (function () {
-  // Styles are now in game.css - no need to inject
+  
 
   class BreakOverlay {
     constructor() {
@@ -8,11 +8,11 @@ export default (function () {
       this.visible = false;
       this.alpha = 0;
 
-      // root
+      
       this._root = document.createElement('div');
       this._root.className = 'break-overlay-root';
 
-      // centered number
+      
       this._center = document.createElement('div');
       this._center.className = 'break-overlay-center';
       this._num = document.createElement('div');
@@ -21,7 +21,7 @@ export default (function () {
       this._center.appendChild(this._num);
       this._root.appendChild(this._center);
 
-      // line (bar)
+      
       this._line = document.createElement('div');
       this._line.className = 'break-line';
       this._lineFill = document.createElement('div');
@@ -34,14 +34,14 @@ export default (function () {
       this._baseWidth = 400;
     }
 
-    /** Mount into host (e.g., #game-area) */
+    
     mount(host) {
       const parent = host || document.getElementById('game-area') || document.body;
       if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
       parent.appendChild(this._root);
     }
 
-    /** NEW: force the root to match the playfield box (so the center is correct) */
+    
     setBounds(x, y, w, h) {
       Object.assign(this._root.style, {
         left: `${Math.round(x)}px`,
@@ -49,16 +49,16 @@ export default (function () {
         width: `${Math.round(w)}px`,
         height: `${Math.round(h)}px`
       });
-      // responsive line width
+      
       this._baseWidth = Math.min(600, Math.max(360, w * 0.6));
       this._line.style.width = this._baseWidth + 'px';
     }
 
-    /** Backwards compat */
+    
     resize(windowfield) {
       if (!windowfield) return;
       const w = windowfield.width || 0, h = windowfield.height || 0;
-      // keep current left/top; just adjust w/h
+      
       const rect = this._root.getBoundingClientRect();
       this.setBounds(rect.left, rect.top, w, h);
     }
@@ -100,3 +100,4 @@ export default (function () {
 
   return BreakOverlay;
 })();
+
