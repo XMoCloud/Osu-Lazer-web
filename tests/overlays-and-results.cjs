@@ -1,0 +1,78 @@
+/* Development-only interaction checks using the real tutorial archive in an isolated profile. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {chromium}=require(process.env.OSU_PLAYWRIGHT_PATH||'playwright');
+const base=process.env.OSU_TEST_URL||'http://127.0.0.1:8765';
+(async()=>{
+  const browser=await chromium.launch({headless:true,executablePath:process.env.OSU_CHROME,args:['--autoplay-policy=no-user-gesture-required']});
+  try{
+    const page=await browser.newPage({viewport:{width:1920,height:1080}}),errors=[];
+    page.on('pageerror',error=>{errors.push(error.stack);console.error(error.message);});
+    await page.route('**/__tutorial.osz',route=>route.fulfill({body:fs.readFileSync(process.env.OSU_TEST_MAP||path.join(os.tmpdir(),'osu-showroom-tutorial.osz')),contentType:'application/octet-stream'}));
+    await page.goto(base);await page.waitForFunction(()=>window.osuLibrary);
+    await page.evaluate(async()=>{
+      await osuLibrary.ready;
+      const file=new File([await(await fetch('/__tutorial.osz')).blob()],'1011011.osz');
+      const map=await osuImportOsz(file,{metadata:{id:'1011011',status:'ranked',beatmaps:[{id:2116202,difficulty_rating:1.17}]},preferredBid:'2116202'});
+      const other=['1627313','1859697','2385328','2047602','2443120','199535','936345','2184140','874602','576030'];
+      for(const id of other){const copy={...map,id};await osuMapStore.saveMap(copy);document.dispatchEvent(new CustomEvent('osu:map-installed',{detail:copy}));}
+      const counts={great:120,good:5,meh:2,miss:1};
+      map.leaderboard=[900000,500000,200000].map((score,i)=>({resultId:'old-'+i,timestamp:Date.now()-100000*(i+1),score,accuracy:98-i,combo:200-i*30,rank:i?'A':'S',counts,diffBid:'2116202',diffName:map.difficulties[0].name,player:'osuPlayer1',pfp:'assets/pfp.png'}));
+      await osuMapStore.saveMap(map);document.dispatchEvent(new CustomEvent('osu:map-installed',{detail:map}));
+    });
+    await page.locator('#startOverlay').click();await page.evaluate(()=>document.getElementById('introVideo').dispatchEvent(new Event('ended')));await page.waitForSelector('#main.active');
+    await page.locator('#logo').click();await page.mouse.move(1700,850);await page.waitForTimeout(800);
+    const settingsGeometry=await page.evaluate(()=>{const button=document.getElementById('menuSettings').getBoundingClientRect(),logo=document.getElementById('logo').getBoundingClientRect();return{right:button.right,centre:logo.x+logo.width/2};});
+    assert.ok(settingsGeometry.right>settingsGeometry.centre,'settings backdrop reaches behind the logo');
+    await page.locator('#menuSettings .menuSettingsContent').click();await page.waitForSelector('#settingsPanel.open');await page.waitForTimeout(500);
+    await page.screenshot({path:path.join(os.tmpdir(),'osu-settings-panel.png')});
+    await page.locator('#bindKey1').click();await page.keyboard.press('a');assert.equal(await page.locator('#bindKey1').innerText(),'A');
+    await page.locator('#bindKey2').click();await page.keyboard.press('a');assert.match(await page.locator('#bindingHint').innerText(),/unused/);
+    await page.keyboard.press('s');assert.equal(await page.locator('#bindKey2').innerText(),'S');
+    await page.locator('#disableMouseButtons').check();
+    for(const [id,value] of [['cursorSize','1.5'],['cursorSensitivity','1.4']])await page.locator('#'+id).evaluate((node,value)=>{node.value=value;node.dispatchEvent(new Event('input',{bubbles:true}));},value);
+    const settings=await page.evaluate(()=>osuSettings.value);assert.equal(settings.key1,'KeyA');assert.equal(settings.key2,'KeyS');assert.equal(settings.cursorSize,1.5);assert.equal(settings.cursorSensitivity,1.4);assert.ok(settings.disableMouseButtons);
+    await page.keyboard.press('Escape');await page.waitForTimeout(400);assert.ok(await page.locator('#menuStrip').evaluate(n=>n.classList.contains('open')));
+    await page.evaluate(()=>{osuToast('Your beatmap is ready to play.');osuToast('A download failed. Please retry.',true);});await page.waitForTimeout(600);
+    assert.ok(await page.locator('#notificationToasts').evaluate(node=>node.getBoundingClientRect().top>=56&&node.getBoundingClientRect().top<100));
+    await page.screenshot({path:path.join(os.tmpdir(),'osu-notification-toasts.png')});
+    await page.locator('#notificationToggle').click();await page.waitForSelector('#notificationsPanel.open');await page.waitForTimeout(500);
+    assert.equal(await page.locator('#notificationHistory .notificationCard').count(),2);
+    await page.evaluate(()=>document.dispatchEvent(new CustomEvent('osu:download-progress',{detail:{id:'fixture',state:'downloading',fraction:.4}})));
+    await page.waitForFunction(()=>document.getElementById('taskCount').textContent==='1');
+    await page.screenshot({path:path.join(os.tmpdir(),'osu-notifications-panel.png')});
+    await page.evaluate(()=>document.dispatchEvent(new CustomEvent('osu:download-progress',{detail:{id:'fixture',state:'cancelled'}})));
+    await page.locator('#clearNotifications').click();assert.equal(await page.locator('#notificationHistory .notificationCard').count(),0);
+    await page.keyboard.press('Escape');await page.waitForTimeout(400);
+    await page.getByRole('button',{name:'Play',exact:true}).first().click();await page.waitForTimeout(1000);
+    const cardGeometry=await page.locator('.mapSet.selected > .beatmapItem').evaluate(node=>{const tags=node.querySelector('.mapTags').getBoundingClientRect(),box=node.getBoundingClientRect();return{right:box.right,screen:innerWidth,safe:box.bottom-tags.bottom};});
+    assert.ok(cardGeometry.right>=cardGeometry.screen);assert.ok(cardGeometry.safe>=4,'difficulty pips have bottom clearance');
+    await page.screenshot({path:path.join(os.tmpdir(),'osu-selection-rankings.png')});
+    await page.locator('#localOptions').click();await page.waitForSelector('#settingsPanel.open');await page.keyboard.press('Escape');await page.waitForTimeout(400);
+    await page.locator('.backButton').click();await page.waitForTimeout(700);await page.locator('#logo').click();await page.waitForTimeout(700);await page.locator('#tutorialTile').click();
+    await page.waitForURL('**/game.html?**');await page.waitForSelector('.game-start-prompt');
+    await page.locator('.game-start-prompt').click();await page.waitForFunction(()=>window.playback?.started);
+    const gameSettings=await page.evaluate(()=>({key1:game.K1code,key2:game.K2code,mouse:game.allowMouseButton,size:game.cursorSize,sensitivity:game.cursorSensitivity,locked:!!document.pointerLockElement}));
+    assert.equal(gameSettings.key1,'KeyA');assert.equal(gameSettings.key2,'KeyS');assert.equal(gameSettings.mouse,false);assert.equal(gameSettings.size,1.5);assert.equal(gameSettings.sensitivity,1.4);assert.ok(gameSettings.locked);
+    await page.evaluate(()=>document.exitPointerLock());await page.waitForFunction(()=>game.paused);await page.locator('#pausebtn-continue').click();await page.waitForFunction(()=>!game.paused);
+    await page.evaluate(()=>{playback.scoreOverlay.score=600000;playback.scoreOverlay.maxcombo=180;playback.scoreOverlay.judgeTotal=29400;playback.scoreOverlay.maxJudgeTotal=30000;playback.scoreOverlay.judgecnt={great:94,good:4,meh:1,miss:1};playback.scoreOverlay.fullcombo=false;playback.endTime=-100000;});
+    await page.waitForSelector('#results-overlay .expanded');await page.waitForTimeout(800);
+    assert.deepEqual(await page.locator('.resultScoreCard').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.score))),[900000,600000,500000,200000]);
+    assert.equal(await page.locator('.resultScoreCard.expanded').getAttribute('data-current'),'true');
+    assert.match(await page.locator('.expanded .resultGrade').getAttribute('src'),/GradeWhite-S\.svg$/);
+    assert.equal(await page.locator('#results-overlay img[src*="rank-"]').count(),0);assert.equal(await page.locator('.resultScoreCard[data-current=true]').count(),1);
+    assert.equal(await page.evaluate(()=>!!document.pointerLockElement),false);
+    await page.screenshot({path:path.join(os.tmpdir(),'osu-results-carousel.png')});
+    const saved=await page.evaluate(async()=>{const map=await osuMapStore.getMap('1011011');return map.leaderboard.find(score=>score.score===600000);});assert.equal(saved.counts.great,94);
+    await page.getByRole('button',{name:'View score #1',exact:true}).click();await page.waitForTimeout(500);assert.equal(await page.locator('.expanded').getAttribute('data-score'),'900000');
+    await page.locator('#toolbarSettings').click();await page.waitForSelector('#settingsPanel.open');await page.keyboard.press('Escape');await page.waitForTimeout(400);
+    await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);await page.screenshot({path:path.join(os.tmpdir(),'osu-results-mobile.png')});
+    await page.locator('.resultsRetry').click();await page.waitForSelector('.game-start-prompt');await page.locator('.game-start-prompt').click();await page.waitForFunction(()=>playback.started&&!playback.ended);
+    assert.equal(await page.locator('#results-overlay').count(),0);assert.equal(await page.evaluate(()=>playback.scoreOverlay.score),0);
+    await page.evaluate(()=>{playback.noFail=false;playback.scoreOverlay.HP=0;});await page.waitForSelector('#fail-menu:not([hidden])');
+    assert.equal(await page.evaluate(()=>!!document.pointerLockElement),false);
+    await page.locator('#failbtn-retry').click();await page.waitForSelector('.game-start-prompt');await page.locator('.game-start-prompt').click();await page.waitForFunction(()=>playback.started&&!playback.failed);
+    await page.evaluate(()=>document.exitPointerLock());await page.waitForFunction(()=>game.paused);await page.locator('#pausebtn-quit').click();await page.waitForURL('**/index.html');
+    await page.waitForFunction(()=>window.osuLibrary);assert.equal(await page.evaluate(()=>osuSettings.value.key1),'KeyA');assert.deepEqual(errors,[]);
+    console.log('PASS: settings binding validation/persistence, mouse capture/sensitivity, gameplay application, notification tray/history/tasks/clear, card clearance, results completion/storage/sorting/history, mobile and retry/quit.');
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

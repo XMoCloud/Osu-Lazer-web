@@ -2,6 +2,33 @@
 
 A browser-based recreation of the popular rhythm game **osu!**, built entirely using web technologies. 
 
+Run locally with `python -m http.server 8765`, then open <http://localhost:8765>.
+There is no build step and no JavaScript framework or runtime dependency.
+
+The main menu now includes **Browse**, an osu!lazer-style beatmap listing with
+search, song previews, full-archive downloads, cancellation and local installation.
+Eleven starter mapsets download in the background on first use, with the tutorial
+first. Installed maps persist in IndexedDB. The tutorial tile launches the supplied
+`new beginnings` tutorial, including its storyboard, voice samples and hit feedback.
+Gameplay also supports background video when the archive and browser codec allow it.
+
+The radial visualizer uses native Web Audio and SVG. Menu logo motion, listing
+cards and song-selection transitions follow the supplied lazer screenshots and
+[upstream design references](docs/DESIGN_REFERENCES.md). Song switching fades out
+and in using Web Audio gain ramps. The toolbar music icon opens artwork and
+playback controls. Scroll up/down on the main menu to adjust master volume;
+the circular dial shows the value and volume is remembered for gameplay too.
+
+Settings open from the main menu or toolbar and save hit keys, mouse-button
+input, cursor size and sensitivity. The notification bell opens history and
+running downloads; popups appear beneath the toolbar at the top right. Results
+show the current play alongside earlier local scores, ordered highest first,
+with vector grade artwork and detailed hit counts for new plays.
+
+See [testing and browser compatibility](docs/TESTING.md) for checks, media support
+and development-only test instructions. Run the dependency-free regression suite
+with `node --test tests/regressions.mjs`.
+
 Unlike traditional web game ports that rely on the HTML5 `<canvas>`, this project utilizes a custom **DOM and SVG-based rendering engine**. This means all game objects (hit circles, sliders, spinners) are actual DOM elements and SVG paths manipulated in real-time, providing a unique approach to rendering complex rhythm game mechanics on the web.
 
 ## 🔥 UI/UX Features

@@ -1,226 +1,92 @@
-
-(function attachURLLauncher(){
-  function createStatusBanner(){
-    const div = document.createElement('div');
-    Object.assign(div.style,{
-      position:'fixed', top:'16px', left:'50%', transform:'translateX(-50%)',
-      padding:'12px 18px', background:'rgba(0,0,0,0.7)', color:'#fff',
-      fontFamily:'Quicksand, sans-serif', letterSpacing:'0.04em', textTransform:'uppercase',
-      fontSize:'14px', borderRadius:'999px', display:'none', zIndex:'2000'
-    });
-    document.body.appendChild(div); return div;
-  }
-  async function startFromURL(){
-    try{
-      const params = new URLSearchParams(window.location.search);
-      const mapId = params.get('map');
-      const diffName = params.get('diff');
-      const diffBid = params.get('bid');
-      if (!mapId || !diffName) return; 
-
-      const statusEl = createStatusBanner();
-      const show = (m)=>{ statusEl.textContent=m; statusEl.style.display='block'; };
-      const hide = ()=>{ statusEl.style.display='none'; };
-
-      show('Loading beatmap...');
-      if (!window.osuMapStore){
-        show('Beatmap storage unavailable.'); return;
-      }
-      const map = await window.osuMapStore.getMap(mapId);
-      if (!map || !map.oszBlob){ show('Beatmap data not found. Please re-import the map.'); return; }
-
-      const difficulty = (map.difficulties || []).find((d)=>{
-        if (diffBid && d.bid) return String(d.bid) === String(diffBid);
-        return (d.name || '').toLowerCase() === (diffName || '').toLowerCase();
-      }) || (map.difficulties && map.difficulties[0]);
-
-      const version = difficulty ? difficulty.name : diffName;
-      const beatmapId = (difficulty && difficulty.bid) ? difficulty.bid : (diffBid || map.beatmapID || map.id || version);
-
-      const sessionInfo = {
-        mapId,
-        diffName: version,
-        diffBid: beatmapId ? String(beatmapId) : null,
-        title: map.title || 'Unknown',
-        artist: map.artist || '',
-        creator: map.difficulties && map.difficulties.length ? (map.difficulties[0].creator || '') : '',
-        coverBlob: Boolean(map.coverBlob)
+﻿/* The menu and game share stored beatmaps, but have separate page lifecycles. */
+(() => {
+  const status = document.createElement('div');
+  status.className = 'game-status';
+  status.hidden = true;
+  document.body.appendChild(status);
+  window.showGameError = message => {
+    status.replaceChildren();
+    status.hidden = false;
+    const text = document.createElement('p');
+    text.textContent = String(message);
+    const back = document.createElement('a');
+    back.href = 'index.html';
+    back.textContent = 'Back to song selection';
+    back.onclick = () => sessionStorage.setItem('osu:autoOpenBeatmaps', '1');
+    status.append(text, back);
+  };
+  window.addEventListener('DOMContentLoaded', async () => {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('map')) return;
+    status.hidden = false;
+    status.textContent = 'Loading beatmap…';
+    try {
+      const map = await window.osuMapStore.getMap(params.get('map'));
+      if (!map?.oszBlob) throw new Error('This beatmap is not installed. Return to Browse to download it.');
+      const diff = map.difficulties.find(d => params.get('bid') ? String(d.bid) === params.get('bid') : d.name === params.get('diff'));
+      if (!diff) throw new Error('This difficulty is unavailable. Please select another difficulty.');
+      window.currentGameSession = {
+        mapId: String(map.id), diffName: diff.name, diffBid: String(diff.bid || ''),
+        title: map.title, artist: map.artist, creator: diff.creator || map.creator || '',
+        tutorial: String(map.id) === '1011011' && String(diff.bid) === '2116202'
       };
-      try { sessionStorage.setItem('osu:lastSession', JSON.stringify(sessionInfo)); } catch(_) {}
-      window.currentGameSession = sessionInfo;
-
-      hide();
-
-      const oszBlob = map.oszBlob;
-      const bidStr = beatmapId ? String(beatmapId) : version;
-      await window.launchGame(oszBlob, bidStr, version);
-    }catch(_){ }
-  }
-  window.addEventListener('DOMContentLoaded', startFromURL);
+      sessionStorage.setItem('osu:lastSession', JSON.stringify(window.currentGameSession));
+      await window.launchGame(map.oszBlob, diff.bid, diff.name);
+      status.hidden = true;
+    } catch (error) { window.showGameError(error.message); }
+  });
 })();
 
-
-async function launchGame(osublob, beatmapid, version) {
-  if (!osublob) throw new Error("No beatmap data provided.");
-  if (!window.zip || !window.zip.fs) throw new Error("zip.fs is not available.");
-
-  await waitForSkinReady().catch(() => {});
-
-  
-  const fs = new zip.fs.FS();
-  await new Promise((resolve, reject) => {
-    fs.root.importBlob(osublob, () => resolve(), (err) => reject(err || new Error("unzip failed")));
-  }).catch((err) => { throw err; });
-
-  const osu = new Osu(fs.root);
-  osu.ondecoded = function () {
-    createOsuMap(osu, beatmapid, version); 
-  };
-  osu.onerror = function () {};
-  osu.load();
-}
-
-
-function createOsuMap(osu, beatmapid, version) {
-  
-  let trackid = -1;
-  for (let i = 0; i < osu.tracks.length; ++i) {
-    if (
-      osu.tracks[i].metadata.BeatmapID == beatmapid ||
-      (!osu.tracks[i].mode && osu.tracks[i].metadata.Version == version)
-    ) {
-      trackid = i;
+window.launchGame = async function launchGame(blob, beatmapId, version) {
+  if (!blob || !window.zip?.fs) throw new Error('Beatmap loading is unavailable.');
+  await Promise.all([window.osuSoundReady, new Promise((resolve, reject) => {
+    const start = performance.now();
+    function poll() {
+      if (window.skinReady && window.Playback) return resolve();
+      if (performance.now() - start > 12000) return reject(new Error('Game assets took too long to load. Please reload.'));
+      setTimeout(poll, 30);
     }
-  }
-  if (trackid === -1) return;
-
-  
+    poll();
+  })]);
+  const fs = new window.zip.fs.FS();
+  await new Promise((resolve, reject) => fs.root.importBlob(blob, resolve, reject));
+  const osu = new window.Osu(fs.root);
+  await new Promise((resolve, reject) => {
+    osu.onerror = error => reject(new Error(String(error)));
+    osu.ondecoded = resolve;
+    osu.load();
+  });
+  const track = osu.tracks.find(t => Number(t.general.Mode || 0) === 0 &&
+    (Number(beatmapId) > 0 ? String(t.metadata.BeatmapID) === String(beatmapId) : String(t.metadata.Version) === String(version)));
+  if (!track) throw new Error('No playable osu!standard difficulty was found.');
   if (window.__osuRunning__) return;
   window.__osuRunning__ = true;
-
-  
-  document.addEventListener("contextmenu", function (e) { e.preventDefault(); return false; });
-  document.body.classList.add("gaming");
-
-  
-  if (window.gamesettings) {
-    window.gamesettings.refresh();
-    window.gamesettings.loadToGame();
-  }
-
-  
-  let pGameArea = document.getElementById("game-area");
-  if (!pGameArea) {
-    pGameArea = document.createElement("div");
-    pGameArea.id = "game-area";
-    pGameArea.hidden = true;
-    document.body.appendChild(pGameArea);
-  }
-  const pMainPage = document.getElementById("main-page") || document.getElementById("main");
-  const pNav = document.getElementById("main-nav") || document.getElementById("topBar");
-
-  
-  if (game.showhwmouse) {
-    pGameArea.classList.remove("shownomouse");
-    pGameArea.classList.remove("showhwmousemedium", "showhwmousesmall", "showhwmousetiny");
-    if (game.cursorSize < 0.65) pGameArea.classList.add("showhwmousetiny");
-    else if (game.cursorSize < 0.95) pGameArea.classList.add("showhwmousesmall");
-    else pGameArea.classList.add("showhwmousemedium");
-  } else {
-    pGameArea.classList.add("shownomouse");
-    pGameArea.classList.remove("showhwmousemedium", "showhwmousesmall", "showhwmousetiny");
-  }
-
-  
-  if (pMainPage) pMainPage.setAttribute("hidden", "");
-  if (pNav) pNav.setAttribute("style", "display: none");
-  pGameArea.removeAttribute("hidden");
-
-  
-  try {
-    if (!window.__launchSfxPlayedOnce__) {
-      const sfx = new Audio('hitsounds/beatmapLaunch.mp3');
-      sfx.volume = 0.6;
-      sfx.play().catch(() => {});
-      window.__launchSfxPlayedOnce__ = true;
-    }
-  } catch(_) {}
-
-  
-  var gameLoop = null;
-  window.quitGame = function () {
-    
-    pGameArea.setAttribute("hidden", "");
-    if (pMainPage) pMainPage.removeAttribute("hidden");
-    if (pNav) pNav.removeAttribute("style");
-    document.body.classList.remove("gaming");
-
-    
-    if (gameLoop) {
-      cancelAnimationFrame(gameLoop);
-      gameLoop = null;
-    }
-    window.animationRequestID && cancelAnimationFrame(window.animationRequestID);
-
-    
+  document.body.classList.add('gaming');
+  const area = document.getElementById('game-area');
+  area.hidden = false;
+  area.classList.add(window.game.showhwmouse ? 'showhwmousemedium' : 'shownomouse');
+  const contextmenu = event => event.preventDefault();
+  document.addEventListener('contextmenu', contextmenu);
+  let frame = 0;
+  window.quitGame = () => {
+    cancelAnimationFrame(frame);
+    document.removeEventListener('contextmenu', contextmenu);
     window.__osuRunning__ = false;
     window.game.scene = null;
-
-    
-    sessionStorage.setItem("osu:autoOpenBeatmaps", "1");
-    try {
-      const sessionInfo = window.currentGameSession || JSON.parse(sessionStorage.getItem('osu:lastSession') || '{}');
-      if (sessionInfo && sessionInfo.mapId) {
-        const payload = {
-          mapId: String(sessionInfo.mapId)
-        };
-        if (sessionInfo.diffName) payload.diffName = String(sessionInfo.diffName);
-        if (sessionInfo.diffBid) payload.diffBid = String(sessionInfo.diffBid);
-        sessionStorage.setItem('osu:autoSelectMap', JSON.stringify(payload));
-      } else {
-        sessionStorage.removeItem('osu:autoSelectMap');
-      }
-    } catch (_) {
-    }
-    window.location.href = "index.html";
+    sessionStorage.setItem('osu:autoOpenBeatmaps', '1');
+    const session = window.currentGameSession;
+    if (session) sessionStorage.setItem('osu:autoSelectMap', JSON.stringify(session));
+    location.href = 'index.html';
   };
-
-  
-  var playback = new Playback(window.game, osu, osu.tracks[trackid]);
-  game.scene = playback;
-
-  
-  playback.onload = function () {
-    let audios = document.getElementsByTagName("audio");
-    for (let i = 0; i < audios.length; ++i) {
-      const el = audios[i];
-      if (!el) continue;
-  if (typeof el.softstop === "function") el.softstop();
-  else { try { el.pause(); } catch (_) {} }
-    }
-  };
-  playback.load(); 
-
-  
-  function tick(ts) {
-    if (game.scene) game.scene.render(ts);
-    gameLoop = requestAnimationFrame(tick);
-    window.animationRequestID = gameLoop;
+  const playback = new window.Playback(window.game, osu, track);
+  window.game.scene = playback;
+  osu.onerror = message => { playback.destroy(); window.game.scene = null; cancelAnimationFrame(frame); window.showGameError(message); };
+  playback.onload = () => document.querySelectorAll('audio').forEach(audio => audio.pause());
+  playback.load();
+  function tick() {
+    if (!window.game.scene) return;
+    window.game.scene.render();
+    if (window.game.scene) frame = requestAnimationFrame(tick);
   }
-  gameLoop = requestAnimationFrame(tick);
-}
-
-
-
-function waitForSkinReady(timeoutMs = 8000) {
-  if (window.skinReady) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const start = performance.now();
-    (function poll() {
-      if (window.skinReady) return resolve();
-      if (performance.now() - start > timeoutMs) return reject(new Error("Skin assets failed to load in time."));
-      requestAnimationFrame(poll);
-    })();
-  });
-}
-
+  frame = requestAnimationFrame(tick);
+};
