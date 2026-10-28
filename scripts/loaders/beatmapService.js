@@ -1,4 +1,4 @@
-/* Public metadata and full-archive downloads. No osu! account or API secret. */
+/* Public metadata and selectable full/no-video archives. No account or API secret. */
 (() => {
   const cache = new Map();
   const active = new Map();
@@ -9,15 +9,17 @@
     if (!/^\d+$/.test(id) || Number(id) <= 0) throw new Error('Invalid beatmap set ID.');
     return id;
   };
-  async function request(url, { signal, timeout = 18000, ...options } = {}) {
+  async function request(url, { signal, timeout = 18000, headerTimeout = timeout, ...options } = {}) {
     const controller = new AbortController();
     const abort = () => controller.abort(signal.reason);
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
     signal?.addEventListener('abort', abort, { once: true });
-    const timer = setTimeout(() => controller.abort(new Error('The map server took too long to respond.')), timeout);
+    const timedOut = () => controller.abort(new Error('The map server took too long to respond.'));
+    let timer = setTimeout(timedOut, headerTimeout);
     try {
       const response = await fetch(url, { ...options, signal: controller.signal, credentials: 'omit' });
       if (!response.ok) throw new Error(response.status === 429 ? 'The map server is busy. Please try again shortly.' : `Map server returned ${response.status}.`);
+      clearTimeout(timer);timer = setTimeout(timedOut, timeout);
       // Keep timeout/cancellation alive while the response body is being consumed.
       return { response, close() { clearTimeout(timer); signal?.removeEventListener('abort', abort); } };
     } catch (error) {
@@ -34,7 +36,9 @@
   function normalize(set) {
     const beatmaps = (set.beatmaps || []).filter(b => !b.convert && (b.mode === 'osu' || b.mode_int === 0 || b.mode === 0));
     return { ...set, id: String(set.id), beatmaps,
-      preview_url: set.preview_url ? new URL(set.preview_url, 'https://osu.ppy.sh').href : `https://b.ppy.sh/preview/${set.id}.mp3`,
+      // Official clips omit CORS headers, so they cannot feed a Web Audio graph.
+      preview_url: `https://mirror.hinamizawa.ai/v3/osu/music/preview/${set.id}`,
+      preview_fallback: `https://b.ppy.sh/preview/${set.id}.mp3`,
       cover: set.covers?.['card@2x'] || set.covers?.card || `https://assets.ppy.sh/beatmaps/${set.id}/covers/card.jpg`,
       status: set.status || 'pending' };
   }
@@ -71,13 +75,17 @@
     }
     throw lastError;
   }
-  async function download(id, { signal, onProgress } = {}) {
+  async function download(id, { signal, onProgress, includeVideo = true } = {}) {
     let lastError;
-    // Full includes video AND storyboard assets; never silently use a no-video archive.
-    for (const url of [`https://dl.sayobot.cn/beatmaps/download/full/${id}`, `https://osu.direct/api/d/${id}`]) {
+    // Both no-video providers strip video before transfer; don't fall back to a
+    // full archive for this mode. Artwork, music and storyboard assets remain.
+    const urls = [`https://mirror.hinamizawa.ai/api/v1/hinai/d/${id}${includeVideo?'':'n'}`];
+    if(includeVideo)urls.push(`https://osu.direct/api/d/${id}`);
+    urls.push(`https://dl.sayobot.cn/beatmaps/download/${includeVideo?'full':'novideo'}/${id}`);
+    for (const url of urls) {
       let result;
       try {
-        result = await request(url, { signal, timeout: 180000 });
+        result = await request(url, { signal, headerTimeout: 12000, timeout: 180000 });
         const total = Number(result.response.headers.get('content-length')) || 0;
         if (total > MAX_BYTES) throw new Error('This beatmap is too large for the browser (350 MB limit).');
         const reader = result.response.body.getReader();
@@ -100,7 +108,7 @@
     }
     throw lastError || new Error('This beatmap could not be downloaded.');
   }
-  function install(id, { metadata, onProgress, signal, preferredBid, background = false } = {}) {
+  function install(id, { metadata, onProgress, signal, preferredBid, background = false, includeVideo = true } = {}) {
     id = positiveId(id);
     if (active.has(id)) return active.get(id).promise;
     const controller = new AbortController();
@@ -117,7 +125,7 @@
       if (existing?.oszBlob) return existing;
       notify({ state: 'downloading', loaded: 0, total: 0 });
       const set = metadata || await getSet(id, { signal: controller.signal }).catch(() => null);
-      const file = await download(id, { signal: controller.signal, onProgress: p => notify({ state: 'downloading', ...p }) });
+      const file = await download(id, { signal: controller.signal, includeVideo, onProgress: p => notify({ state: 'downloading', ...p }) });
       if (controller.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
       notify({ state: 'importing' });
       const map = await window.osuImportOsz(file, { metadata: set, preferredBid, signal: controller.signal });

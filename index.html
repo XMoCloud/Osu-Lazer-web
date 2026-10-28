@@ -10,6 +10,7 @@
 	<link rel="stylesheet" href="css/lazer.css" />
 	<link rel="stylesheet" href="css/shell.css" />
 		<link rel="stylesheet" href="css/results.css" />
+		<link rel="stylesheet" href="css/scenes.css" />
 		<link rel="icon" href="assets/Osu-Logo.png" type="image/png" />
 	
 </head>
@@ -129,7 +130,7 @@
 				</div>
 
 				
-				<div class="bottomBar"><button id="localRandom" class="selectionAction randomAction" type="button"><span class="actionIcon" aria-hidden="true"></span><span>Random</span></button><button id="localBrowse" class="selectionAction browseAction" type="button"><span class="actionIcon" aria-hidden="true"></span><span>Browse</span></button><button id="localOptions" class="selectionAction optionsAction" type="button"><span class="actionIcon" aria-hidden="true"></span><span>Options</span></button><button id="localPlay" class="selectionAction playAction" type="button"><span class="actionIcon" aria-hidden="true"></span><span>Play <kbd>Enter</kbd></span></button></div>
+				<div class="bottomBar"><button id="localRandom" class="selectionAction randomAction" type="button"><span class="actionIcon" aria-hidden="true"></span><span>Random</span></button><button id="localBrowse" class="selectionAction browseAction" type="button"><span class="actionIcon" aria-hidden="true"></span><span>Browse</span></button><button id="localPlay" class="selectionAction playAction" type="button"><span class="actionIcon" aria-hidden="true"></span><span>Play <kbd>Enter</kbd></span></button></div>
 				<button class="backButton" aria-label="Back to menu"><span class="backButtonContent">Back</span></button>
 			</section>
 
@@ -187,6 +188,7 @@
 			</div>
 		</div>
 
+		<div id="fail-menu" hidden role="dialog" aria-modal="true" aria-label="Failed"><div class="pause-menu-content"><h2 class="pause-title">Failed</h2><button id="failbtn-retry" type="button">Retry</button><button id="failbtn-quit" type="button">Quit</button></div></div>
 		<script src="scripts/loaders/mapStore.js" defer></script>
 		<script src="scripts/loaders/minizip.js" defer></script>
 		<script src="scripts/loaders/beatmapService.js" defer></script>
@@ -196,11 +198,14 @@
 		<script src="scripts/UI/menuAudio.js" defer></script>
 		<script src="scripts/UI/musicPlayer.js" defer></script>
 		<script src="scripts/UI/visualizer.js" defer></script>
+		<script src="scripts/UI/motion.js" defer></script>
+		<script src="scripts/UI/transitions.js" defer></script>
 		<script src="scripts/UI/intro.js" defer></script>
 		<script src="scripts/UI/difficulty.js" defer></script>
 		<script src="scripts/loaders/importer.js" defer></script>
 		<script src="scripts/UI/browse.js" defer></script>
 		<script src="scripts/loaders/starterMaps.js" defer></script>
+		<script src="scripts/loaders/launchgame.js" defer></script>
 	</body>
 </html>
 

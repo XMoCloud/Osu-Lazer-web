@@ -26,7 +26,7 @@
       text.textContent = `Getting your starter maps · ${completed}/${STARTERS.length}`;
       progress.removeAttribute('value');
       try {
-        await window.osuDownloads.install(id, { preferredBid: bid, background: true, onProgress: state => {
+        await window.osuDownloads.install(id, { preferredBid: bid, background: true, includeVideo: id === '1011011', onProgress: state => {
           if (state.fraction != null) progress.value = state.fraction;
           if (state.state === 'importing') text.textContent = `Adding starter map · ${completed}/${STARTERS.length}`;
         } });
@@ -63,7 +63,7 @@
       const map = await window.osuDownloads.install('1011011', { preferredBid: '2116202' });
       const diff = map.difficulties.find(d => String(d.bid) === '2116202');
       if (!diff) throw new Error('The tutorial difficulty is missing from this archive.');
-      location.href = 'game.html?' + new URLSearchParams({ map: map.id, diff: diff.name, bid: '2116202' });
+      await window.osuApp.play(map,diff);
     } catch (error) { window.osuToast('Could not prepare the tutorial. ' + error.message, true); }
     finally { button.disabled = false; button.querySelector('.tutorialHint').textContent = 'Learn to tap, slide and spin. Click here to get started.'; }
   };

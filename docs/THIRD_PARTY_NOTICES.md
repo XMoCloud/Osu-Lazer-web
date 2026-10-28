@@ -28,6 +28,17 @@ SOFTWARE.
 Existing webosu adaptation credits are retained in README.md. Existing artwork,
 audio, fonts and imported beatmaps retain their respective creators' ownership.
 
+## wosu! motion adaptations
+
+Menu/logo easing, hover/beat motion, scene transition timings and accuracy-ring
+marker placement are adapted from [Mostlime12195/wosu](https://github.com/Mostlime12195/wosu)
+at deployed commit `472396360820c7dabcfd0a11debd0c7cc86de1e1`.
+The adaptations use native DOM, SVG and CSS; no PixiJS code is bundled.
+
+Upstream licence: MIT, Copyright (c) 2015 Drew DeVault.
+The full notice is included in [licenses/wosu-MIT.txt](licenses/wosu-MIT.txt).
+Source links are recorded in [DESIGN_REFERENCES.md](DESIGN_REFERENCES.md).
+
 ## Grade SVG artwork (osu-web)
 
 `assets/grades/GradeSmall-*.svg` are source images from

@@ -1,170 +1,124 @@
-﻿(() => {
-  const audio = window.osuMenuAudio;
-  const intro = document.getElementById('intro');
-  const video = document.getElementById('introVideo');
-  const start = document.getElementById('startOverlay');
-  const main = document.getElementById('main');
-  const logo = document.getElementById('logo');
-  const visual = document.getElementById('logoVisual');
-  const strip = document.getElementById('menuStrip');
-  const top = document.getElementById('topBar');
-  let revealed = false, menuOpen = false, selecting = false, frameId = 0, previous = 0;
-  let hover = 0, hoverVelocity = 0, hoverTarget = 0, press = 1, pressVelocity = 0, pressTarget = 1;
-  let size = 1, sizeVelocity = 0, shiftX = 0, shiftY = 0, logoWidth = 500, width = innerWidth, height = innerHeight;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const sfx = id => { const sound = document.getElementById(id); if (sound) { sound.currentTime = 0; sound.play().catch(() => {}); } };
-  function measure() {
-    width = innerWidth; height = innerHeight;
-    logoWidth = visual.offsetWidth;
+/* Menu motion adapted from wosu! OsuLogo/MenuButton (MIT), rendered with DOM/SVG. */
+(() => {
+  const audio=window.osuMenuAudio,motion=window.osuMotion;
+  const intro=document.getElementById('intro'),video=document.getElementById('introVideo'),start=document.getElementById('startOverlay'),main=document.getElementById('main'),logo=document.getElementById('logo'),visual=document.getElementById('logoVisual'),strip=document.getElementById('menuStrip'),top=document.getElementById('topBar');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let revealed=false,menuOpen=false,selecting=false,suspended=false,frameId=0,previous=0,width=innerWidth,height=innerHeight,logoWidth=500,amplitudeScale=1;
+  const pose={size:1,x:0,y:0},fx={hover:1,press:1};
+  const sfx=id=>{const sound=document.getElementById(id);if(sound){sound.currentTime=0;sound.play().catch(()=>{});}};
+  const iconSVG={
+    play:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
+    import:'<path d="M12 3v11m-4-4 4 4 4-4M3 15v6h18v-6M3 16h4l2 3h6l2-3h4"/>',
+    browse:'<path d="M5 3h14v15H5zM3 6v15h14M14 6v7m0-5 3-1"/><ellipse cx="11.5" cy="13.5" rx="2.5" ry="1.5"/>',
+    exit:'<circle cx="12" cy="12" r="9"/><path d="m8 8 8 8m-8 0 8-8"/>'
+  };
+  const buttons=[...document.querySelectorAll('.menuBtn'),document.getElementById('menuSettings')].map(node=>{
+    const role=[...node.classList].find(name=>iconSVG[name]);
+    if(role){const old=node.querySelector('.menuIcon');old.outerHTML='<svg class="menuIcon" viewBox="0 0 24 24" aria-hidden="true">'+iconSVG[role]+'</svg>';}
+    const glyph=node.querySelector('svg'),holder=document.createElement('span');holder.className='menuGlyph';glyph.replaceWith(holder);holder.append(glyph);
+    return{node,holder,settings:node.id==='menuSettings',width:0,scaleX:1,scaleY:1,y:0,rotation:0,flash:0,hovered:false,rightward:false,token:0};
+  });
+  const tween=(target,props,duration,ease='OutQuint',delay=0)=>motion.tween(target,props,reduced.matches?1:duration,ease,reduced.matches?0:delay);
+  function measure(){width=innerWidth;height=innerHeight;logoWidth=visual.offsetWidth;if(revealed)position();}
+  function position(initial=false){
+    const menuScale=width<=600?.46:.47,menuShift=Math.min(310,width*.16);
+    const target=selecting?{size:.34,x:width/2-logoWidth*.34*.35,y:height/2-logoWidth*.34*.4}:menuOpen?{size:menuScale,x:-menuShift,y:28}:{size:1,x:0,y:0};
+    tween(pose,target,initial?1500:selecting?700:menuOpen?200:800,initial?'OutElastic':selecting?'OutQuint':menuOpen?'In':'OutExpo');
   }
-  function spring(x, velocity, target, dt, stiffness = 140, damping = 17) {
-    velocity += ((target - x) * stiffness - velocity * damping) * dt;
-    return [x + velocity * dt, velocity];
+  function frame(now){
+    frameId=0;if(document.hidden||!revealed||suspended)return;
+    const dt=Math.min(.04,(now-(previous||now))/1000);previous=now;motion.update(now);
+    const beat=window.osuVisualizer.update(now,dt),peak=window.osuVisualizer.peak||0;
+    amplitudeScale+=(1-Math.max(0,peak-.4)*.06-amplitudeScale)*(1-Math.exp(-dt/.06));
+    const scale=pose.size*fx.hover*fx.press*amplitudeScale*(1-.02*beat);
+    visual.style.transform=`translate(-50%, -50%) translate(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px) scale(${scale.toFixed(4)})`;
+    const centre=width/2+pose.x,facadeHalf=logoWidth*pose.size*.4*fx.hover*fx.press;
+    strip.style.setProperty('--menu-start',Math.round(centre+facadeHalf)+'px');
+    const baseWidth=width<=600?width*.18:Math.min(187,Math.max(90,width*.0975));
+    for(const button of buttons){
+      if(button.settings){const content=Math.max(1,150*button.width);strip.style.setProperty('--settings-content-width',content+'px');strip.style.setProperty('--settings-start',(centre-facadeHalf-content)+'px');strip.style.setProperty('--settings-width',(facadeHalf*2+content)+'px');}
+      else button.node.style.width=Math.max(0,baseWidth*button.width)+'px';
+      button.holder.style.transform=`translateY(${button.y.toFixed(2)}px) rotate(${button.rotation.toFixed(2)}deg) scale(${button.scaleX.toFixed(4)},${button.scaleY.toFixed(4)})`;
+      button.node.style.setProperty('--button-flash',button.flash.toFixed(3));
+    }
+    frameId=requestAnimationFrame(frame);
   }
-  function frame(now) {
-    frameId = 0;
-    if (document.hidden || !revealed) return;
-    const dt = Math.min(.032, (now - (previous || now)) / 1000);
-    previous = now;
-    [hover, hoverVelocity] = spring(hover, hoverVelocity, hoverTarget, dt, 110, 15);
-    [press, pressVelocity] = spring(press, pressVelocity, pressTarget, dt, 180, 14);
-    const menuScale = width <= 600 ? .46 : .47;
-    const menuShift = Math.min(310,width*.16);
-    const targetSize = selecting ? .34 : menuOpen ? menuScale : 1;
-    [size, sizeVelocity] = spring(size, sizeVelocity, targetSize, dt, 90, 17);
-    const targetX = selecting ? width / 2 - logoWidth * .34 * .35 : menuOpen ? -menuShift : 0;
-    const targetY = selecting ? height / 2 - logoWidth * .34 * .4 : menuOpen ? 28 : 0;
-    const damping = 1 - Math.exp(-dt * 11);
-    shiftX += (targetX - shiftX) * damping;
-    shiftY += (targetY - shiftY) * damping;
-    const beat = window.osuVisualizer?.update(now, dt) || 0;
-    const energy = Math.max(0,(window.osuVisualizer?.peak || 0)-.4);
-    const scale = reduced.matches ? targetSize : size * (1 + hover * .1) * press * (1 - .024 * beat) * (1-energy*.04);
-    visual.style.transform = `translate(-50%, -50%) translate(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px) scale(${scale.toFixed(4)})`;
-    // The strip follows the settled menu position, not every heartbeat.
-    strip.style.setProperty('--settings-content-width','150px');
-    strip.style.setProperty('--menu-start', `${Math.round(width / 2 - menuShift + logoWidth * menuScale * .4)}px`);
-    strip.style.setProperty('--settings-width',`${Math.round(logoWidth*menuScale*.7+150)}px`);
-    strip.style.setProperty('--settings-start',`${Math.round(width/2-menuShift-logoWidth*menuScale*.43-150)}px`);
-    frameId = requestAnimationFrame(frame);
+  function loop(){if(!frameId&&revealed&&!suspended&&!document.hidden){previous=0;frameId=requestAnimationFrame(frame);}}
+  function setMenu(open){
+    menuOpen=open;strip.classList.toggle('open',open);strip.inert=!open;document.body.classList.toggle('menu-open',open);top.classList.toggle('active',open||selecting);
+    for(const button of buttons){button.hovered=false;++button.token;tween(button,{width:open?1:0,y:0,rotation:0,scaleX:1,scaleY:1},500,'OutExpo');}
+    position();loop();
   }
-  function loop() { if (!frameId && revealed && !document.hidden) { previous = 0; frameId = requestAnimationFrame(frame); } }
-  function setMenu(open) {
-    menuOpen = open;
-    strip.classList.toggle('open', open);
-    strip.inert = !open;
-    document.body.classList.toggle('menu-open', open);
-    top.classList.toggle('active', open || selecting);
+  function reveal(){
+    if(revealed){loop();return;}revealed=true;video.pause();intro.hidden=true;start.classList.remove('active');main.classList.add('active');measure();pose.size=.85;position(true);loop();document.dispatchEvent(new CustomEvent('osu:menu-ready'));
   }
-  function reveal() {
-    if (revealed) return;
-    revealed = true;
-    video.pause();
-    intro.hidden = true;
-    start.classList.remove('active');
-    main.classList.add('active');
-    measure(); loop();
-    document.dispatchEvent(new CustomEvent('osu:menu-ready'));
+  async function openSelection(){
+    reveal();audio.setMode('selection');window.osuBrowse?.close();selecting=true;setMenu(false);document.getElementById('beatmapBrowser').hidden=false;document.body.classList.add('view-beatmaps');top.classList.add('active');
+    await window.osuLibrary.ready;await window.osuLibrary.restore();void window.osuTransitions.selection(true);loop();
   }
-  async function openSelection() {
-    reveal();
-    window.osuBrowse?.close();
-    selecting = true;
-    setMenu(false);
-    document.getElementById('beatmapBrowser').hidden = false;
-    document.body.classList.add('view-beatmaps');
-    top.classList.add('active');
-    await window.osuLibrary.ready;
-    await window.osuLibrary.restore();
+  function leaveSelection(){audio.setMode('menu');selecting=false;document.body.classList.remove('view-beatmaps');document.getElementById('beatmapBrowser').hidden=true;window.osuTransitions.clear();setMenu(true);sfx('sfxBack');}
+  let starting=false;
+  async function begin(){if(starting)return;starting=true;audio.connect();await audio.playTrack(audio.defaultTrack,{seek:false,reason:'intro'});start.classList.remove('active');try{await video.play();}catch{reveal();}}
+  window.osuMenu={openSelection,leaveSelection,reveal,get selecting(){return selecting;},
+    suspend(){suspended=true;cancelAnimationFrame(frameId);frameId=0;fx.hover=fx.press=1;motion.finish(fx);fx.hover=fx.press=1;for(const button of buttons){button.hovered=false;++button.token;}},
+    resume(){suspended=false;window.osuVisualizer.reset();measure();loop();}
+  };
+  start.classList.add('active');start.addEventListener('click',begin,{once:true});start.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')begin();});
+  video.addEventListener('ended',reveal,{once:true});video.addEventListener('error',()=>{if(starting)reveal();},{once:true});
+  logo.addEventListener('mouseenter',()=>{if(!selecting)tween(fx,{hover:1.1},500,'OutElastic');});
+  logo.addEventListener('mouseleave',()=>{tween(fx,{hover:1},500,'OutElastic');tween(fx,{press:1},500,'OutElastic');});
+  logo.addEventListener('pointerdown',event=>{event.preventDefault();tween(fx,{press:.9},1000,'Out');});
+  window.addEventListener('pointerup',()=>tween(fx,{press:1},500,'OutElastic'));
+  logo.addEventListener('click',()=>{
+    audio.connect();if(selecting)return window.osuLibrary.playSelection();setMenu(!menuOpen);sfx(menuOpen?'sfxOpen':'sfxBack');
+    if(!reduced.matches)logo.animate([{filter:'brightness(1.4)'},{filter:'brightness(1)'}],{duration:500,easing:'cubic-bezier(.22,1,.36,1)'});
+  });
+  logo.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();logo.click();}});
+  for(const button of buttons){
+    button.node.addEventListener('mouseenter',()=>{
+      if(!menuOpen)return;button.hovered=true;++button.token;sfx('sfxHover');
+      const beat=window.osuVisualizer.beatAt(audio.current?.timingPoints||[],audio.clock*1000);const until=beat?beat.length-(audio.clock*1000-beat.time):300;
+      tween(button,{width:1.5},500,'OutElastic');tween(button,{rotation:button.rightward?-8:8},until,'InOutSine');tween(button,{scaleX:1.2,scaleY:1.08},until,'Out');
+    });
+    button.node.addEventListener('mouseleave',()=>{button.hovered=false;++button.token;tween(button,{rotation:0,y:0},500,'Out');tween(button,{scaleX:1,scaleY:1},200,'Out');if(menuOpen)tween(button,{width:1},500,'OutElastic');});
+    button.node.addEventListener('pointerdown',()=>tween(button,{flash:.1},1000));
+    button.node.addEventListener('click',()=>{button.flash=.9;tween(button,{flash:0},800,'OutExpo');});
   }
-  function leaveSelection() {
-    selecting = false;
-    document.body.classList.remove('view-beatmaps');
-    document.getElementById('beatmapBrowser').hidden = true;
-    setMenu(true);
-    sfx('sfxBack');
-  }
-  let starting = false;
-  async function begin() {
-    if (starting) return;
-    starting = true;
-    audio.connect();
-    await audio.playTrack(audio.defaultTrack, { seek: false });
-    start.classList.remove('active');
-    try { await video.play(); } catch { reveal(); }
-  }
-  window.osuMenu = { openSelection, leaveSelection, reveal, get selecting() { return selecting; } };
-  const returning = sessionStorage.getItem('osu:autoOpenBeatmaps') === '1';
-  sessionStorage.removeItem('osu:autoOpenBeatmaps');
-  if (returning) {
-    // Never start the intro on a return navigation, including its hidden audio.
-    video.pause(); video.removeAttribute('src'); video.load();
-    reveal();
-    window.addEventListener('DOMContentLoaded', openSelection, { once: true });
-  } else {
-    start.classList.add('active');
-    start.addEventListener('click', begin, { once: true });
-    start.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') begin(); });
-  }
-  video.addEventListener('ended', reveal, { once: true });
-  video.addEventListener('error', () => { if (starting) reveal(); }, { once: true });
-  logo.addEventListener('mouseenter', () => { if (!selecting) hoverTarget = 1; });
-  logo.addEventListener('mouseleave', () => { hoverTarget = 0; pressTarget = 1; });
-  logo.addEventListener('pointerdown', event => { event.preventDefault(); pressTarget = .93; });
-  window.addEventListener('pointerup', () => { pressTarget = 1; });
-  logo.addEventListener('click', () => {
-    audio.connect();
-    if (selecting) return leaveSelection();
-    setMenu(!menuOpen);
-    pressVelocity += 1;
-    sfx(menuOpen ? 'sfxOpen' : 'sfxBack');
-    if (!reduced.matches) {
-      const ripple = document.getElementById('logoRipple');
-      ripple.animate([{ transform: 'scale(1)', opacity: .4 }, { transform: 'scale(1.12)', opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)' });
-      logo.animate([{ filter: 'brightness(1.4)' }, { filter: 'brightness(1)' }], { duration: 500, easing: 'ease-out' });
+  document.addEventListener('osu:beat',event=>{
+    if(suspended||reduced.matches)return;
+    const {length,amplitude,kiai}=event.detail;
+    if(kiai){const ripple=document.getElementById('logoBeatRipple');ripple.getAnimations().forEach(a=>a.cancel());ripple.animate([{opacity:.25*amplitude,transform:'scale(1)'},{opacity:0,transform:'scale(1.3)'}],{duration:800,easing:'cubic-bezier(.22,1,.36,1)'});}
+    for(const button of buttons)if(button.hovered&&menuOpen){
+      const token=++button.token,duration=length/2;button.rightward=!button.rightward;
+      tween(button,{rotation:button.rightward?8:-8},length,'InOutSine');tween(button,{y:-10,scaleX:1.2,scaleY:1.2},duration,'Out');
+      setTimeout(()=>{if(button.token===token&&button.hovered)tween(button,{y:0,scaleX:1.2,scaleY:1.08},duration,'In');},duration);
     }
   });
-  logo.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); logo.click(); } });
-  document.querySelector('.menuBtn.play').onclick = () => { sfx('sfxPlayClick'); openSelection(); };
-  const picker = document.getElementById('importPicker');
-  document.querySelector('.menuBtn.import').onclick = () => picker.click();
-  picker.onchange = () => { if (picker.files.length) window.importFiles(picker.files); picker.value = ''; };
-  document.querySelector('.menuBtn.browse').onclick = () => window.osuBrowse.open();
-  document.querySelector('.menuBtn.exit').onclick = () => {
-    audio.audio.pause();
-    const outro = document.getElementById('outro');
-    outro.hidden = false; outro.classList.add('active');
-    const clip = document.getElementById('outroVideo');
-    const finish = () => { outro.hidden = true; outro.classList.remove('active'); setMenu(true); window.osuToast('Thanks for playing! You can close this tab, or play another map.'); };
-    clip.onended = finish;
-    clip.play().catch(finish);
+  document.querySelector('.menuBtn.play').onclick=()=>{sfx('sfxPlayClick');void openSelection();};
+  const picker=document.getElementById('importPicker');document.querySelector('.menuBtn.import').onclick=()=>picker.click();picker.onchange=()=>{if(picker.files.length)window.importFiles(picker.files);picker.value='';};
+  document.querySelector('.menuBtn.browse').onclick=()=>window.osuBrowse.open();
+  let exiting=false;
+  document.querySelector('.menuBtn.exit').onclick=()=>{
+    if(exiting)return;exiting=true;audio.suspend();
+    const outro=document.getElementById('outro'),clip=document.getElementById('outroVideo');outro.hidden=false;outro.classList.add('active');
+    let finished=false;
+    const finish=()=>{
+      if(finished)return;finished=true;clip.pause();
+      // Browsers allow this for script-opened tabs. A normally opened tab may
+      // refuse; restore the UI instead of leaving the user behind the outro.
+      try{window.close();}catch{}
+      setTimeout(()=>{if(window.closed)return;exiting=false;outro.hidden=true;outro.classList.remove('active');audio.setMode('menu');setMenu(true);audio.next(1);window.osuToast('Your browser prevented this tab from closing. You can close it manually.');},100);
+    };
+    clip.onended=finish;clip.onerror=finish;clip.currentTime=0;clip.play().catch(finish);
   };
-  for (const button of document.querySelectorAll('.menuBtn')) button.addEventListener('mouseenter', () => sfx('sfxHover'));
-  document.querySelector('.backButton').onclick = leaveSelection;
-  document.getElementById('localRandom').onclick = () => window.osuLibrary.random();
-  document.getElementById('localBrowse').onclick = () => window.osuBrowse.open();
-  document.getElementById('localOptions').onclick = event => window.osuShell.openSettings(event.currentTarget);
-  for(const [id,icon] of [['localOptions','settings'],['localRandom','shuffle'],['localBrowse','folder'],['localPlay','play']]) document.getElementById(id).querySelector('.actionIcon').innerHTML=window.osuIcons[icon];
-  document.getElementById('localPlay').onclick = () => window.osuLibrary.playSelection();
-  document.getElementById('ctrlPrev').onclick = () => audio.next(-1);
-  document.getElementById('ctrlNext').onclick = () => audio.next(1);
-  document.getElementById('ctrlToggle').onclick = () => audio.toggle();
-  document.getElementById('menuHome').onclick = () => { window.osuMusicPlayer.close(); if(selecting)leaveSelection();else setMenu(!menuOpen); };
-  document.addEventListener('osu:beat',event=>{
-    if(reduced.matches)return;
-    const ripple=document.getElementById('logoBeatRipple');
-    ripple.getAnimations().forEach(animation=>animation.cancel());
-    const strength=event.detail.amplitude;
-    ripple.animate([{opacity:strength*.18,transform:'scale(1)'},{opacity:0,transform:`scale(${1+.06*strength})`}],{duration:event.detail.length,easing:'cubic-bezier(.22,1,.36,1)'});
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || document.body.classList.contains('browse-open') || document.body.classList.contains('shell-open') || document.body.classList.contains('results-visible')) return;
-    if (!revealed) { if (starting) reveal(); return; }
-    if (selecting) leaveSelection(); else setMenu(!menuOpen);
-  });
-  document.addEventListener('visibilitychange', () => { document.body.classList.toggle('page-hidden',document.hidden); if (document.hidden) { cancelAnimationFrame(frameId); frameId = 0; } else loop(); });
-  window.addEventListener('resize', measure);
-  const updateClock = () => { document.getElementById('clock').textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }); };
-  updateClock(); setInterval(updateClock, 1000);
-  window.addEventListener('pagehide', () => cancelAnimationFrame(frameId));
+  document.querySelector('.backButton').onclick=leaveSelection;
+  document.getElementById('localRandom').onclick=()=>window.osuLibrary.random();document.getElementById('localBrowse').onclick=()=>window.osuBrowse.open();document.getElementById('localPlay').onclick=()=>window.osuLibrary.playSelection();
+  for(const[id,icon]of[['localRandom','shuffle'],['localBrowse','folder'],['localPlay','play']])document.getElementById(id).querySelector('.actionIcon').innerHTML=window.osuIcons[icon];
+  document.getElementById('ctrlPrev').onclick=()=>audio.next(-1);document.getElementById('ctrlNext').onclick=()=>audio.next(1);document.getElementById('ctrlToggle').onclick=()=>audio.toggle();
+  document.getElementById('menuHome').onclick=()=>{window.osuMusicPlayer.close();if(window.osuApp?.busy){void window.osuApp.quit();return;}if(selecting)leaveSelection();else setMenu(!menuOpen);};
+  document.addEventListener('keydown',event=>{if(event.key!=='Escape'||window.osuApp?.busy||document.body.classList.contains('browse-open')||document.body.classList.contains('shell-open')||document.body.classList.contains('gaming'))return;if(!revealed){if(starting)reveal();return;}if(selecting)leaveSelection();else setMenu(!menuOpen);});
+  document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('page-hidden',document.hidden);if(document.hidden){cancelAnimationFrame(frameId);frameId=0;}else loop();});
+  window.addEventListener('pageshow',()=>{frameId=0;loop();});window.addEventListener('resize',measure);
+  const updateClock=()=>{document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'});};updateClock();setInterval(updateClock,1000);
+  window.addEventListener('pagehide',()=>{cancelAnimationFrame(frameId);frameId=0;});
 })();

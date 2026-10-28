@@ -19,14 +19,15 @@ const set = id => ({ id: Number(id), title: id === '42' ? 'Browser download fixt
   try {
     const context = await browser.newContext({viewport:{width:1920,height:1080}});
     const page = await context.newPage();
-    const errors = [], downloads = new Map();
+    const errors = [], downloads = new Map(), variants = new Map();
     page.on('pageerror', error => {errors.push(error.stack);console.error('Browser:',error.message);});
     await page.route('**/api/v2/s/*',route=>route.fulfill({json:set(route.request().url().split('/').pop())}));
     await page.route('**/api/v2/search?*',route=>route.fulfill({json:[set('42'),set('1011011')]}));
-    await page.route('**/beatmaps/download/full/*',route=>{
-      const id=route.request().url().split('/').pop(); downloads.set(id,(downloads.get(id)||0)+1);
+    await page.route('**/api/v1/hinai/d/*',route=>{
+      const variant=route.request().url().split('/').pop(),id=variant.replace(/n$/,''); downloads.set(id,(downloads.get(id)||0)+1);variants.set(id,variant);
       return route.fulfill({body:archive,contentType:'application/octet-stream'});
     });
+    await page.route('**/v3/osu/music/preview/*',route=>route.fulfill({body:fs.readFileSync(path.join(process.cwd(),'hitsounds/Trinagles.mp3')),contentType:'audio/mpeg'}));
     await page.goto(base);
     assert.equal(await page.locator('#skipIntro').count(),0);
     await page.locator('#startOverlay').click();
@@ -35,10 +36,12 @@ const set = id => ({ id: Number(id), title: id === '42' ? 'Browser download fixt
     await page.waitForFunction(()=>window.osuLibrary.maps.size===11,null,{timeout:45000}).catch(async error=>{console.error(await page.evaluate(()=>({maps:window.osuLibrary?.maps.size,notifications:document.getElementById('notificationHistory')?.innerText,starter:document.getElementById('starterText')?.textContent})));throw error;});
     assert.equal(downloads.size,11,'all configured starter sets install');
     assert.ok([...downloads.values()].every(count=>count===1),'starter installs deduplicate');
+    assert.equal(variants.get('1011011'),'1011011','tutorial keeps the full archive');
+    assert.ok([...variants].every(([id,variant])=>id==='1011011'||variant===id+'n'),'other starters omit video during transfer');
     assert.equal(await page.evaluate(()=>window.osuLibrary.maps.get('1011011').difficulties[0].od),0);
     await page.waitForFunction(()=>document.querySelector('#spectrum-bars').getAttribute('d')?.length>100);
     await page.screenshot({path:path.join(os.tmpdir(),'osu-final-menu.png')});
-    await page.locator('#logo').click();
+    await page.locator('#logo').click({force:true});
     await page.getByRole('button',{name:'Browse',exact:true}).first().click();
     await page.waitForSelector('.onlineMapCard');
     assert.equal(await page.locator('.onlineMapCard').count(),2);
@@ -65,11 +68,11 @@ const set = id => ({ id: Number(id), title: id === '42' ? 'Browser download fixt
     await page.screenshot({path:path.join(os.tmpdir(),'osu-final-selection.png')});
     await page.locator('.backButton').click();
     await page.waitForTimeout(400);
-    await page.locator('#logo').click();
+    await page.locator('#logo').click({force:true});
     await page.waitForTimeout(400);
     await page.evaluate(()=>osuVolume.set(.41));
     await page.locator('#tutorialTile').click();
-    await page.waitForURL('**/game.html?**');
+    await page.waitForFunction(()=>window.osuApp.phase==='playing');
     await page.waitForFunction(()=>window.playback?.started,null,{timeout:30000});
     assert.equal(await page.evaluate(()=>game.masterVolume),.41,'gameplay uses the saved master volume');
     assert.ok(await page.evaluate(()=>Math.abs(playback.osu.audio.gain.gain.value-.41)<.00001));
@@ -88,18 +91,38 @@ const set = id => ({ id: Number(id), title: id === '42' ? 'Browser download fixt
     await page.waitForTimeout(7500);
     await page.screenshot({path:path.join(os.tmpdir(),'osu-final-tutorial.png')});
     await page.keyboard.press('Escape');
+    await page.evaluate(()=>{window.beatsAfterReturn=0;document.addEventListener('osu:beat',()=>beatsAfterReturn++);});
     await page.locator('#pausebtn-quit').click();
-    await page.waitForURL('**/index.html');
+    await page.waitForFunction(()=>window.osuApp.phase==='menu');
+    assert.equal(new URL(page.url()).pathname,'/','gameplay returns without document navigation');
     await page.waitForSelector('.mapSet.selected');
     assert.equal(await page.evaluate(()=>document.getElementById('intro').hidden&&document.getElementById('introVideo').paused),true);
     await page.waitForTimeout(400);
+    await page.waitForFunction(()=>beatsAfterReturn>0);
+    assert.equal(await page.evaluate(()=>osuMenuAudio.current.mapId),'1011011');
     assert.equal(downloads.get('1011011'),1,'returning does not download an installed starter again');
+    // Launch from selection as well: its completed exit animations must be
+    // removed before the menu and cookie are drawn again.
+    await page.evaluate(()=>osuLibrary.selectSet('42','2116202',{center:true}));await page.waitForTimeout(900);
+    await page.locator('.mapSet.selected .difficultyBox.extended').click();
+    await page.waitForFunction(()=>osuApp.phase==='playing'&&playback.started);
+    await page.keyboard.press('Escape');await page.locator('#pausebtn-quit').click();
+    await page.waitForFunction(()=>osuApp.phase==='menu');await page.waitForTimeout(1000);
+    const visible=await page.evaluate(()=>['logoVisual','beatmapInfoBox'].every(id=>getComputedStyle(document.getElementById(id)).opacity==='1')&&getComputedStyle(document.querySelector('.beatmapListContainer')).opacity==='1');
+    assert.ok(visible,'menu panels and logo recover their opacity after a selection-launched map');
+    await page.evaluate(()=>osuLibrary.selectSet('1011011','2116202',{center:true}));
+    await page.waitForTimeout(900);
+    await page.locator('.mapSet:not(.selected) > .beatmapItem').first().click();
+    assert.notEqual(await page.locator('.mapSet.selected').getAttribute('data-id'),'1011011','another map remains selectable after quit');
+    await page.locator('.backButton').click();await page.waitForTimeout(1000);
+    assert.equal(await page.locator('#logoVisual').evaluate(node=>getComputedStyle(node).opacity),'1','main-menu logo remains visible after quit');
+    await page.getByRole('button',{name:'Play',exact:true}).first().click();await page.waitForTimeout(900);
     assert.deepEqual(errors,[],'no uncaught browser errors');
     await page.setViewportSize({width:390,height:844});
     await page.locator('#localBrowse').click();
     await page.waitForTimeout(450);
     assert.ok(await page.locator('.browsePanel').evaluate(node=>node.getBoundingClientRect().right<=innerWidth));
     await page.screenshot({path:path.join(os.tmpdir(),'osu-final-mobile.png')});
-    console.log('PASS: all 11 starter installs, deduplication, search, preview, download, selection, tutorial storyboard/voices, pause, retry, quit, intro bypass and mobile overlay.');
+    console.log('PASS: starter video modes, deduplication, search, preview, download, selection, tutorial, pause/retry, repeated quit with visible panels/logo, intro bypass and mobile overlay.');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -165,7 +165,7 @@
   }
   function launch(map, diff) {
     window.osuMenuAudio?.stopPreview(false);
-    location.href = 'game.html?' + new URLSearchParams({ map: map.id, diff: diff.name, bid: diff.bid || '' });
+    return window.osuApp.play(map,diff);
   }
   function updateInfo(map, diff) {
     const box = document.getElementById('beatmapInfoBox');
@@ -203,6 +203,15 @@
       row.append(rank,avatar,middle,combo,accuracy,right,grade);scores.append(row);
     });
   }
+  function revealSelectedDifficulty(){
+    requestAnimationFrame(()=>{
+      if(!document.body.classList.contains('view-beatmaps')||document.body.classList.contains('gaming'))return;
+      const row=list.querySelector('.mapSet.selected .difficultyBox.extended');if(!row)return;
+      const bounds=list.getBoundingClientRect(),rect=row.getBoundingClientRect();
+      const delta=rect.top<bounds.top+12?rect.top-bounds.top-12:rect.bottom>bounds.bottom-12?rect.bottom-bounds.bottom+12:0;
+      if(delta)list.scrollTo({top:list.scrollTop+delta,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    });
+  }
   function selectDifficulty(map, diff) {
     selectedBid = String(diff.bid || diff.name);
     list.querySelectorAll('.difficultyBox').forEach(box => {
@@ -211,6 +220,7 @@
       box.setAttribute('aria-pressed', String(selected));
     });
     updateInfo(map, diff);
+    revealSelectedDifficulty();
   }
   function selectSet(id, bid, { center = false, silent = false } = {}) {
     const map = maps.get(String(id));
@@ -230,7 +240,7 @@
     const diff = map.difficulties.find(d => String(d.bid || d.name) === String(bid)) || map.difficulties.find(d => d.bid === map.preferredBid) || map.difficulties[0];
     selectDifficulty(map, diff);
     window.currentPlayingMap = map;
-    if (changed && !silent && media(map).audio) window.osuMenuAudio?.playTrack({ src: media(map).audio, cover: media(map).cover, artist: map.artist, title: map.title, previewTime: Math.max(0, map.previewTime || 0) / 1000, timingPoints: map.timingPoints || diff.timingPoints || [], effectPoints: map.effectPoints || diff.effectPoints || [] });
+    if (changed && !silent && media(map).audio) window.osuMenuAudio?.playMap(map.id,{seek:document.body.classList.contains('view-beatmaps')});
     const background = document.querySelector('.pageBackground');
     if (changed && background && media(map).cover) {
       background.style.backgroundImage = `url("${media(map).cover}")`;
@@ -263,7 +273,7 @@
   }
   function add(map) {
     maps.set(String(map.id), map);
-    window.osuMenuAudio?.registerTrack(map.id, { src: media(map).audio, cover: media(map).cover, artist: map.artist, title: map.title, previewTime: Math.max(0, map.previewTime || 0) / 1000, timingPoints: map.timingPoints || [], effectPoints: map.effectPoints || [] });
+    window.osuMenuAudio?.registerTrack(map.id, { src: media(map).audio, cover: media(map).cover, artist: map.artist, title: map.title, previewTime: Math.max(0, map.previewTime || 0) / 1000, timingPoints: map.timingPoints?.length ? map.timingPoints : map.difficulties[0]?.timingPoints || [], effectPoints: map.effectPoints?.length ? map.effectPoints : map.difficulties[0]?.effectPoints || [] });
     const previous = list.querySelector(`.mapSet[data-id="${CSS.escape(String(map.id))}"]`);
     if (previous) previous.replaceWith(createSet(map));
     else list.append(createSet(map));
@@ -271,18 +281,22 @@
   }
   const ready = window.osuMapStore.getAllMaps().then(all => { all.forEach(add); return all; }).catch(error => { window.osuToast?.('Your map library could not be opened: ' + error.message); return []; });
   window.osuLibrary = {
-    ready, maps, selectSet, playSelection() { const map = maps.get(selectedId); const diff = map?.difficulties.find(d => String(d.bid || d.name) === selectedBid); if (diff) launch(map, diff); },
+    ready, maps, selectSet,
+    async refresh(){const all=await window.osuMapStore.getAllMaps();all.forEach(add);return all;},
+    get selection(){const map=maps.get(selectedId);return map?{map,diff:map.difficulties.find(d=>String(d.bid||d.name)===selectedBid)}:null;},
+    playSelection() { const map = maps.get(selectedId); const diff = map?.difficulties.find(d => String(d.bid || d.name) === selectedBid); if (diff) launch(map, diff); },
     random() { const visible = [...list.children].filter(node => !node.hidden); if (visible.length) selectSet(visible[Math.floor(Math.random() * visible.length)].dataset.id, null, { center: true }); },
     async restore() {
       await ready;
       let pending;
       try { pending = JSON.parse(sessionStorage.getItem('osu:autoSelectMap') || 'null'); } catch { /* ignore obsolete navigation state */ }
       sessionStorage.removeItem('osu:autoSelectMap');
-      const id = pending?.mapId || selectedId || maps.keys().next().value;
+      const id = pending?.mapId || window.osuMenuAudio?.current?.mapId || selectedId || maps.keys().next().value;
       if (id) selectSet(id, pending?.diffBid, { center: true });
       else list.replaceChildren(element('div', 'libraryEmpty', 'Your starter maps are downloading. You can also Browse or Import your own maps.'));
     }
   };
+  document.addEventListener('osu:track-changed',event=>{const id=event.detail.mapId;if(id&&String(id)!==selectedId&&maps.has(String(id))&&window.osuMenuAudio.mode!=='gameplay')selectSet(id,null,{silent:true,center:document.body.classList.contains('view-beatmaps')});});
   document.addEventListener('osu:map-installed', event => {
     list.querySelector('.libraryEmpty')?.remove();
     add(event.detail);
@@ -292,7 +306,7 @@
   list.addEventListener('scroll', positionCarousel, { passive: true });
   window.addEventListener('resize',()=>{positionCarousel();if(document.body.classList.contains('view-beatmaps'))document.documentElement.style.setProperty('--selection-info-bottom',document.getElementById('beatmapInfoBox').getBoundingClientRect().bottom+'px');});
   document.addEventListener('keydown', event => {
-    if (!document.body.classList.contains('view-beatmaps') || document.body.classList.contains('browse-open') || document.body.classList.contains('shell-open') || document.body.classList.contains('results-visible') || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+    if (!document.body.classList.contains('view-beatmaps') || document.body.classList.contains('browse-open') || document.body.classList.contains('shell-open') || document.body.classList.contains('results-visible') || document.body.classList.contains('gaming') || window.osuApp?.busy || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
     if (event.key === 'Enter') { event.preventDefault(); window.osuLibrary.playSelection(); return; }
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();

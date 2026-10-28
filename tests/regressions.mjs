@@ -81,7 +81,7 @@ function serviceFixture(fetchImpl) {
     fetch:fetchImpl, AbortController, DOMException, CustomEvent, File, Response, Uint8Array, URL, URLSearchParams, setTimeout, clearTimeout, console
   };
   vm.runInNewContext(fs.readFileSync(new URL('../scripts/loaders/beatmapService.js',import.meta.url),'utf8'),context);
-  return {service:context.window.osuDownloads,stored,events};
+  return {service:context.window.osuDownloads,beatmaps:context.window.osuBeatmaps,stored,events};
 }
 const archiveResponse = () => new Response(new Uint8Array([80,75,3,4,...Array(18).fill(0)]),{headers:{'content-length':'22'}});
 test('concurrent requests for the same map share one download and save', async () => {
@@ -111,6 +111,23 @@ test('provider errors leave downloads retryable', async () => {
   assert.equal((await service.install('3',{metadata:{id:3}})).id,'3');
 });
 
+test('no-video downloads retain their mode when a provider fails',async()=>{
+  const urls=[];
+  const {service}=serviceFixture(async url=>{urls.push(url);return urls.length===1?new Response('',{status:503}):archiveResponse();});
+  await service.install('1627313',{metadata:{id:1627313},includeVideo:false});
+  assert.deepEqual(urls,['https://mirror.hinamizawa.ai/api/v1/hinai/d/1627313n','https://dl.sayobot.cn/beatmaps/download/novideo/1627313']);
+});
+
+test('tutorial/full downloads and CORS-enabled preview URLs retain the set ID',async()=>{
+  const urls=[];
+  const {service,beatmaps}=serviceFixture(async url=>{urls.push(url);return archiveResponse();});
+  await service.install('1011011',{metadata:{id:1011011},includeVideo:true});
+  assert.equal(urls[0],'https://mirror.hinamizawa.ai/api/v1/hinai/d/1011011');
+  const set=beatmaps.normalize({id:1011011,preview_url:'//b.ppy.sh/preview/1011011.mp3'});
+  assert.equal(set.preview_url,'https://mirror.hinamizawa.ai/v3/osu/music/preview/1011011');
+  assert.equal(set.preview_fallback,'https://b.ppy.sh/preview/1011011.mp3');
+});
+
 test('logo beat phase stays aligned to the audio clock and tempo changes', () => {
   const node=()=>({setAttribute(){},append(){}});
   const context={window:{},document:{getElementById:node,createElementNS:node,addEventListener(){}},matchMedia:()=>({matches:false}),Float32Array};
@@ -122,7 +139,7 @@ test('logo beat phase stays aligned to the audio clock and tempo changes', () =>
     assert.equal(beatAt(points,time).strength,1);
     assert.equal(beatAt(points,time).time,time);
     assert.ok(beatAt(points,time+100).strength<1);
-    assert.ok(beatAt(points,time-30).strength>beatAt(points,time-60).strength);
+    assert.ok(beatAt(points,time-30).strength<beatAt(points,time-60).strength,'recovery continues until the next beat, without an early pulse');
   }
   assert.equal(beatAt(points,751015).time,751015);
   assert.equal(beatAt(points,751015).length,500);
@@ -156,4 +173,73 @@ test('captured mouse deltas apply sensitivity consistently to aim coordinates',(
     for(const handler of fixture.listeners.get('mousemove'))handler({type:'mousemove',movementX:10,movementY:-15});
     assert.equal(fixture.game.mouseX,276);assert.equal(fixture.game.mouseY,162);
   }finally{globalThis.document=previousDocument;globalThis.gfx=previousGfx;}
+});
+
+function musicFixture(){
+  class Events{
+    listeners=new Map();
+    addEventListener(type,handler,options={}){if(!this.listeners.has(type))this.listeners.set(type,new Set());this.listeners.get(type).add({handler,once:options.once});}
+    removeEventListener(type,handler){for(const item of this.listeners.get(type)||[])if(item.handler===handler)this.listeners.get(type).delete(item);}
+    fire(type,values={}){for(const item of [...this.listeners.get(type)||[]]){if(item.once)this.listeners.get(type).delete(item);item.handler({type,...values});}}
+    dispatchEvent(event){this.fire(event.type,event);}
+  }
+  const media=[];
+  class Media extends Events{
+    constructor(){super();media.push(this);}
+    paused=true;currentTime=0;duration=120;readyState=0;played=[];
+    set src(value){this._src=value;this.currentTime=0;this.readyState=0;queueMicrotask(()=>{this.readyState=1;this.fire('loadedmetadata');});}
+    get src(){return this._src;}
+    getAttribute(){return this._src;}
+    async play(){await Promise.resolve();this.paused=false;this.played.push(this.src);this.fire('play');}
+    pause(){this.paused=true;this.fire('pause');}
+  }
+  class Context{
+    state='running';currentTime=0;closed=0;
+    createGain(){return {gain:{value:1,cancelAndHoldAtTime(){},linearRampToValueAtTime(value){this.value=value;}},connect(){}};}
+    createAnalyser(){return{connect(){}};}createMediaElementSource(){return{connect(){}};}
+    async resume(){this.state='running';}close(){this.closed++;this.state='closed';}
+  }
+  const audio=new Media(),win=new Events(),doc=new Events(),changes=[];
+  win.AudioContext=Context;win.osuVolume={value:.38};
+  doc.getElementById=id=>id==='bgm'?audio:{classList:{toggle(){}},setAttribute(){}};
+  doc.addEventListener('osu:track-changed',event=>changes.push(event.detail));
+  const context={window:win,document:doc,Audio:Media,CustomEvent:class{constructor(type,options={}){this.type=type;this.detail=options.detail;}},setTimeout:callback=>setTimeout(callback,0)};
+  vm.runInNewContext(fs.readFileSync(new URL('../scripts/UI/menuAudio.js',import.meta.url),'utf8'),context);
+  const music=win.osuMenuAudio;
+  for(const id of ['a','b','c'])music.registerTrack(id,{src:id+'.mp3',title:id,previewTime:42,timingPoints:[{offset:0,beatLength:500}]});
+  return {music,audio,preview:media[1],directPreview:media[2],win,doc,changes};
+}
+test('intro music never re-enters the library playlist and menu tracks start at zero',async()=>{
+  const {music,audio}=musicFixture();await music.playTrack(music.defaultTrack,{seek:false});
+  await music.next(1);assert.equal(music.current.mapId,'a');assert.equal(audio.currentTime,0);assert.equal(music.introRetired,true);
+  await music.playTrack(music.defaultTrack,{seek:false});assert.equal(music.current.mapId,'a');
+  await music.next(1);await music.next(1);await music.next(1);assert.equal(music.current.mapId,'a');assert.equal(audio.played.filter(src=>src.includes('Trinagles')).length,1);
+});
+test('selection controls announce the matching map and selection looping uses its preview',async()=>{
+  const {music,audio,changes}=musicFixture();music.setMode('selection');await music.playMap('b');
+  assert.equal(audio.currentTime,42);await music.next(1);assert.equal(music.current.mapId,'c');assert.equal(changes.at(-1).mapId,'c');
+  await music.next(1,{automatic:true});assert.equal(music.current.mapId,'c');assert.equal(audio.currentTime,42);
+  music.setMode('menu');await music.next(1,{automatic:true});assert.equal(music.current.mapId,'a');assert.equal(audio.currentTime,0);
+});
+test('rapid song changes only commit the newest request',async()=>{
+  const {music,audio}=musicFixture();await music.playMap('a');
+  const previous=music.playMap('b'),latest=music.playMap('c');await Promise.all([previous,latest]);
+  assert.equal(music.current.mapId,'c');assert.equal(audio.played.includes('b.mp3'),false);
+});
+test('gameplay handoff cancels queued previews and page restoration keeps the audio graph',async()=>{
+  const {music,audio,preview,win}=musicFixture();await music.playMap('a');
+  const pending=music.playPreview({id:'online',preview_url:'online.mp3'});music.suspend();await pending;
+  assert.equal(audio.paused,true);assert.equal(preview.paused,true);assert.equal(music.mode,'gameplay');
+  audio.fire('ended');await new Promise(resolve=>setTimeout(resolve,5));assert.equal(music.current.mapId,'a');
+  const graph=music.context;win.fire('pagehide',{persisted:true});win.fire('pageshow',{persisted:true});assert.equal(graph.closed,0);
+  music.setMode('selection');await music.playMap('a');assert.equal(music.context,graph);assert.equal(audio.paused,false);
+});
+
+test('a failed CORS preview falls back to native playback and honors master volume',async()=>{
+  const {music,audio,preview,directPreview,win}=musicFixture();await music.playMap('a');
+  preview.play=async()=>{throw new Error('CORS preview unavailable');};
+  await music.playPreview({id:'123',preview_url:'proxy.ogg',preview_fallback:'official.ogg'});
+  assert.equal(directPreview.src,'official.ogg');assert.equal(directPreview.paused,false);assert.equal(audio.paused,true);assert.equal(music.playing,true);assert.equal(directPreview.volume,.38);
+  win.fire('osu:volume-changed',{detail:{value:.2}});assert.equal(directPreview.volume,.2);
+  music.suspend();assert.equal(directPreview.paused,true);assert.equal(music.playing,false);
 });

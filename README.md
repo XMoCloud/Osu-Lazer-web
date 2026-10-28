@@ -8,7 +8,8 @@ There is no build step and no JavaScript framework or runtime dependency.
 The main menu now includes **Browse**, an osu!lazer-style beatmap listing with
 search, song previews, full-archive downloads, cancellation and local installation.
 Eleven starter mapsets download in the background on first use, with the tutorial
-first. Installed maps persist in IndexedDB. The tutorial tile launches the supplied
+first. Ordinary starters omit video to save download time; the tutorial keeps
+its full archive. Installed maps persist in IndexedDB. The tutorial tile launches the supplied
 `new beginnings` tutorial, including its storyboard, voice samples and hit feedback.
 Gameplay also supports background video when the archive and browser codec allow it.
 
@@ -24,6 +25,16 @@ input, cursor size and sensitivity. The notification bell opens history and
 running downloads; popups appear beneath the toolbar at the top right. Results
 show the current play alongside earlier local scores, ordered highest first,
 with vector grade artwork and detailed hit counts for new plays.
+
+Menu, loading, gameplay and results share `index.html`; the engine loads on
+demand. Music controls follow the selected map, main-menu tracks start from the
+beginning, and Triangles retires after the intro. Arrow navigation keeps the
+selected difficulty visible. Native SVG menu icons and motion adapt the
+[wosu! reference](https://github.com/Mostlime12195/wosu); see the
+[attributions](docs/THIRD_PARTY_NOTICES.md). No JavaScript framework is included.
+Downloads use hinai first with alternate mirrors on failure. Browse previews use
+a CORS-compatible endpoint with native official-clip fallback. Exit attempts to
+close the tab after the outro; browsers may refuse for manually opened tabs.
 
 See [testing and browser compatibility](docs/TESTING.md) for checks, media support
 and development-only test instructions. Run the dependency-free regression suite

@@ -300,12 +300,16 @@ import Storyboard from "./Storyboard.js";
       
       self.storyboard = new Storyboard(self, host);
       self.osu.onready = async function () {
+        if(self.destroyed)return;
         await self.storyboard.load();
         if (self.destroyed) return;
         self.endTime = Math.max(self.endTime, self.storyboard.endTime);
         self.scoreOverlay.totalDurationMs = self.endTime;
         self.loadingMenu.hide();
         self.audioReady = true;
+        if(self.game.prepareGameplay)await self.game.prepareGameplay();
+        if(self.destroyed)return;
+        host.style.opacity='';
         if (self.onload) self.onload();
         self.start();
 
@@ -1042,8 +1046,7 @@ import Storyboard from "./Storyboard.js";
                 try { fm.setAttribute("hidden", ""); } catch (e) {}
                 try { document.getElementById("pause-menu").setAttribute("hidden", ""); } catch (e) {}
                 try { self.game.paused = false; self.osu?.audio?.pause?.(); } catch (e) {}
-                try { self.destroy(); } catch (e) {}
-                if (window.quitGame) window.quitGame();
+                self.quit();
               };
             }
           }
@@ -1126,6 +1129,7 @@ import Storyboard from "./Storyboard.js";
         self.osu.audio.play(800 + self.wait);
       };
       this.retry = function () {
+        document.dispatchEvent(new CustomEvent('osu:results-retry'));
         if (!self.game.paused) { self.osu.audio.pause(); self.game.paused = true; }
         self.destroy();
         window.osuSettings?.applyToGame(self.game);
@@ -1143,6 +1147,7 @@ import Storyboard from "./Storyboard.js";
         });
       };
       this.quit = function () {
+        if(window.osuApp)return window.osuApp.quit();
         try { self.osu?.audio?.pause?.(); } catch (e) {}
         try { self.destroy(); } catch (e) {}
         if (window.quitGame) window.quitGame();

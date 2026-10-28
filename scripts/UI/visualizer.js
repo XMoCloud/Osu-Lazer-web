@@ -12,20 +12,17 @@
   }
   const values=new Float32Array(200),cos=new Float32Array(200),sin=new Float32Array(200);
   for(let i=0;i<200;i++){cos[i]=Math.cos(i*Math.PI/100);sin[i]=Math.sin(i*Math.PI/100);}
-  let bins,wave,offset=0,lastSample=-Infinity,lastBeatKey='',peak=0;
+  let bins,wave,offset=0,lastSample=-Infinity,lastBeatKey='',peak=0,bassAverage=0,lastOnset=-Infinity,onsetCount=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function pointAt(points,time){let point=points[0];for(const candidate of points){if(candidate.offset>time)break;point=candidate;}return point;}
   function beatAt(points,time){
     const timing=pointAt(points,time);
     if(!timing?.beatLength || timing.beatLength<=0)return null;
     const length=timing.beatLength;
-    // Begin compressing 60 ms before the beat, reaching the minimum exactly on it.
-    const index=Math.floor((time+60-timing.offset)/length);
+    const index=Math.floor((time-timing.offset)/length);
     const beatTime=timing.offset+index*length;
-    const elapsed=time-beatTime;
-    let strength;
-    if(elapsed<0){const t=Math.max(0,(elapsed+60)/60);const previous=Math.pow(Math.max(0,1-(length-60)/(2*length)),5);strength=previous+(1-previous)*(1-(1-t)**2);}
-    else strength=Math.pow(Math.max(0,1-elapsed/(2*length)),5);
+    const elapsed=Math.max(0,time-beatTime);
+    const strength=Math.pow(Math.max(0,1-elapsed/(2*length)),5);
     return {index,time:beatTime,length,strength,key:`${timing.offset}:${length}:${index}`};
   }
   window.osuVisualizer={
@@ -35,7 +32,7 @@
       if(document.hidden || document.body.classList.contains('gaming') || !analyser)return 0;
       if(!bins || bins.length!==analyser.frequencyBinCount){bins=new Float32Array(analyser.frequencyBinCount);wave=new Float32Array(analyser.fftSize);}
       const time=audio.clock*1000;
-      const beat=beatAt(audio.current?.timingPoints||[],time);
+      let beat=beatAt(audio.current?.timingPoints||[],time);
       const effect=pointAt(audio.current?.effectPoints||[],time);
       const kiai=Boolean(effect?.kiai);
       this.kiai=kiai;
@@ -43,6 +40,10 @@
         analyser.getFloatFrequencyData(bins);analyser.getFloatTimeDomainData(wave);
         let maximum=0;for(const sample of wave)maximum=Math.max(maximum,Math.abs(sample));
         peak=audio.playing?Math.min(1,maximum*2.4):0;this.peak=peak;
+        let bass=0;for(let i=1;i<9;i++)if(Number.isFinite(bins[i]))bass=Math.max(bass,Math.pow(10,bins[i]/20)*12);
+        bassAverage+=(bass-bassAverage)*(1-Math.exp(-.05/.3));
+        if(!beat&&audio.playing&&bass>.35&&bass>bassAverage*1.25&&time-lastOnset>280){lastOnset=time;onsetCount++;}
+
         for(let i=0;i<200;i++){
           // Preserve linear FFT peaks. Display gain accounts for browser FFT normalization
           // and the quiet bundled menu recording; it does not lift the noise floor.
@@ -52,9 +53,10 @@
         }
         offset=(offset+5)%200;lastSample=now;
       }
+      if(!beat&&Number.isFinite(lastOnset))beat={length:500,strength:Math.pow(Math.max(0,1-(time-lastOnset)/1000),5),key:'onset:'+onsetCount,index:onsetCount};
       if(beat && audio.playing && beat.key!==lastBeatKey){
         lastBeatKey=beat.key;
-        document.dispatchEvent(new CustomEvent('osu:beat',{detail:{...beat,amplitude:Math.min(1,.4+peak),kiai}}));
+        document.dispatchEvent(new CustomEvent('osu:beat',{detail:{...beat,amplitude:Math.max(.4,Math.min(1,peak*1.4)),kiai}}));
       }
       let d='';
       for(let i=0;i<200;i++){
@@ -65,9 +67,10 @@
         d+=`M${(cos[i]*480).toFixed(1)},${(sin[i]*480).toFixed(1)}L${(cos[i]*end).toFixed(1)},${(sin[i]*end).toFixed(1)}`;
       }
       path.setAttribute('d',d);
-      return reduced.matches || !audio.playing ? 0 : (beat?.strength||0)*Math.min(1,.4+peak);
+      return reduced.matches || !audio.playing ? 0 : (beat?.strength||0)*Math.max(.4,Math.min(1,peak*1.4));
     },
-    reset(){lastBeatKey='';offset=0;lastSample=-Infinity;peak=0;values.fill(0);}
+    reset(){lastBeatKey='';offset=0;lastSample=-Infinity;peak=0;this.peak=0;lastOnset=-Infinity;bassAverage=0;values.fill(0);}
   };
+  document.addEventListener('osu:preview-changed',()=>window.osuVisualizer.reset());
   document.addEventListener('osu:track-changed',()=>window.osuVisualizer.reset());
 })();
