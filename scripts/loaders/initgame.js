@@ -27,6 +27,7 @@ import Playback from "../Engine/playback.js";
 
     
     musicVolume: window.osuVolume?.value ?? .15,
+    hitSoundVolume: 0.3,
     effectVolume: 0.5,
 
     

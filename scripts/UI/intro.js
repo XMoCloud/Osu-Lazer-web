@@ -5,7 +5,6 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let revealed=false,menuOpen=false,selecting=false,suspended=false,frameId=0,previous=0,width=innerWidth,height=innerHeight,logoWidth=500,amplitudeScale=1;
   const pose={size:1,x:0,y:0},fx={hover:1,press:1};
-  document.querySelectorAll('audio[id^="sfx"],#introVideo,#outroVideo').forEach(sound=>{sound.volume=.5;});
   const sfx=id=>{const sound=document.getElementById(id);if(sound){sound.currentTime=0;sound.play().catch(()=>{});}};
   const iconSVG={
     play:'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>',
