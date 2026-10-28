@@ -7,3 +7,5 @@ The game supports circles, sliders and spinners, with live scoring, accuracy, co
 The hardest part was making the timing feel right. Music, note animations, keyboard and mouse input, and scoring all have to stay aligned, including after pausing or retrying. Rendering through DOM elements and SVG added another challenge: curved sliders and busy maps needed to stay responsive without creating thousands of unnecessary elements. Importing real archives also meant handling different map data, extracting audio and artwork, and saving everything reliably.
 
 I adapted open-source parsing, mathematics and audio foundations from webosu, then built a custom DOM/SVG renderer and the surrounding interface and library experience. I originally made this about a year ago and returned to improve it for The Reboot Showroom. What I'm proud of is how much fits together: you can discover a song, install a map, play it, save a score and try to beat it, all inside one browser tab.
+
+[Play the game](https://xmocloud.github.io/Osu-Lazer-web/) | [Source code](https://github.com/XMoCloud/Osu-Lazer-web)
