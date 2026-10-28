@@ -4,10 +4,11 @@ A browser-based recreation of the popular rhythm game **osu!**, built entirely u
 
 Run locally with `python -m http.server 8765`, then open <http://localhost:8765>.
 There is no build step and no JavaScript framework or runtime dependency.
+For public hosting, see [GitHub Pages setup](docs/DEPLOYMENT.md).
 
 The main menu now includes **Browse**, an osu!lazer-style beatmap listing with
 search, song previews, full-archive downloads, cancellation and local installation.
-Eleven starter mapsets download in the background on first use, with the tutorial
+Eighteen starter mapsets download in the background on first use, with the tutorial
 first. Ordinary starters omit video to save download time; the tutorial keeps
 its full archive. Installed maps persist in IndexedDB. The tutorial tile launches the supplied
 `new beginnings` tutorial, including its storyboard, voice samples and hit feedback.

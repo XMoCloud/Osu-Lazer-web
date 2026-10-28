@@ -483,6 +483,10 @@ body.view-beatmaps #logo-stable-sibling {
 /* Gameplay overlay */
 body.gaming {
   overflow: hidden;
+}
+
+/* Results retain the game session, but use the native pointer for navigation. */
+body.gaming:not(.results-visible) {
   cursor: none;
 }
 

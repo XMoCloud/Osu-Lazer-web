@@ -18,13 +18,13 @@ const base=process.env.OSU_TEST_URL||'http://127.0.0.1:8765';
     await page.evaluate(async()=>{
       await osuLibrary.ready;
       const audioBlob=await (await fetch('hitsounds/Trinagles.mp3')).blob();
-      const ids=['1011011','1627313','1859697','2385328','2047602','2443120','199535','936345','2184140','874602','576030'];
+      const ids=osuStarterMaps.maps.map(([id])=>id);
       const titles=['SAVE (Encore)',"Virtual Paradise","Kimi no Kokoro wa Kagayaiteru kai?","Have Faith in Me","Replica feat. mami","Vanity Clock","Team Magma - Adventure!","System Zero","new beginnings","AIR","Monochrome Butterfly"];
       const artists=['DM DOKURO','AK X LYNX ft. Veela','Aqours','A Day to Remember','UKRampage','love solfege','Unofficial','-45','nekodex','my sound life','Aitsuki Nakuru'];
       const names=['Normal',"Fatfan's Hard","browiec & Kuki's Insane","Fatfan's Expert","Reform's Extra","Extreme","Fatfan & browiec's Determination"];
       for(let i=0;i<ids.length;i++){
         const coverBlob=await (await fetch('/__fixture-cover/'+ids[i])).blob();
-        document.dispatchEvent(new CustomEvent('osu:map-installed',{detail:{id:ids[i],title:titles[i],artist:artists[i],creator:'browiec',status:i===5?'loved':'ranked',audioBlob,coverBlob,
+        document.dispatchEvent(new CustomEvent('osu:map-installed',{detail:{id:ids[i],title:titles[i%titles.length],artist:artists[i%artists.length],creator:'browiec',status:i===5?'loved':'ranked',audioBlob,coverBlob,
           timingPoints:[{offset:15,beatLength:375}],effectPoints:[],previewTime:32000,
           difficulties:(i===0?[2.34,3.37,4.11,4.69,5.01,5.62,6.16]:[2.1,3.3,4.9]).map((stars,j)=>({bid:1000+i*10+j,name:names[j],creator:'browiec',stars,od:8,ar:9,cs:4,hp:5}))}}));
       }

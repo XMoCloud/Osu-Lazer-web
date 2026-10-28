@@ -4,7 +4,9 @@
     ['1011011', '2116202'], ['1627313', '3322385'], ['1859697', '4146526'],
     ['2385328', '5158600'], ['2047602', '4766904'], ['2443120', '5330948'],
     ['199535', '484890'], ['936345', '1956104'], ['2184140', '4645432'],
-    ['874602', '1827879'], ['576030', '1467098']
+    ['874602', '1827879'], ['576030', '1467098'], ['998953', '2514221'],
+    ['1317896', '2732626'], ['50763', '155912'], ['375201', '921985'],
+    ['444632', '955216'], ['59345', '187413'], ['1201974', '2736506']
   ];
   const status = document.getElementById('starterStatus');
   const text = document.getElementById('starterText');
@@ -44,8 +46,9 @@
       text.textContent = paused ? 'Starter downloads paused.' : `${STARTERS.length - remaining}/${STARTERS.length} starter maps ready. Remaining maps can be retried.`;
       retry.hidden = false;
     } else {
-      window.osuToast('All 11 starter maps are ready. Have fun!');
-      text.textContent = 'All 11 starter maps are ready. Have fun!'; progress.value = 1;
+      const readyMessage = `All ${STARTERS.length} starter maps are ready. Have fun!`;
+      window.osuToast(readyMessage);
+      text.textContent = readyMessage; progress.value = 1;
       setTimeout(() => { status.hidden = true; }, 4500);
     }
   }

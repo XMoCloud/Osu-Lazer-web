@@ -41,7 +41,7 @@ node tests/browser-smoke.cjs
 ```
 
 The script uses the real tutorial archive with deterministic API responses to
-check all 11 starter installations, duplicate suppression, search, preview,
+check all configured starter installations, duplicate suppression, search, preview,
 downloads, local selection, tutorial launch, pause/retry/quit inside `index.html`,
 continued logo beats after returning, actual panel/logo opacity after repeated
 selection-launched gameplay, starter video modes, intro bypass and a
@@ -49,7 +49,8 @@ narrow viewport. Screenshots are saved in the operating system's temp directory.
 It does not change the browser profile you normally use.
 
 Separately checked during implementation: live public search, the existence and
-standard ruleset of all 11 requested difficulties, and an actual cross-origin
+standard ruleset of the original 11 and seven additional requested difficulties,
+and an actual cross-origin
 download/import of the full tutorial archive. A generated beatmap containing a
 video was used to check video timing, pause, retry and failure-state Escape.
 

@@ -33,8 +33,8 @@ const set = id => ({ id: Number(id), title: id === '42' ? 'Browser download fixt
     await page.locator('#startOverlay').click();
     await page.evaluate(()=>document.getElementById('introVideo').dispatchEvent(new Event('ended')));
     await page.waitForSelector('#main.active');
-    await page.waitForFunction(()=>window.osuLibrary.maps.size===11,null,{timeout:45000}).catch(async error=>{console.error(await page.evaluate(()=>({maps:window.osuLibrary?.maps.size,notifications:document.getElementById('notificationHistory')?.innerText,starter:document.getElementById('starterText')?.textContent})));throw error;});
-    assert.equal(downloads.size,11,'all configured starter sets install');
+    await page.waitForFunction(()=>window.osuLibrary.maps.size===osuStarterMaps.maps.length,null,{timeout:45000}).catch(async error=>{console.error(await page.evaluate(()=>({maps:window.osuLibrary?.maps.size,notifications:document.getElementById('notificationHistory')?.innerText,starter:document.getElementById('starterText')?.textContent})));throw error;});
+    assert.equal(downloads.size,await page.evaluate(()=>osuStarterMaps.maps.length),'all configured starter sets install');
     assert.ok([...downloads.values()].every(count=>count===1),'starter installs deduplicate');
     assert.equal(variants.get('1011011'),'1011011','tutorial keeps the full archive');
     assert.ok([...variants].every(([id,variant])=>id==='1011011'||variant===id+'n'),'other starters omit video during transfer');
@@ -94,7 +94,7 @@ const set = id => ({ id: Number(id), title: id === '42' ? 'Browser download fixt
     await page.evaluate(()=>{window.beatsAfterReturn=0;document.addEventListener('osu:beat',()=>beatsAfterReturn++);});
     await page.locator('#pausebtn-quit').click();
     await page.waitForFunction(()=>window.osuApp.phase==='menu');
-    assert.equal(new URL(page.url()).pathname,'/','gameplay returns without document navigation');
+    assert.equal(new URL(page.url()).pathname,new URL(base+'/').pathname.replace(/\/{2,}/g,'/'),'gameplay returns without document navigation');
     await page.waitForSelector('.mapSet.selected');
     assert.equal(await page.evaluate(()=>document.getElementById('intro').hidden&&document.getElementById('introVideo').paused),true);
     await page.waitForTimeout(400);
