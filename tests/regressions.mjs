@@ -5,9 +5,9 @@ import vm from 'node:vm';
 
 globalThis.window = { currentFrameInterval: 16 };
 globalThis.AudioContext = class { state = 'running'; };
-const { default: setPlayerActions } = await import('../scripts/Engine/playerActions.js');
-const { default: Osu } = await import('../scripts/Engine/osu.js');
-const { default: Storyboard } = await import('../scripts/Engine/Storyboard.js');
+const { default: setPlayerActions } = await import('../src/game/input.js');
+const { default: Osu } = await import('../src/game/beatmap.js');
+const { default: Storyboard } = await import('../src/game/storyboard.js');
 
 function inputFixture(overrides = {}) {
   const listeners = new Map();
@@ -68,7 +68,7 @@ test('empty difficulties return a useful parser error', () => {
 });
 test('ZIP reader reports truncated archives rather than hanging', async () => {
   const context = {window:{},Blob,Response,DecompressionStream,DataView,Uint8Array,TextDecoder,console};
-  vm.runInNewContext(fs.readFileSync(new URL('../scripts/loaders/minizip.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(new URL('../src/library/zip.js',import.meta.url),'utf8'),context);
   const zip = new context.window.zip.fs.FS();
   await assert.rejects(new Promise((resolve,reject)=>zip.root.importBlob(new Blob(['not a zip']),resolve,reject)),/EOCD/);
 });
@@ -81,7 +81,7 @@ function serviceFixture(fetchImpl) {
     } }, document: { dispatchEvent(event) { events.push(event.detail); } },
     fetch:fetchImpl, AbortController, DOMException, CustomEvent, File, Response, Uint8Array, URL, URLSearchParams, setTimeout, clearTimeout, console
   };
-  vm.runInNewContext(fs.readFileSync(new URL('../scripts/loaders/beatmapService.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(new URL('../src/library/mirrors.js',import.meta.url),'utf8'),context);
   return {service:context.window.osuDownloads,beatmaps:context.window.osuBeatmaps,stored,events};
 }
 const archiveResponse = () => new Response(new Uint8Array([80,75,3,4,...Array(18).fill(0)]),{headers:{'content-length':'22'}});
@@ -129,10 +129,92 @@ test('tutorial/full downloads and CORS-enabled preview URLs retain the set ID',a
   assert.equal(set.preview_fallback,'https://b.ppy.sh/preview/1011011.mp3');
 });
 
+function starterFixture() {
+  const elements=new Map(),events=[],messages=[],installed=new Map(),calls=[];
+  const element=id=>{
+    if(!elements.has(id))elements.set(id,{hidden:true,textContent:'',value:0,dataset:{},setAttribute(){},classList:{contains:()=>false},querySelector:()=>({textContent:''})});
+    return elements.get(id);
+  };
+  const context={window:{osuLibrary:{ready:Promise.resolve(),maps:installed},osuToast:(message,error)=>messages.push({message,error})},
+    document:{getElementById:element,addEventListener(){},dispatchEvent:event=>events.push(event.detail)},
+    navigator:{onLine:true},CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},setTimeout(){},clearTimeout(){}};
+  vm.runInNewContext(fs.readFileSync(new URL('../src/library/starter-maps.js',import.meta.url),'utf8'),context);
+  context.window.osuDownloads={install:async(id,options)=>{
+    calls.push({id,...options});options.onProgress({state:'downloading',fraction:.5});options.onProgress({state:'importing'});installed.set(id,{});
+  }};
+  return {context,elements,events,messages,installed,calls,starters:context.window.osuStarterMaps};
+}
+
+test('starter progress covers download and import, completing only after all missing maps install',async()=>{
+  const f=starterFixture();
+  for(const [id]of f.starters.maps.slice(0,-2))f.installed.set(id,{});
+  await f.starters.retry();
+  assert.equal(f.starters.maps.length,31);
+  assert.equal(new Set(f.starters.maps.map(([id])=>id)).size,31);
+  assert.equal(f.calls.length,2,'already installed maps are skipped');
+  assert.ok(f.calls.every(call=>call.includeVideo===false));
+  assert.match(f.events[0].message,/29\/31 downloaded/);
+  assert.ok(f.events.some(event=>event.active&&event.fraction>29/31&&event.fraction<30/31));
+  assert.ok(f.events.some(event=>event.state==='importing'));
+  assert.equal(f.events.at(-1).active,false);assert.equal(f.events.at(-1).fraction,1);
+  assert.match(f.messages.at(-1).message,/All 31 default beatmaps are downloaded/);
+  const eventCount=f.events.length,messageCount=f.messages.length;
+  await f.starters.retry();
+  assert.equal(f.events.length,eventCount);assert.equal(f.messages.length,messageCount,'returning to a fully installed library stays quiet');
+});
+
+test('failed starter downloads keep retry available and never announce pack completion',async()=>{
+  const f=starterFixture();
+  for(const [id]of f.starters.maps.slice(0,-2))f.installed.set(id,{});
+  f.context.window.osuDownloads.install=async()=>{throw new Error('Offline mirror');};
+  await f.starters.retry();
+  assert.equal(f.events.at(-1).active,false);assert.equal(f.events.at(-1).fraction,29/31);
+  assert.equal(f.elements.get('starterRetry').hidden,false);
+  assert.equal(f.messages.at(-1).error,true);
+  assert.ok(f.messages.every(note=>!note.message.startsWith('All 31')));
+});
+
+test('two failing old starters do not prevent the newly added maps from being attempted',async()=>{
+  const f=starterFixture(),install=f.context.window.osuDownloads.install;
+  let failures=0;
+  f.context.window.osuDownloads.install=async(id,options)=>{
+    if(failures<2){failures++;throw new Error('Missing old archive');}
+    return install(id,options);
+  };
+  await f.starters.retry();
+  assert.equal(f.installed.size,29);
+  assert.ok(f.calls.some(call=>call.id==='1207609'));
+  assert.ok(f.calls.some(call=>call.id==='1079970'));
+  assert.equal(f.elements.get('starterText').textContent,'29/31 downloaded');
+  assert.equal(f.elements.get('starterStatus').dataset.state,'error');
+  assert.equal(f.elements.get('starterRetry').hidden,false);
+  f.context.window.osuDownloads.install=install;
+  await f.starters.retry();
+  assert.equal(f.installed.size,31);
+  assert.equal(f.calls.length,31,'retry installs only the two missing maps');
+});
+
+test('pausing the starter popup stops the pack and allows missing-only resume',async()=>{
+  const f=starterFixture();
+  f.context.window.osuDownloads.cancel=()=>{};
+  const install=f.context.window.osuDownloads.install;
+  f.context.window.osuDownloads.install=async(id,options)=>{
+    await install(id,options);f.elements.get('starterDismiss').onclick();
+  };
+  await f.starters.retry();
+  assert.equal(f.calls.length,1);assert.equal(f.calls[0].includeVideo,true,'tutorial retains its full archive');
+  assert.match(f.messages.at(-1).message,/paused/);
+  assert.equal(f.events.at(-1).active,false);
+  f.context.window.osuDownloads.install=install;
+  await f.starters.retry();
+  assert.equal(f.installed.size,31);assert.equal(f.calls.length,31);
+  assert.match(f.messages.at(-1).message,/All 31/);
+});
+
 test('logo beat phase stays aligned to the audio clock and tempo changes', () => {
   const node=()=>({setAttribute(){},append(){}});
   const context={window:{},document:{getElementById:node,createElementNS:node,addEventListener(){}},matchMedia:()=>({matches:false}),Float32Array};
-  vm.runInNewContext(fs.readFileSync(new URL('../scripts/UI/visualizer.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(new URL('../src/audio/visualizer.js',import.meta.url),'utf8'),context);
   const beatAt=context.window.osuVisualizer.beatAt;
   const points=[{offset:15,beatLength:375},{offset:750015,beatLength:500}];
   for(const index of [0,1,100,1999]){
@@ -150,7 +232,7 @@ test('logo beat phase stays aligned to the audio clock and tempo changes', () =>
 test('saved input preferences are validated and applied to gameplay',()=>{
   const stored=new Map();
   const context={window:{dispatchEvent(){}},localStorage:{getItem:key=>stored.get(key)||null,setItem:(key,value)=>stored.set(key,value)},CustomEvent:class{}};
-  vm.runInNewContext(fs.readFileSync(new URL('../scripts/UI/settings.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(new URL('../src/app/settings.js',import.meta.url),'utf8'),context);
   const settings=context.window.osuSettings;
   settings.update({key1:'KeyA',key1KeyCode:65,disableMouseButtons:true,cursorSize:50,cursorSensitivity:.01});
   const game={};settings.applyToGame(game);
@@ -164,7 +246,7 @@ test('audio preferences persist, clamp, apply live and restore their defaults',(
   const ui={volume:1},sampleGain={value:1};
   const game={scene:{storyboard:{sources:new Set([{sample:{volume:.8},gain:{gain:sampleGain}}])}},sampleComboBreak:{volume:1}};
   const context={window:{game,dispatchEvent(){}},document:{querySelectorAll:()=>[ui]},localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},CustomEvent};
-  vm.runInNewContext(fs.readFileSync(new URL('../scripts/UI/settings.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(new URL('../src/app/settings.js',import.meta.url),'utf8'),context);
   const settings=context.window.osuSettings;
   assert.equal(game.hitSoundVolume,.12);assert.equal(game.effectVolume,.34);assert.equal(ui.volume,.34);
   settings.update({hitSoundVolume:2,effectVolume:0});assert.equal(game.hitSoundVolume,1);assert.equal(game.effectVolume,0);assert.equal(ui.volume,0);assert.equal(sampleGain.value,0);assert.equal(game.sampleComboBreak.volume,0);
@@ -194,7 +276,7 @@ function volumeFixture(saved={}){
   const storage=new Map(Object.entries(saved)),effect={volume:.6},video={volume:.8},gain={value:.15};
   const game={musicVolume:.15,effectVolume:.7,scene:{osu:{audio:{gain:{gain}}}}};
   const context={window:{game,dispatchEvent(){}},document:{getElementById:()=>null,querySelectorAll:()=>[effect,video]},localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)},CustomEvent};
-  vm.runInNewContext(fs.readFileSync(new URL('../scripts/UI/volume.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(new URL('../src/app/volume.js',import.meta.url),'utf8'),context);
   return{volume:context.window.osuVolume,game,gain,effect,video,storage};
 }
 
@@ -248,7 +330,7 @@ function musicFixture(){
   doc.getElementById=id=>id==='bgm'?audio:{classList:{toggle(){}},setAttribute(){}};
   doc.addEventListener('osu:track-changed',event=>changes.push(event.detail));
   const context={window:win,document:doc,Audio:Media,CustomEvent:class{constructor(type,options={}){this.type=type;this.detail=options.detail;}},setTimeout:callback=>setTimeout(callback,0)};
-  vm.runInNewContext(fs.readFileSync(new URL('../scripts/UI/menuAudio.js',import.meta.url),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(new URL('../src/audio/music.js',import.meta.url),'utf8'),context);
   const music=win.osuMenuAudio;
   for(const id of ['a','b','c'])music.registerTrack(id,{src:id+'.mp3',title:id,previewTime:42,timingPoints:[{offset:0,beatLength:500}]});
   return {music,audio,preview:media[1],directPreview:media[2],win,doc,changes};

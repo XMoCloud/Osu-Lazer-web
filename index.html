@@ -3,14 +3,15 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Osu!</title>
-		<link rel="stylesheet" href="css/styles.css" />
-	<link rel="stylesheet" href="css/beatmapList.css" />
-	<link rel="stylesheet" href="css/game.css" />
-	<link rel="stylesheet" href="css/lazer.css" />
-	<link rel="stylesheet" href="css/shell.css" />
-		<link rel="stylesheet" href="css/results.css" />
-		<link rel="stylesheet" href="css/scenes.css" />
+		<title>lazer-web</title>
+		<link rel="stylesheet" href="styles/base.css" />
+	<link rel="stylesheet" href="styles/beatmap-list.css" />
+	<link rel="stylesheet" href="styles/gameplay.css" />
+	<link rel="stylesheet" href="styles/interface.css" />
+	<link rel="stylesheet" href="styles/overlays.css" />
+		<link rel="stylesheet" href="styles/results.css" />
+		<link rel="stylesheet" href="styles/transitions.css" />
+		<link rel="stylesheet" href="styles/effects.css" />
 		<link rel="icon" href="assets/Osu-Logo.png" type="image/png" />
 	
 </head>
@@ -22,8 +23,14 @@
 		<section id="intro" aria-label="Intro video">
 			<video id="introVideo" src="assets/intro.mp4" preload="auto" playsinline></video>
 
-			<div id="startOverlay" role="button" tabindex="0" aria-label="Start osu!">
-				<div class="startText" role="button" aria-label="Click anywhere to start">Click anywhere to start</div>
+			<div id="startOverlay" role="button" tabindex="0" aria-label="Start lazer-web">
+				<div class="disclaimer">
+					<svg class="disclaimerIcon" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 64c-17 0-32 9-41 24L42 388c-18 31 5 70 41 70h346c36 0 59-39 41-70L297 88c-9-15-24-24-41-24z" fill="none" stroke="currentColor" stroke-width="34" stroke-linejoin="round"/><path d="M256 168c-16 0-27 12-26 28l8 128c1 10 8 17 18 17s17-7 18-17l8-128c1-16-10-28-26-28z" fill="currentColor"/><circle cx="256" cy="388" r="26" fill="currentColor"/></svg>
+					<h1 class="disclaimerTitle">just so you know</h1>
+					<p class="disclaimerBody"><b>lazer-web</b> is a fan recreation of osu!lazer, built with vanilla JS for the browser. It's free, non-commercial, and made purely out of love for the game.</p>
+					<p class="disclaimerBody">This project has no connection to ppy Pty Ltd, who own the osu! name and logo. Sounds and textures come from <a href="https://github.com/ppy/osu-resources" target="_blank" rel="noopener" onclick="event.stopPropagation()">osu-resources</a> (CC BY-NC 4.0); beatmaps are downloaded from community mirrors.</p>
+				</div>
+				<div class="startText">click anywhere to start</div>
 			</div>
 		</section>
 
@@ -33,15 +40,17 @@
 		
 		<main id="main" aria-label="Main menu">
             <div id="menuBackground" aria-hidden="true"></div>
+            <div id="menuCover" aria-hidden="true"><span></span><span></span></div>
 			
 			<div id="selectionFade" aria-hidden="true"></div>
 			
             <div id="topBar">
-                <div class="left"><button id="menuHome" class="toolbarButton" type="button" aria-label="Main menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg></button></div>
+                <div class="left"><button id="menuHome" class="toolbarButton" type="button" aria-label="Main menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg></button><div class="rulesetSelector" role="radiogroup" aria-label="Ruleset"><span class="rulesetTriangles" aria-hidden="true"></span><button class="rulesetTab selected" type="button" role="radio" aria-checked="true" data-ruleset="osu" aria-label="osu!"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2" class="filledIcon"/></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="taiko" aria-label="osu!taiko"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10"/></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="fruits" aria-label="osu!catch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><g class="filledIcon"><circle cx="12.6" cy="8.1" r="1.55"/><circle cx="9.2" cy="12.6" r="1.55"/><circle cx="13.9" cy="15.4" r="1.55"/></g></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="mania" aria-label="osu!mania"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><g class="filledIcon"><rect x="7.6" y="9.4" width="2" height="5.2" rx="1"/><rect x="11" y="6.8" width="2" height="10.4" rx="1"/><rect x="14.4" y="9.4" width="2" height="5.2" rx="1"/></g></svg></button></div></div>
                 <div class="right">
+                    <button id="toolbarListing" class="toolbarButton" type="button" aria-label="Beatmap listing"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="14" height="14" rx="1.6"/><path d="M7.5 20.5h12.5a.5.5 0 0 0 .5-.5V7.5"/><path d="M12.2 12.8V7.2l2.8 1"/><circle cx="10.6" cy="12.8" r="1.6"/></svg></button>
                     <button id="musicToggle" class="toolbarButton" type="button" aria-label="Music player" aria-controls="musicPopover" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="5.5" cy="18.5" rx="3.5" ry="2.5"/><ellipse cx="17.5" cy="16.5" rx="3.5" ry="2.5"/></svg></button>
                     <div class="user" aria-label="Current player"><span class="name">osuPlayer1</span><img class="pfp" src="assets/pfp.png" alt="" /></div>
-                    <div id="clock" class="clock"></div>
+                    <div class="toolbarClock"><svg class="clockFace" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path id="clockHour" d="M12 12V8"/><path id="clockMinute" d="M12 12h4.5"/></svg><div class="clockText"><div id="clock" class="clock"></div><div id="clockRunning" class="clockRunning"></div></div></div>
                 </div>
             </div>
             <section id="musicPopover" aria-label="Music player" hidden>
@@ -104,16 +113,31 @@
 				
 				<div id="beatmapInfoBox">
                     <div class="infoOverview"><span class="infoStatus statusTag">local</span><div class="infoTitle"></div><div class="infoArtist"></div><div class="infoSummary"></div></div>
-                    <div class="infoDifficulty"><span class="infoStarTag"></span><span class="infoVersion"></span></div>
+                    <div class="infoDiffPanel"><div class="infoDifficulty"><span class="infoStarTag"></span><span class="infoVersion"></span></div>
                     <div class="infoStats">
                       <span class="infoStat">Circles<span class="infoCircles"></span></span><span class="infoStat">Sliders<span class="infoSliders"></span></span><span class="infoStat">Spinners<span class="infoSpinners"></span></span>
                       <span class="infoStat">Circle Size<span class="infoCS"></span></span><span class="infoStat">Approach Rate<span class="infoAR"></span></span><span class="infoStat">Accuracy<span class="infoOD"></span></span><span class="infoStat">HP Drain<span class="infoHP"></span></span>
-                    </div>
+                    </div></div>
                 </div>
 
                 <div class="searchContainer">
-					<input type="search" class="searchBox" placeholder="Search..." aria-label="Search installed beatmaps" />
-					<span id="localMapCount">0 beatmaps</span>
+					<div class="searchField">
+						<input type="search" class="searchBox" placeholder="search..." aria-label="Search installed beatmaps" />
+						<span id="localMapCount">0 matches</span>
+						<svg class="searchIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+					</div>
+					<div class="starFilter">
+						<div class="sortControl" id="sortControl">
+							<button class="sortHeader" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Sort beatmaps"><span class="sortLabel">Sort</span><span class="sortValue"><span class="sortValueText">Date Added</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></span></button>
+							<ul class="sortMenu" role="listbox" aria-label="Sort by" hidden></ul>
+						</div>
+						<span class="starLabel">Star Rating</span>
+						<div class="starRange" id="starRange" role="group" aria-label="Star rating range">
+							<span class="starSpectrum"></span><span class="starDim low"></span><span class="starDim high"></span><span class="starSelection"></span>
+							<button class="starNub" type="button" data-bound="min" role="slider" aria-label="Minimum star rating" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">0.0</button>
+							<button class="starNub" type="button" data-bound="max" role="slider" aria-label="Maximum star rating" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10">∞</button>
+						</div>
+					</div>
 				</div>
 
 				
@@ -123,7 +147,7 @@
 
 				
 				<div class="leaderboardContainer">
-					<div class="leaderboardHeader"><span class="rankingTab">Ranking</span><span class="rankingScope">Local scores</span><span class="rankingSort">Score &#8595;</span></div>
+					<div class="leaderboardHeader"><span class="rankingTab">Ranking</span></div>
 					<div class="leaderboardList" id="leaderboardList">
 						<div class="scoreEntry placeholder"><div class="playerInfo"><div class="playerName">No scores</div></div></div>
 					</div>
@@ -155,7 +179,11 @@
 				<footer class="browseFooter"><span>▤ Discover something new</span><span>Preview a song, then download it to your library.</span></footer>
 			</div>
 		</section>
-		<div id="starterStatus" class="starterStatus" role="status" hidden><span id="starterText"></span><progress id="starterProgress" max="1"></progress><button id="starterRetry" type="button" hidden>Retry</button><button id="starterDismiss" type="button" aria-label="Pause starter downloads">×</button></div>
+		<aside id="starterStatus" class="starterStatus notificationCard" role="status" aria-live="polite" hidden>
+			<span class="notificationIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></span>
+			<div class="notificationContent"><strong>Default beatmaps</strong><span id="starterText"></span><span id="starterDetail"></span><progress id="starterProgress" max="1" aria-label="Default beatmaps downloaded"></progress><button id="starterRetry" type="button" hidden>Retry missing maps</button></div>
+			<button id="starterDismiss" class="notificationDismiss" type="button" aria-label="Pause default beatmap downloads">×</button>
+		</aside>
         <div id="volumeOverlay" aria-label="Master volume" hidden>
             <div id="volumeMeter" role="slider" tabindex="0" aria-label="Master volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="15">
                 <svg class="volumeRing" viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="84" pathLength="100"/><circle id="volumeArc" cx="110" cy="110" r="84" pathLength="100"/></svg>
@@ -168,10 +196,6 @@
 		<input id="importPicker" type="file" accept=".osz" multiple hidden />
 
 		
-		<audio id="sfxOpen" src="hitsounds/logoClick.mp3" preload="auto"></audio>
-		<audio id="sfxBack" src="hitsounds/backToMenu.mp3" preload="auto"></audio>
-		<audio id="sfxHover" src="hitsounds/menuHover.mp3" preload="auto"></audio>
-		<audio id="sfxPlayClick" src="hitsounds/PlayClick.mp3" preload="auto"></audio>
 
 
 		<div id="game-area" hidden aria-label="Gameplay area"></div>
@@ -189,23 +213,28 @@
 		</div>
 
 		<div id="fail-menu" hidden role="dialog" aria-modal="true" aria-label="Failed"><div class="pause-menu-content"><h2 class="pause-title">Failed</h2><button id="failbtn-retry" type="button">Retry</button><button id="failbtn-quit" type="button">Quit</button></div></div>
-		<script src="scripts/loaders/mapStore.js" defer></script>
-		<script src="scripts/loaders/minizip.js" defer></script>
-		<script src="scripts/loaders/beatmapService.js" defer></script>
-		<script src="scripts/UI/volume.js" defer></script>
-		<script src="scripts/UI/settings.js" defer></script>
-		<script src="scripts/UI/shell.js" defer></script>
-		<script src="scripts/UI/menuAudio.js" defer></script>
-		<script src="scripts/UI/musicPlayer.js" defer></script>
-		<script src="scripts/UI/visualizer.js" defer></script>
-		<script src="scripts/UI/motion.js" defer></script>
-		<script src="scripts/UI/transitions.js" defer></script>
-		<script src="scripts/UI/intro.js" defer></script>
-		<script src="scripts/UI/difficulty.js" defer></script>
-		<script src="scripts/loaders/importer.js" defer></script>
-		<script src="scripts/UI/browse.js" defer></script>
-		<script src="scripts/loaders/starterMaps.js" defer></script>
-		<script src="scripts/loaders/launchgame.js" defer></script>
+		<script src="src/library/store.js" defer></script>
+		<script src="src/library/zip.js" defer></script>
+		<script src="src/library/mirrors.js" defer></script>
+		<script src="src/app/volume.js" defer></script>
+		<script src="src/app/settings.js" defer></script>
+		<script src="src/ui/overlays.js" defer></script>
+		<script src="src/audio/music.js" defer></script>
+		<script src="src/ui/now-playing.js" defer></script>
+		<script src="src/audio/visualizer.js" defer></script>
+		<script src="src/ui/fx.js" defer></script>
+		<script src="src/ui/motion.js" defer></script>
+		<script src="src/ui/transitions.js" defer></script>
+		<script src="src/ui/main-menu.js" defer></script>
+		<script src="src/ui/menu-effects.js" defer></script>
+		<script src="src/game/pause-menu.js" defer></script>
+		<script src="src/ui/song-select-filters.js" defer></script>
+		<script src="src/ui/toolbar.js" defer></script>
+		<script src="src/ui/difficulty-colours.js" defer></script>
+		<script src="src/library/library.js" defer></script>
+		<script src="src/ui/beatmap-listing.js" defer></script>
+		<script src="src/library/starter-maps.js" defer></script>
+		<script src="src/app/session.js" defer></script>
 	</body>
 </html>
 

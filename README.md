@@ -1,4 +1,4 @@
-# osu! Web
+# lazer-web
 
 **[Play online](https://xmocloud.github.io/Osu-Lazer-web/)** | [Source code on GitHub](https://github.com/XMoCloud/Osu-Lazer-web)
 
@@ -6,23 +6,25 @@
 
 This project recreates **osu!standard in the browser**, with an interface inspired by **osu!lazer**. You can play real community beatmaps, download more songs in-game, and keep track of your scores.
 
+> **lazer-web is an unofficial fan project.** It is not affiliated with or endorsed by ppy Pty Ltd. osu! and the osu! logo are trademarks of ppy Pty Ltd. If you enjoy this, please play the real game at **[osu.ppy.sh](https://osu.ppy.sh)**.
+
 I originally built this for **Reboot01's Make Your Game project in Bahrain**. About a year later, I returned to improve it for **The Reboot Showroom**, from helping new players get started to making the menus move with the music.
 
 The game runs on **HTML, CSS and vanilla JavaScript**, with a custom **DOM/SVG renderer**. No JavaScript framework or Canvas is used.
 
 ![The main menu with its pink osu! logo, radial music visualizer and tutorial shortcut](docs/images/showcase/main-menu.png)
 
-**17 starter mapsets | In-game downloads | Real .osz imports | Saved local scores**
+**31 starter mapsets | In-game downloads | Real .osz imports | Saved local scores**
 
 [Get started](#get-started) | [Controls](#controls) | [Under the hood](#under-the-hood) | [Credits](#credits)
 
 ## Get started
 
-Open **[osu! Web](https://xmocloud.github.io/Osu-Lazer-web/)** and click to start. The game is hosted on **GitHub Pages**; there is nothing to install or build to play. Use a current desktop browser with Web Audio, IndexedDB, SVG and `DecompressionStream('deflate-raw')` support.
+Open **[lazer-web](https://xmocloud.github.io/Osu-Lazer-web/)** and click to start. The game is hosted on **GitHub Pages**; there is nothing to install or build to play. Use a current desktop browser with Web Audio, IndexedDB, SVG and `DecompressionStream('deflate-raw')` support.
 
-New to osu!? Click **Play the osu! tutorial** on the main menu. It opens **new beginnings**, the original tutorial map, with storyboard instructions and voice samples. The 17 starter mapsets download in the background, with the tutorial first; you can play installed maps while the rest arrive.
+New to osu!? Click **Play the osu! tutorial** on the main menu. It opens **new beginnings**, the original tutorial map, with storyboard instructions and voice samples. The 31 starter mapsets download in the background, with the tutorial first; you can play installed maps while the rest arrive. A persistent box at the top right shows how many maps have downloaded and confirms when the full pack is ready. You can pause downloads or retry missing maps directly from this box. Existing players also receive any new default maps they haven't installed yet.
 
-The project is available at **[XMoCloud/Osu-Lazer-web](https://github.com/XMoCloud/Osu-Lazer-web)**. See the [deployment notes](docs/DEPLOYMENT.md) for maintaining the hosted site.
+The project is available at **[XMoCloud/Osu-Lazer-web](https://github.com/XMoCloud/Osu-Lazer-web)**.
 
 ## Gameplay
 
@@ -100,12 +102,19 @@ Rendering through page elements also makes performance a practical challenge. Th
 
 The project supports **osu!standard**. Gameplay video depends on the archive and browser codec support; the tutorial's storyboard and voice samples are supported, while arbitrary third-party storyboards have partial support. Maps and scores are stored per browser and site origin.
 
-For implementation details and verification:
+## Project structure
 
-- [Testing and browser compatibility](docs/TESTING.md)
-- [Design and animation references](docs/DESIGN_REFERENCES.md)
-- [GitHub Pages deployment](docs/DEPLOYMENT.md)
-- [Third-party notices and licences](docs/THIRD_PARTY_NOTICES.md)
+```
+index.html            single page: menus, song select, gameplay and results
+styles/               base, interface, effects, song select list, gameplay, results, overlays, transitions
+src/app/              session flow (menu ↔ song select ↔ gameplay), settings, volume
+src/audio/            menu/preview music and the logo visualizer
+src/library/          IndexedDB store, .osz unzip/parse, beatmap mirrors, starter maps
+src/ui/               main menu, toolbar, overlays, song select filters, listing, results, shared effects
+src/game/             gameplay engine: beatmap parser, player, input, audio, slider renderer, storyboard, HUD
+assets/, sfx/, hitsounds/, fonts/   images, interface sounds, hit sounds, Quicksand
+tests/                regression and browser tests
+```
 
 The dependency-free regression suite runs with:
 
@@ -113,11 +122,16 @@ The dependency-free regression suite runs with:
 node --test tests/regressions.mjs
 ```
 
-## Credits
+## Credits and licences
 
-This is an independent fan recreation inspired by **osu!** and **osu!lazer**.
+**This project would not exist without [osu!](https://osu.ppy.sh) by [ppy](https://github.com/ppy).** lazer-web is a love letter to **osu!lazer**: its look, motion and sounds are recreated from the open-source client. It's free and made for fun. Go [download the real game](https://osu.ppy.sh/home/download), support the developers with [osu!supporter](https://osu.ppy.sh/home/support), and check out [ppy/osu](https://github.com/ppy/osu) on GitHub.
 
-Thanks to **[111116](https://github.com/111116)** and **[webosu](https://github.com/111116/webosu)**. A few parts of the parsing, curve mathematics and audio foundations was taken or adapted from that project.
+- **Interface sounds and textures** (`sfx/`, `assets/lazer/`): from [ppy/osu-resources](https://github.com/ppy/osu-resources), © ppy Pty Ltd, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Used unmodified, non-commercially.
+- **Animations, easings and layout values**: ported to vanilla JS from [ppy/osu](https://github.com/ppy/osu) (MIT, © ppy Pty Ltd).
+- **Grade badges** (`assets/grades/`): from [ppy/osu-web](https://github.com/ppy/osu-web) (GNU AGPL v3, © ppy Pty Ltd and contributors). `GradeWhite-*` keep only the white letter shape. Licence text: [LICENSES/osu-web-AGPL-3.0.txt](LICENSES/osu-web-AGPL-3.0.txt).
+- **Some parsing, curve maths and audio foundations**: adapted from [webosu](https://github.com/111116/webosu) by 111116.
+- **Some menu motion timings**: adapted from [wosu](https://github.com/Mostlime12195/wosu) (MIT, © 2015 Drew DeVault, [LICENSES/wosu-MIT.txt](LICENSES/wosu-MIT.txt)).
+- **Font**: [Quicksand](https://fonts.google.com/specimen/Quicksand) (SIL OFL). Torus, lazer's font, is used only if you have it installed.
+- **Beatmaps, music and backgrounds** belong to their mappers and artists and are downloaded from community mirrors; nothing is redistributed by this repository.
 
-
-Beatmaps, music, artwork and fonts belong to their respective creators. The screenshots above are captures of this project.
+osu! and the osu! logo are trademarks of ppy Pty Ltd. This project is not affiliated with or endorsed by ppy.

@@ -45,7 +45,7 @@ const base=process.env.OSU_TEST_URL||'http://127.0.0.1:8765';
     await page.evaluate(saved=>{osuSettings.update(saved);osuVolume.set(.24);},savedAudio);
     const restored=await page.context().newPage();restored.on('pageerror',error=>errors.push(error.stack));await restored.goto(base);
     await restored.waitForFunction(()=>window.osuShell);
-    assert.deepEqual(await restored.evaluate(()=>({music:osuVolume.value,hit:osuSettings.value.hitSoundVolume,effects:osuSettings.value.effectVolume,ui:document.getElementById('sfxHover').volume})),{music:.24,hit:.12,effects:.34,ui:.34});
+    assert.deepEqual(await restored.evaluate(()=>({music:osuVolume.value,hit:osuSettings.value.hitSoundVolume,effects:osuSettings.value.effectVolume})),{music:.24,hit:.12,effects:.34});
     await restored.close();
     await page.keyboard.press('Escape');await page.waitForTimeout(400);assert.ok(await page.locator('#menuStrip').evaluate(n=>n.classList.contains('open')));
     await page.evaluate(()=>{osuToast('Your beatmap is ready to play.');osuToast('A download failed. Please retry.',true);});await page.waitForTimeout(600);
