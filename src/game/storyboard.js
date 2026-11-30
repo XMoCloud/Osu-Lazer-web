@@ -86,12 +86,16 @@ export default class Storyboard {
   async load() {
     try {
       const track = this.pb.track;
-      this.parse(track.track.match(/\[Events\]([\s\S]*?)(?=\n\[|$)/)?.[1] || '');
-      // Full storyboard rendering is used for the tutorial; other maps still get video support.
-      if (this.pb.tutorial) {
+      // The tutorial always plays its authored storyboard and video; other maps
+      // only when the player enables them in Settings > Gameplay (off by default).
+      const game = this.pb.game || {};
+      const storyboard = this.pb.tutorial || game.storyboardEnabled === true;
+      const video = this.pb.tutorial || game.videoEnabled === true;
+      if (storyboard) {
+        this.parse(track.track.match(/\[Events\]([\s\S]*?)(?=\n\[|$)/)?.[1] || '');
         for (const file of entriesIn(this.pb.osu.zip).filter(entry => /\.osb$/i.test(entry.name))) this.parse(await textFrom(file));
       }
-      const videoEvent = track.events.find(event => /^(Video|1)$/i.test(event[0]?.trim()));
+      const videoEvent = video && track.events.find(event => /^(Video|1)$/i.test(event[0]?.trim()));
       if (videoEvent) await this.loadVideo(videoEvent);
       const origins = { TopLeft: [0,0], TopCentre: [.5,0], TopRight: [1,0], CentreLeft: [0,.5], Centre: [.5,.5], CentreRight: [1,.5], BottomLeft: [0,1], BottomCentre: [.5,1], BottomRight: [1,1] };
       await Promise.all(this.sprites.map(async sprite => {

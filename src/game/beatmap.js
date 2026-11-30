@@ -34,6 +34,7 @@ export default (function() {
         this.metadata = {};
         this.difficulty = {};
         this.events = [];
+        this.colours = { combo: [], sliderBorder: null, sliderTrack: null };
         this.timingPoints = [];
         this.hitObjects = [];
 
@@ -42,6 +43,7 @@ export default (function() {
             let section = null;
             let combo = 0, index = 0;
             let forceNewCombo = false;
+            const comboColours = [];
 
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i].trim();
@@ -66,6 +68,18 @@ export default (function() {
                     case "[Events]":
                         this.events.push((line.match(/"[^"]*"|[^,]+|(?<=,)(?=,)/g) || []).map(value => value.trim()));
                         break;
+                    case "[Colours]": {
+                        const at = line.indexOf(":");
+                        if (at < 0) break;
+                        const key = line.slice(0, at).trim().toLowerCase();
+                        const rgb = line.slice(at + 1).split(",").slice(0, 3).map(v => Math.max(0, Math.min(255, Math.round(+v))));
+                        if (rgb.length < 3 || rgb.some(v => !Number.isFinite(v))) break;
+                        const combo = key.match(/^combo(\d+)$/);
+                        if (combo) comboColours.push([+combo[1], rgb]);
+                        else if (key === "sliderborder") this.colours.sliderBorder = rgb;
+                        else if (key === "slidertrackoverride") this.colours.sliderTrack = rgb;
+                        break;
+                    }
                     case "[Difficulty]": {
                         const { key, value } = parseKeyValue(line);
                         this.difficulty[key] = value;
@@ -154,6 +168,7 @@ export default (function() {
                 }
             }
 
+            this.colours.combo = comboColours.sort((a, b) => a[0] - b[0]).map(entry => entry[1]);
             this.general.PreviewTime = Math.max(0, this.general.PreviewTime || 0);
             this.general.StackLeniency ??= 0.7;
             this.difficulty.OverallDifficulty ??= 5;

@@ -447,7 +447,7 @@
   list.addEventListener('scroll', positionCarousel, { passive: true });
   window.addEventListener('resize',()=>{positionCarousel();if(document.body.classList.contains('view-beatmaps'))document.documentElement.style.setProperty('--selection-info-bottom',document.getElementById('beatmapInfoBox').getBoundingClientRect().bottom+'px');});
   document.addEventListener('keydown', event => {
-    if (!document.body.classList.contains('view-beatmaps') || document.body.classList.contains('browse-open') || document.body.classList.contains('shell-open') || document.body.classList.contains('results-visible') || document.body.classList.contains('gaming') || window.osuApp?.busy || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+    if (!document.body.classList.contains('view-beatmaps') || document.body.classList.contains('browse-open') || document.body.classList.contains('skins-open') || document.body.classList.contains('shell-open') || document.body.classList.contains('results-visible') || document.body.classList.contains('gaming') || window.osuApp?.busy || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
     if (event.key === 'Enter') { event.preventDefault(); window.osuLibrary.playSelection(); return; }
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();

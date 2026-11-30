@@ -30,6 +30,13 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 #menuStrip .menuBtn.import { background: #eeaa00; z-index: 3; }
 #menuStrip .menuBtn.browse { background: #a5cc00; z-index: 2; }
 #menuStrip .menuBtn.exit { background: #ee3399; z-index: 1; }
+#menuStrip .menuBtn.beatmaps { background: #a5cc00; z-index: 6; }
+#menuStrip .menuBtn.skins { background: #ee66aa; z-index: 5; }
+/* ButtonSystem: content fades with the slab width (see main-menu.js). */
+#menuStrip .btnContent, #menuStrip .menuSettingsContent { opacity: var(--content-alpha, 1); }
+#menuStrip .menuBack { background: #333a5e; }
+#menuStrip .menuBtn { padding-inline: calc(14px * var(--slab-scale, 1)); }
+@media (max-width: 850px) { #menuStrip .menuBtn { padding-inline: calc(8px * var(--slab-scale, 1)); } }
 #menuStrip .menuBtn .label { font: 500 clamp(12px,1.5vh,17px) Torus,Quicksand,sans-serif; text-transform: lowercase; letter-spacing: 0; text-shadow: 0 2px 2px #0005; }
 #menuStrip .menuIcon { width: clamp(24px,3.7vh,40px); height: clamp(24px,3.7vh,40px); filter: drop-shadow(0 2px 1px #0005); transition: transform .4s var(--ease); }
 #topBar { height: 56px; padding: 0 22px; background: #171717; border: 0; box-shadow: none; z-index: 130; }

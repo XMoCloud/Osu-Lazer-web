@@ -13,12 +13,15 @@ import AudioEngine from "./audio.js";
 
     
     const FILL_ALPHA_CIRCLE = 0.7;        
-    const SLIDER_BODY_ALPHA_FACTOR = 0.7; 
 
     const SVG_NS = "http://www.w3.org/2000/svg";
     const XLINK_NS = "http://www.w3.org/1999/xlink";
     
-    let cursorPortal = null, cursorNode = null;
+    let cursorPortal = null, cursorNode = null, cursorMiddleNode = null;
+    /* Cursor look; replaced by configureCursor() once the skin is prepared. */
+    const cursorLook = { url: 'assets/cursor.png', size: 0, middle: null, trail: null, continuous: true, rotate: false, expand: true, centre: true, builtin: true, quality: 'high' };
+    const trail = { pool: [], next: 0, lastX: NaN, lastY: NaN, lastEmit: 0, size: 0 };
+    const DEFAULT_TRAIL = 'radial-gradient(circle, rgba(255,255,255,.95) 0 18%, rgba(170,210,255,.55) 34%, rgba(120,170,255,0) 68%)';
 
     function ensureCursorPortal() {
       if(document.body.classList.contains('results-visible'))return cursorPortal;
@@ -32,43 +35,67 @@ import AudioEngine from "./audio.js";
         width: "100vw", height: "100vh",
         pointerEvents: "none",
         zIndex: "2147483647",
-        isolation: "isolate" 
+        isolation: "isolate",
+        contain: "strict"
       });
       document.body.appendChild(cursorPortal);
 
-      
       const img = new Image();
-      img.src = "assets/cursor.png"; 
       img.id = "cursor";
       img.decoding = "async";
-      img.loading = "eager";
+      img.alt = "";
       cursorNode = img;
-      
-      
-      try {
-        const mul = (window.game && typeof window.game.cursorSize === 'number') ? Math.max(0.5, Math.min(2.0, window.game.cursorSize)) : 1;
-        const visualPx = Math.round(64 * mul * 2.3); 
-        cursorNode.style.width = visualPx + 'px';
-        cursorNode.style.height = visualPx + 'px';
-        
-        cursorNode.dataset.logicalSize = String(Math.round(64 * mul));
-      } catch (_) {}
-
-      
       Object.assign(cursorNode.style, {
-        position: "absolute",
-        left: "0", top: "0",
+        position: "absolute", left: "0", top: "0",
         transform: "translate(-9999px, -9999px)",
-        willChange: "transform",
-        pointerEvents: "none",
-        zIndex: "auto"
+        willChange: "transform", pointerEvents: "none", zIndex: "2", maxWidth: "none"
       });
-      cursorPortal.appendChild(cursorNode);
+      cursorMiddleNode = new Image();
+      cursorMiddleNode.alt = "";
+      Object.assign(cursorMiddleNode.style, { position: "absolute", left: "0", top: "0", transform: "translate(-9999px, -9999px)", pointerEvents: "none", zIndex: "3", maxWidth: "none", display: "none" });
+      cursorPortal.append(cursorNode, cursorMiddleNode);
+      applyCursorLook();
       return cursorPortal;
     }
 
+    /* Use the prepared skin's cursor, cursormiddle and cursortrail (with skin.ini
+     * CursorRotate / CursorExpand / CursorCentre) and the trail quality setting. */
+    function configureCursor(textures, ini, builtin, quality) {
+      cursorLook.builtin = builtin;
+      cursorLook.url = textures.cursor?.url || 'assets/cursor.png';
+      cursorLook.w = textures.cursor?.w || 128;
+      cursorLook.h = textures.cursor?.h || 128;
+      cursorLook.middle = textures.middle && !textures.middle.empty ? textures.middle : null;
+      cursorLook.trail = textures.trail && !textures.trail.empty ? textures.trail : null;
+      cursorLook.continuous = builtin || !!cursorLook.middle;
+      cursorLook.rotate = !builtin && ini.cursorRotate;
+      cursorLook.expand = builtin || ini.cursorExpand;
+      cursorLook.centre = builtin || ini.cursorCentre;
+      cursorLook.quality = quality || 'high';
+      applyCursorLook();
+    }
+
+    function applyCursorLook() {
+      if (!cursorNode) return;
+      cursorNode.src = cursorLook.url;
+      cursorMiddleNode.style.display = cursorLook.middle ? '' : 'none';
+      if (cursorLook.middle) cursorMiddleNode.src = cursorLook.middle.url;
+      cursorNode.dataset.scale = '';
+      // Rebuild the trail pool: a fixed set of nodes moved with transform + opacity only.
+      for (const node of trail.pool) node.el.remove();
+      trail.pool = []; trail.next = 0; trail.lastX = trail.lastY = NaN;
+      const count = cursorLook.quality === 'off' ? 0 : cursorLook.quality === 'low' ? (cursorLook.continuous ? 14 : 6) : (cursorLook.continuous ? 48 : 16);
+      const background = cursorLook.trail ? `url("${cursorLook.trail.url}") center / 100% 100% no-repeat` : DEFAULT_TRAIL;
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;opacity:0;z-index:1;background:${background}`;
+        cursorPortal.insertBefore(el, cursorNode);
+        trail.pool.push({ el, born: -1e9, alive: false });
+      }
+      trail.sized = false;
+    }
+
     function pxHalf(node) {
-      
       const ow = parseFloat(node.style.width) || node.width || 64;
       return ow / 2;
     }
@@ -80,15 +107,69 @@ import AudioEngine from "./audio.js";
       };
     }
 
+    let cursorScale = 1;
     function updateCursorPortal(game, gfx) {
       if (!cursorPortal || !cursorNode) return;
-      if(cursorNode.dataset.scale!==String(game.cursorSize)){
-        const size=Math.round(64*Math.max(.5,Math.min(2,game.cursorSize||1))*2.3);
-        cursorNode.style.width=cursorNode.style.height=size+'px';cursorNode.dataset.scale=String(game.cursorSize);
+      const mul = Math.max(.5, Math.min(2, game.cursorSize || 1));
+      // Built-in cursor keeps its tuned size; skin cursors follow osu! (1 SD px at 768p).
+      const ui = window.innerHeight / 768;
+      const w = cursorLook.builtin ? 64 * mul * 2.3 : cursorLook.w * ui * mul;
+      const h = cursorLook.builtin ? w : cursorLook.h * ui * mul;
+      if (cursorNode.dataset.scale !== `${w}x${h}`) {
+        cursorNode.style.width = w + 'px'; cursorNode.style.height = h + 'px'; cursorNode.dataset.scale = `${w}x${h}`;
+        if (cursorLook.middle) { cursorMiddleNode.style.width = cursorLook.middle.w * ui * mul + 'px'; cursorMiddleNode.style.height = cursorLook.middle.h * ui * mul + 'px'; }
+        trail.size = cursorLook.trail ? cursorLook.trail.w * ui * mul : w * 0.42;
+        trail.sizeH = cursorLook.trail ? cursorLook.trail.h * ui * mul : w * 0.42;
+        trail.sized = false;
       }
       const p = osuToViewportPx(game.mouseX, game.mouseY, gfx);
-      const half = pxHalf(cursorNode);
-      cursorNode.style.transform = `translate(${(p.x - half).toFixed(2)}px, ${(p.y - half).toFixed(2)}px)`;
+      const now = performance.now();
+      const target = cursorLook.expand && game.down ? 1.3 : 1;
+      cursorScale += (target - cursorScale) * 0.35;
+      if (Math.abs(target - cursorScale) < 0.002) cursorScale = target;
+      const rot = cursorLook.rotate ? ` rotate(${((now / 10000) % 1 * 360).toFixed(1)}deg)` : '';
+      const ox = cursorLook.centre ? w / 2 : 0, oy = cursorLook.centre ? h / 2 : 0;
+      cursorNode.style.transformOrigin = `${ox}px ${oy}px`;
+      cursorNode.style.transform = `translate3d(${(p.x - ox).toFixed(1)}px, ${(p.y - oy).toFixed(1)}px, 0)${rot} scale(${cursorScale.toFixed(3)})`;
+      if (cursorLook.middle) {
+        const mw = parseFloat(cursorMiddleNode.style.width) || 0, mh = parseFloat(cursorMiddleNode.style.height) || 0;
+        cursorMiddleNode.style.transform = `translate3d(${(p.x - mw / 2).toFixed(1)}px, ${(p.y - mh / 2).toFixed(1)}px, 0)`;
+      }
+      updateTrail(p.x, p.y, now);
+    }
+
+    /* Continuous trail (lazer / skins with cursormiddle): sprites laid along the
+     * path by distance so fast flicks stay smooth. Otherwise osu!'s classic
+     * separate trail: one sprite per frame. */
+    function updateTrail(x, y, now) {
+      const pool = trail.pool;
+      if (!pool.length) return;
+      if (!trail.sized) {
+        for (const node of pool) { node.el.style.width = trail.size + 'px'; node.el.style.height = trail.sizeH + 'px'; }
+        trail.sized = true;
+      }
+      const emit = (ex, ey) => {
+        const node = pool[trail.next]; trail.next = (trail.next + 1) % pool.length;
+        node.born = now; node.alive = true;
+        node.el.style.transform = `translate3d(${(ex - trail.size / 2).toFixed(1)}px, ${(ey - trail.sizeH / 2).toFixed(1)}px, 0)`;
+      };
+      const life = cursorLook.continuous ? 140 : 160;
+      if (Number.isNaN(trail.lastX)) { trail.lastX = x; trail.lastY = y; }
+      if (cursorLook.continuous) {
+        const dx = x - trail.lastX, dy = y - trail.lastY, distance = Math.hypot(dx, dy);
+        const spacing = Math.max(2, trail.size / 2.5);
+        const steps = Math.min(Math.floor(distance / spacing), Math.ceil(pool.length / 3));
+        for (let i = 1; i <= steps; i++) emit(trail.lastX + dx * i / steps, trail.lastY + dy * i / steps);
+        if (steps) { trail.lastX = x; trail.lastY = y; }
+      } else if (now - trail.lastEmit >= 16 && (x !== trail.lastX || y !== trail.lastY)) {
+        emit(x, y); trail.lastEmit = now; trail.lastX = x; trail.lastY = y;
+      }
+      for (const node of pool) {
+        if (!node.alive) continue;
+        const a = 1 - (now - node.born) / life;
+        if (a <= 0) { node.alive = false; node.el.style.opacity = '0'; continue; }
+        node.el.style.opacity = (a * (cursorLook.continuous ? 0.8 : 1)).toFixed(2);
+      }
     }
 
     function svgEl(tag, attrs = {}, parent) {
@@ -104,12 +185,20 @@ import AudioEngine from "./audio.js";
     }
 
     
-    function makeSpriteImage(parentGroup, url, x, y, diameter, opacity = 0) {
+    /* One playfield sprite. `size` is a number (square box) or { w, h } in osu!px.
+     * width/height are written once; per-frame motion only rewrites `transform`
+     * and `opacity`, so the cached raster (including pre-tinted skin textures)
+     * is reused instead of re-laid out every frame. */
+    function makeSpriteImage(parentGroup, url, x, y, size, opacity = 0) {
       const g = svgEl("g", {}, parentGroup);
-      const img = svgEl("image", {}, g);
-      setHref(img, url);
+      const img = svgEl("image", { preserveAspectRatio: "none" }, g);
+      if (url) setHref(img, url);
+      const w = Math.max(0.01, typeof size === 'number' ? size : size.w);
+      const h = Math.max(0.01, typeof size === 'number' ? size : size.h);
+      img.setAttribute("width", String(w));
+      img.setAttribute("height", String(h));
 
-      img._diam0 = Math.max(1, diameter);
+      img._diam0 = w; img._w = w; img._h = h;
       img._scale = 1;
       img._alpha = opacity;
       img._x = x; img._y = y;
@@ -117,26 +206,27 @@ import AudioEngine from "./audio.js";
 
       function apply() {
         const s = Math.max(0, Number.isFinite(img._scale) ? img._scale : 0);
-        const d = img._diam0 * s;
-        img.setAttribute("width", d.toString());
-        img.setAttribute("height", d.toString());
-        const cx = img._x, cy = img._y;
-        img.setAttribute(
-          "transform",
-          `translate(${(cx - d * 0.5)},${(cy - d * 0.5)}) rotate(${(img._rot * 180 / Math.PI).toFixed(3)},${d/2},${d/2})`
-        );
-        img.setAttribute("opacity", String(Math.max(0, Math.min(1, img._alpha))));
+        const rot = img._rot ? ` rotate(${(img._rot * 180 / Math.PI).toFixed(2)})` : '';
+        img.setAttribute("transform", `translate(${img._x.toFixed(2)} ${img._y.toFixed(2)})${rot} scale(${s.toFixed(4)}) translate(${-w / 2} ${-h / 2})`);
       }
       img._apply   = apply;
-      img._setAlpha= (a) => { if (img._alpha !== a) { img._alpha = a; img.setAttribute('opacity', String(clamp01(a))); } };
+      img._setAlpha= (a) => { if (img._alpha !== a) { img._alpha = a; img.setAttribute('opacity', clamp01(a).toFixed(3)); } };
       img._setScale= (s) => { if (img._scale !== s) { img._scale = s; apply(); } };
       img._setXY   = (nx, ny) => { if (img._x !== nx || img._y !== ny) { img._x = nx; img._y = ny; apply(); } };
       img._setRot  = (r) => { if (img._rot !== r) { img._rot = r; apply(); } };
-      img._hide    = () => { img._alpha = 0; apply(); };
-      img._show    = () => { img._alpha = 1; apply(); };
+      img._setHref = (next) => { if (img._href !== next) { img._href = next; setHref(img, next); } };
+      img._hide    = () => img._setAlpha(0);
+      img._show    = () => img._setAlpha(1);
 
+      img._href = url;
+      img.setAttribute('opacity', clamp01(opacity).toFixed(3));
       apply();
       return { g, img };
+    }
+    /* Sprite from a skin texture ({ url, w, h } in skin units, 128 = one circle diameter). */
+    function makeSkinSprite(parentGroup, tex, x, y, unit, opacity = 0) {
+      if (!tex || tex.empty || !tex.url) return makeSpriteImage(parentGroup, '', x, y, 1, 0);
+      return makeSpriteImage(parentGroup, tex.url, x, y, { w: tex.w * unit, h: tex.h * unit }, opacity);
     }
 
     
@@ -218,7 +308,7 @@ import AudioEngine from "./audio.js";
       
       self.upcomingHits = [];
       
-      self.hits = track.hitObjects.map(o => Object.assign({}, o));
+      self.hits = track.hitObjects.map((o, objectIndex) => Object.assign({}, o, { objectIndex }));
       self.offset = 0;
       self.currentHitIndex = 0;
       
@@ -299,8 +389,87 @@ import AudioEngine from "./audio.js";
       setPlayerActions(self);
 
       
+      /* Skin textures, combo colours and pre-tinted copies, built once while the
+       * loading screen is up so gameplay only swaps cached image URLs. */
+      self.prepareSkin = async function (forced) {
+        const osuSkin = window.osuSkin;
+        const skin = self.skin = forced || await osuSkin.ensure();
+        const ini = skin.ini;
+        self.skinUnit = (2 * self.circleRadius) / 128;
+        self.fillAlpha = skin.builtin ? FILL_ALPHA_CIRCLE : 1;
+        const colours = self.comboColours = osuSkin.comboColours(track.colours?.combo, ini.combo, self.game.beatmapColours !== false);
+        const T = (name, options) => skin.texture(name, options);
+        const tex = self.tex = {};
+        [tex.circle, tex.overlay, tex.approach, tex.reverse, tex.ball, tex.follow, tex.tick, tex.followpoint] = await Promise.all([
+          T('hitcircle'), T('hitcircleoverlay', { animated: true }), T('approachcircle'), T('reversearrow'),
+          T('sliderb', { animated: true }), T('sliderfollowcircle', { animated: true }), T('sliderscorepoint'), T('followpoint', { animated: true })
+        ]);
+        tex.start = skin.has('sliderstartcircle') ? await T('sliderstartcircle') : tex.circle;
+        tex.startOverlay = skin.has('sliderstartcircleoverlay') ? await T('sliderstartcircleoverlay', { animated: true }) : tex.overlay;
+        tex.end = skin.has('sliderendcircle') ? await T('sliderendcircle') : null;
+        tex.endOverlay = tex.end && skin.has('sliderendcircleoverlay') ? await T('sliderendcircleoverlay', { animated: true }) : null;
+        tex.digits = await Promise.all(Array.from({ length: 10 }, (_, digit) => skin.numberTexture(digit)));
+        tex.judgements = {};
+        if (!skin.builtin) for (const points of [0, 50, 100, 300]) tex.judgements[points] = skin.has('hit' + points) ? await T('hit' + points, { animated: true, builtin: false }) : null;
+        const ballSetting = self.game.sliderBallTint || 'skin';
+        const tintBall = ballSetting === 'on' || (ballSetting === 'skin' && !skin.builtin && ini.allowSliderBallTint);
+        if (!tintBall && ini.sliderBall && !skin.builtin) tex.ball = await skin.tinted(tex.ball, ini.sliderBall);
+        self.tints = await Promise.all(colours.map(async rgb => {
+          const circle = await skin.tinted(tex.circle, rgb);
+          return {
+            rgb, circle,
+            start: tex.start === tex.circle ? circle : await skin.tinted(tex.start, rgb),
+            end: tex.end ? await skin.tinted(tex.end, rgb) : null,
+            approach: await skin.tinted(tex.approach, rgb),
+            ball: tintBall ? await skin.tinted(tex.ball, rgb) : tex.ball
+          };
+        }));
+        self.sliderStyle = {
+          border: track.colours?.sliderBorder && self.game.beatmapColours !== false ? track.colours.sliderBorder : (ini.sliderBorder || [255, 255, 255]),
+          track: track.colours?.sliderTrack && self.game.beatmapColours !== false ? track.colours.sliderTrack : ini.sliderTrack
+        };
+        // Spinner: osu! "new style" (bottom/top/middle/glow) or "old style" (circle/background).
+        const spinnerNames = ['spinner-bottom', 'spinner-top', 'spinner-middle', 'spinner-middle2', 'spinner-glow', 'spinner-circle', 'spinner-background', 'spinner-approachcircle'];
+        // lazer's rule: new style needs spinner-top and no spinner-background; a background means old style.
+        const hasBackground = skin.has('spinner-background');
+        self.spinnerStyle = skin.has('spinner-top') && !hasBackground ? 'new' : hasBackground || skin.has('spinner-circle') ? 'old' : 'builtin';
+        tex.spinner = {};
+        if (self.spinnerStyle !== 'builtin') {
+          for (const name of spinnerNames) tex.spinner[name] = skin.has(name) ? await T(name, { builtin: false }) : null;
+          if (tex.spinner['spinner-glow']) tex.spinner['spinner-glow'] = await skin.tinted(tex.spinner['spinner-glow'], [3, 151, 255]);
+        }
+        const urls = new Set();
+        const collect = value => { if (value?.url) urls.add(value.url); };
+        Object.values(tex).forEach(value => Array.isArray(value) ? value.forEach(collect) : value && typeof value === 'object' && !value.url ? Object.values(value).forEach(collect) : collect(value));
+        self.tints.forEach(tint => Object.values(tint).forEach(collect));
+        await Promise.all([...urls].map(osuSkin.decode));
+        // Skin hitsounds: used when the beatmap has no custom sample of its own.
+        // Blank (tiny) files are a skin's way of muting a sound.
+        self.skinSamples = Object.create(null);
+        const sampleFiles = [...skin.files.entries()].filter(([path]) => !path.includes('/') && osuSkin.isSampleFile(path));
+        if (sampleFiles.length) {
+          const key = path => path.replace(/\.(wav|ogg|mp3)$/, '');
+          const usable = sampleFiles.filter(([, blob]) => blob.size > 64);
+          for (const [path, blob] of sampleFiles) if (blob.size <= 64) self.skinSamples[key(path)] = silent;
+          const urls = usable.map(([, blob]) => URL.createObjectURL(blob));
+          const decoded = await AudioEngine.loadSfx(urls).catch(() => ({}));
+          usable.forEach(([path], n) => { if (decoded[urls[n]]) self.skinSamples[key(path)] = decoded[urls[n]]; URL.revokeObjectURL(urls[n]); });
+        }
+        if (self.skinSamples.combobreak) { self.defaultComboBreak ??= self.game.sampleComboBreak; self.game.sampleComboBreak = self.skinSamples.combobreak; }
+        const [cursor, middle, trailTex] = await Promise.all([T('cursor'), skin.has('cursormiddle') ? T('cursormiddle') : null, skin.has('cursortrail') ? T('cursortrail') : null]);
+        ensureCursorPortal();
+        configureCursor({ cursor, middle, trail: trailTex }, ini, skin.builtin, self.game.cursorTrail);
+      };
+      self.tintFor = hit => self.tints[window.osuSkin.comboIndex(hit.combo, self.tints.length)];
+
       self.storyboard = new Storyboard(self, host);
       self.osu.onready = async function () {
+        if(self.destroyed)return;
+        try { await self.prepareSkin(); }
+        catch (error) {
+          console.warn('Skin could not be prepared; using the default skin.', error);
+          await self.prepareSkin(await window.osuSkin.use(null));
+        }
         if(self.destroyed)return;
         await self.storyboard.load();
         if (self.destroyed) return;
@@ -363,7 +532,7 @@ import AudioEngine from "./audio.js";
       self.stopSliderLoops = function () { for (const hit of self.activeLoops) self.updateSliderLoops(hit, false); };
       self.sampleFor = function (bankId, name, index) {
         if (index > 0) { const custom = self.customSamples[`${BANKS[bankId] || 'normal'}-${name}${index > 1 ? index : ''}`]; if (custom) return custom; }
-        return self.game.sample[bankId]?.[name] || self.game.sample[1][name];
+        return self.skinSamples?.[`${BANKS[bankId] || 'normal'}-${name}`] || self.game.sample[bankId]?.[name] || self.game.sample[1][name];
       };
       self.load = function () {
         const timeout = new Promise(resolve => setTimeout(resolve, 8000));
@@ -492,6 +661,21 @@ import AudioEngine from "./audio.js";
         if (!div) return;
         if (Number.isFinite(x) && Number.isFinite(y)) { div._x = x; div._y = y; div._updatePos(); }
         div._points = points; div._t0 = time;
+        const sprite = self.tex?.judgements?.[points];
+        if (sprite) {
+          // Skin judgement art; a blank texture (common for hit300) shows nothing.
+          div.textContent = '';
+          if (!sprite.empty && sprite.url) {
+            const img = document.createElement('img');
+            const px = (gfx.height / 384) * 0.7;
+            img.src = sprite.url; img.alt = ''; img.draggable = false;
+            img.style.cssText = `display:block;width:${(sprite.w * px).toFixed(1)}px;height:${(sprite.h * px).toFixed(1)}px;max-width:none`;
+            div.style.maxWidth = 'none';
+            div.append(img);
+          }
+          div.style.opacity = '1';
+          return;
+        }
         div.textContent = judgementText(points);
         div.style.color = (points === 0) ? "#ed1121" : (points === 50) ? "#ffcc22" : (points === 100) ? "#88b300" : "#66ccff";
         div.style.opacity = "1";
@@ -532,100 +716,77 @@ import AudioEngine from "./audio.js";
       }
 
       
+      /* Hit circle (also used for slider heads): tinted circle, number font and
+       * overlay in osu! order, plus the tinted approach circle. */
       this.createHitCircle = function (hit) {
         ensureContainer(hit);
         hit.objects = hit.objects || [];
         hit.judgements = hit.judgements || [];
+        const unit = self.skinUnit, tex = self.tex, tint = self.tintFor(hit);
+        const head = hit.type === "slider";
+        const c = hit._container;
 
-        const circleDiam = 2 * self.circleRadius;
+        const base = makeSkinSprite(c, head ? tint.start : tint.circle, hit.x, hit.y, unit, 0);
+        hit.base = base.img; hit.objects.push(base.g);
+        const overlayTex = head ? tex.startOverlay : tex.overlay;
+        let over = null;
+        if (!self.skin.ini.overlayAboveNumber) { over = makeSkinSprite(c, overlayTex, hit.x, hit.y, unit, 0); hit.objects.push(over.g); }
 
-        const base = makeSpriteImage(hit._container, `assets/disc.png`, hit.x, hit.y, circleDiam, 0);
-        const over = makeSpriteImage(hit._container, `assets/hitcircleoverlay.png`, hit.x, hit.y, circleDiam, 0);
-        hit.base = base.img; hit.circle = over.img;
-        hit.objects.push(base.g, over.g);
-
-        
-        const appr = makeSpriteImage(hit._container, `assets/approachcircle.png`, hit.x, hit.y, circleDiam, 0);
-        hit.approach = appr.img;
-        hit.objects.push(appr.g);
-
-        
+        // Number font: "<HitCirclePrefix>-N", digits spaced by HitCircleOverlap.
         hit.numbers = [];
-        const idx = hit.index + 1;
-        if (idx <= 9) {
-          const n = makeSpriteImage(hit._container, `assets/score-${idx}.png`, hit.x, hit.y, circleDiam * 0.42, 0);
-          hit.numbers.push(n.img);
-          hit.objects.push(n.g);
-        } else if (idx <= 99) {
-          const d0 = String(idx % 10), d1 = String(Math.floor(idx / 10));
-          const n0 = makeSpriteImage(hit._container, `assets/score-${d0}.png`, hit.x + circleDiam * 0.10, hit.y - circleDiam * 0.04, circleDiam * 0.36, 0);
-          const n1 = makeSpriteImage(hit._container, `assets/score-${d1}.png`, hit.x - circleDiam * 0.10, hit.y - circleDiam * 0.04, circleDiam * 0.36, 0);
-          hit.numbers.push(n0.img, n1.img);
-          hit.objects.push(n0.g, n1.g);
-        }
+        const digits = String(hit.index + 1).split('').map(Number);
+        const scale = self.skin.builtin ? 1 : 0.8, overlap = self.skin.ini.hitCircleOverlap * scale;
+        const widths = digits.map(d => (tex.digits[d]?.w || 0) * scale);
+        let x = -(widths.reduce((a, b) => a + b, 0) - overlap * (digits.length - 1)) / 2;
+        digits.forEach((d, i) => {
+          const t = tex.digits[d];
+          const dx = (x + widths[i] / 2) * unit; x += widths[i] - overlap;
+          const n = makeSkinSprite(c, t && { ...t, w: t.w * scale, h: t.h * scale }, hit.x + dx, hit.y, unit, 0);
+          n.img._dx = dx; hit.numbers.push(n.img); hit.objects.push(n.g);
+        });
 
-        
+        if (!over) { over = makeSkinSprite(c, overlayTex, hit.x, hit.y, unit, 0); hit.objects.push(over.g); }
+        hit.circle = over.img;
+
+        const appr = makeSkinSprite(c, tint.approach, hit.x, hit.y, unit, 0);
+        hit.approach = appr.img; hit.objects.push(appr.g);
+
         hit.judgements.push(createJudge(hit.x, hit.y, hit.time + self.MehTime));
       };
 
-      
       this.createSlider = function (hit) {
         ensureContainer(hit);
         hit.lastrep = 0;
         hit.nexttick = 0;
+        const unit = self.skinUnit, tex = self.tex, tint = self.tintFor(hit), c = hit._container;
 
-        
-        hit.body = new SliderMesh(hit.curve, self.circleRadius, 0, hit._container);
-        hit.body.alpha = 0; 
+        hit.body = new SliderMesh(hit.curve, self.circleRadius, { track: self.sliderStyle.track || tint.rgb, border: self.sliderStyle.border, bodyAlpha: 0.7 }, c);
+        hit.body.alpha = 0;
+        if (self.game.snakingSliders !== false) hit.body.progress = 0;
         hit.objects = hit.objects || [];
         hit.objects.push(hit.body.g);
 
-        
+        const points = hit.curve.curve, last = points[points.length - 1];
+        // Tail circle: only skins that ship sliderendcircle draw one (as in osu!).
+        if (tex.end) {
+          const end = makeSkinSprite(c, tint.end, last.x, last.y, unit, 0);
+          hit.tail = [end.img]; hit.objects.push(end.g);
+          if (tex.endOverlay) { const o = makeSkinSprite(c, tex.endOverlay, last.x, last.y, unit, 0); hit.tail.push(o.img); hit.objects.push(o.g); }
+        }
+
         if (hit.repeat > 1) {
-          const p = hit.curve.curve[hit.curve.curve.length - 1];
-          
-          const prev = hit.curve.curve[Math.max(0, hit.curve.curve.length - 2)];
-          const dirX = prev.x - p.x;
-          const dirY = prev.y - p.y;
-          const angle = Math.atan2(dirY, dirX);
-          
-          const ra = makeSpriteImage(hit._container, `assets/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
-          ra.img._setRot(angle);
+          const prev = points[Math.max(0, points.length - 2)];
+          const ra = makeSkinSprite(c, tex.reverse, last.x, last.y, unit, 0);
+          ra.img._setRot(Math.atan2(prev.y - last.y, prev.x - last.x));
           hit.reverse = ra.img; hit.objects.push(ra.g);
         }
         if (hit.repeat > 2) {
-          const p = hit.curve.curve[0];
-          
-          const next = hit.curve.curve[Math.min(hit.curve.curve.length - 1, 1)];
-          const dirX = next.x - p.x;
-          const dirY = next.y - p.y;
-          const angle = Math.atan2(dirY, dirX);
-          const rb = makeSpriteImage(hit._container, `assets/reversearrow.png`, p.x, p.y, 0.45 * 2 * self.circleRadius, 0);
-          rb.img._setRot(angle);
+          const p = points[0], next = points[Math.min(points.length - 1, 1)];
+          const rb = makeSkinSprite(c, tex.reverse, p.x, p.y, unit, 0);
+          rb.img._setRot(Math.atan2(next.y - p.y, next.x - p.x));
           hit.reverse_b = rb.img; hit.objects.push(rb.g);
-          hit.reverse_b._setAlpha(0);
         }
 
-        
-        const follow = makeSpriteImage(hit._container, `assets/sliderfollowcircle.png`, hit.x, hit.y, 0.9 * 2 * self.circleRadius, 0);
-        const ball   = makeSpriteImage(hit._container, `assets/sliderb.png`,            hit.x, hit.y, 2 * self.circleRadius,       0);
-        hit.follow = follow.img; hit.followSize = 1;
-        hit.ball   = ball.img;
-        hit.objects.push(follow.g, ball.g);
-
-        
-        self.createHitCircle(hit);
-
-        
-        const endPoint = hit.curve.curve[hit.curve.curve.length - 1];
-        for (let i = 1; i <= hit.repeat; ++i) {
-          const x = (i % 2 === 1) ? endPoint.x : hit.x;
-          const y = (i % 2 === 1) ? endPoint.y : hit.y;
-          hit.judgements.push(createJudge(x, y, hit.time + i * hit.sliderTime));
-        }
-        // osu!stable slider rules: head/repeats/tail/ticks are parts; one judgement at the end.
-        for (const judge of hit.judgements) judge._finalTime = Infinity;
-        hit.parts = { hit: 0, total: 0 };
         hit.ticks = [];
         const interval = hit.timing.trueMillisecondsPerBeat / self.track.difficulty.SliderTickRate;
         if (interval > 0) {
@@ -633,11 +794,29 @@ import AudioEngine from "./audio.js";
             for (let elapsed = interval; elapsed < hit.sliderTime - 10; elapsed += interval) {
               const fraction = elapsed / hit.sliderTime;
               const at = hit.curve.pointAt(span % 2 ? 1 - fraction : fraction);
-              const sprite = makeSpriteImage(hit._container, 'assets/sliderscorepoint.png', at.x, at.y, self.circleRadius * .35, 0);
+              const sprite = makeSkinSprite(c, tex.tick, at.x, at.y, unit, 0);
+              hit.objects.push(sprite.g);
               hit.ticks.push({ time: hit.time + span * hit.sliderTime + elapsed, sprite: sprite.img, scored: false });
             }
           }
         }
+
+        const follow = makeSkinSprite(c, tex.follow, hit.x, hit.y, unit, 0);
+        const ball   = makeSkinSprite(c, tint.ball, hit.x, hit.y, unit, 0);
+        hit.follow = follow.img; hit.followSize = 1;
+        hit.ball   = ball.img;
+        hit.objects.push(follow.g, ball.g);
+
+        self.createHitCircle(hit);
+
+        for (let i = 1; i <= hit.repeat; ++i) {
+          const x = (i % 2 === 1) ? last.x : hit.x;
+          const y = (i % 2 === 1) ? last.y : hit.y;
+          hit.judgements.push(createJudge(x, y, hit.time + i * hit.sliderTime));
+        }
+        // osu!stable slider rules: head/repeats/tail/ticks are parts; one judgement at the end.
+        for (const judge of hit.judgements) judge._finalTime = Infinity;
+        hit.parts = { hit: 0, total: 0 };
       };
 
       this.createSpinner = function (hit) {
@@ -648,22 +827,61 @@ import AudioEngine from "./audio.js";
 
         const spinRequiredPerSec = (self.OD < 5 ? 3 + 0.4 * self.OD : 2.5 + 0.5 * self.OD) * 0.7;
         hit.rotationRequired = 2 * Math.PI * spinRequiredPerSec * (hit.endTime - hit.time) / 1000;
+        hit.judgements = hit.judgements || [];
+        hit.judgements.push(createJudge(hit.x, hit.y, hit.endTime + 233));
 
+        if (self.spinnerStyle !== 'builtin') {
+          // Skin spinner textures are authored in 640x480 space; osu! draws them at 0.625.
+          const S = self.tex.spinner, unit = 0.625, c = hit._container;
+          const part = name => S[name] ? makeSkinSprite(c, S[name], hit.x, hit.y, unit, 0).img : null;
+          hit.skinParts = self.spinnerStyle === 'new'
+            ? { glow: part('spinner-glow'), bottom: part('spinner-bottom'), top: part('spinner-top'), middle2: part('spinner-middle2'), middle: part('spinner-middle'), approach: part('spinner-approachcircle') }
+            : { background: S['spinner-background'] ? makeSkinSprite(c, S['spinner-background'], hit.x, hit.y, 1, 0).img : null, circle: part('spinner-circle'), approach: part('spinner-approachcircle') };
+          return;
+        }
         function make(name, diamMul) {
-          const s = makeSpriteImage(hit._container, `assets/${name}`, hit.x, hit.y, diamMul * 2 * self.circleRadius, 0);
-          return s;
+          return makeSpriteImage(hit._container, `assets/${name}`, hit.x, hit.y, diamMul * 2 * self.circleRadius, 0);
         }
         const baseObj = make("spinnerbase.png", 7.0);
         hit.base = baseObj.img;
         sendToBack(hit._container, baseObj.g);
-        const progressObj = make("spinnerprogress.png", 7.0);
-        hit.progress = progressObj.img;
-  const topObj = make("spinnertop.png", 1.0);
-  hit.top = topObj.img;
-
-        hit.judgements = hit.judgements || [];
-        hit.judgements.push(createJudge(hit.x, hit.y, hit.endTime + 233));
+        hit.progress = make("spinnerprogress.png", 7.0).img;
+        hit.top = make("spinnertop.png", 1.0).img;
       };
+
+      /* Follow points between consecutive objects of one combo (osu! spacing rules). */
+      function createFollowPoints(hit) {
+        const index = hit.objectIndex;
+        const prev = index > 0 ? self.hits[index - 1] : null;
+        if (!prev || prev.type === 'spinner' || hit.type === 'spinner' || prev.combo !== hit.combo || !self.tex.followpoint?.url) return;
+        const end = prev.type === 'slider' ? prev.curve.pointAt(prev.repeat % 2) : prev;
+        const startTime = prev.type === 'slider' ? prev.time + prev.sliderTimeTotal : prev.time;
+        const dx = hit.x - end.x, dy = hit.y - end.y, distance = Math.hypot(dx, dy), duration = hit.time - startTime;
+        const spacing = 32;
+        if (distance < spacing * 1.5 || duration <= 0) return;
+        const g = svgEl("g", { class: "followpoints" });
+        hit._container.insertBefore(g, hit._container.firstChild);
+        // Follow points keep a fixed playfield size (osu! does not scale them by circle size).
+        const unit = self.skin.builtin ? 1 : 0.5;
+        const angle = Math.atan2(dy, dx);
+        hit.followPoints = [];
+        for (let d = spacing * 1.5; d < distance - spacing; d += spacing) {
+          const f = d / distance;
+          const sprite = makeSkinSprite(g, self.tex.followpoint, end.x + dx * f, end.y + dy * f, unit, 0);
+          sprite.img._setRot(angle);
+          hit.followPoints.push({ img: sprite.img, time: startTime + f * duration });
+        }
+      }
+      function updateFollowPoints(hit, time) {
+        if (!hit.followPoints) return;
+        const fadeIn = hit.objectFadeInTime || 400;
+        for (const point of hit.followPoints) {
+          const appear = point.time - self.approachTime;
+          const a = time < appear ? 0 : time < appear + fadeIn ? (time - appear) / fadeIn : time < point.time ? 1 : 1 - (time - point.time) / fadeIn;
+          point.img._setAlpha(clamp01(a));
+        }
+        if (time > hit.time + fadeIn) { hit.followPoints.forEach(point => point.img._setAlpha(0)); hit.followPoints = null; }
+      }
 
       
       this.populateHit = function (hit) {
@@ -678,6 +896,7 @@ import AudioEngine from "./audio.js";
         if (hit.type === "circle")  self.createHitCircle(hit);
         if (hit.type === "slider")  self.createSlider(hit);
         if (hit.type === "spinner") self.createSpinner(hit);
+        createFollowPoints(hit);
 
         
         hit.isSpawned = true;
@@ -849,7 +1068,7 @@ import AudioEngine from "./audio.js";
         const noteFull = self.approachTime - hit.objectFadeInTime;
         const setCircleAlpha = (a) => {
           const aa = Math.max(0, Math.min(1, a));
-          hit.base._setAlpha(aa * FILL_ALPHA_CIRCLE); 
+          hit.base._setAlpha(aa * self.fillAlpha); 
           hit.circle._setAlpha(aa);                    
           for (let i = 0; i < (hit.numbers || []).length; i++) hit.numbers[i]._setAlpha(aa);
         };
@@ -864,21 +1083,16 @@ import AudioEngine from "./audio.js";
         }
 
         
-        if (hit.score > 0 && Number(hit.base.getAttribute("opacity")) > 0) {
+        // Hit: circle and overlay expand to 1.4x while fading out (osu! default), numbers vanish.
+        if (hit.score > 0 && hit.clickTime != null) {
           const ta = time - hit.clickTime;
-          if (ta < 40) {
-            const t = ta / 40, s = Math.max(0, 1 + 0.5 * t * (2 - t));
-            hit.base._setScale(s);
-            hit.circle._setScale(s);
-            for (let i = 0; i < (hit.numbers || []).length; i++) {
-              const single = (i === 0 && hit.numbers.length === 1);
-              hit.numbers[i]._setScale((single ? 0.42 : 0.36) * s);
-            }
-          } else {
-            hit.base._setAlpha(0); hit.circle._setAlpha(0);
-            for (let i = 0; i < (hit.numbers || []).length; i++) hit.numbers[i]._setAlpha(0);
-            hit.approach._setAlpha(0);
-          }
+          if (ta >= 0 && ta < 240) {
+            const t = ta / 240, s = 1 + 0.4 * (1 - (1 - t) * (1 - t)), a = 1 - t;
+            hit.base._setScale(s); hit.circle._setScale(s);
+            hit.base._setAlpha(a * self.fillAlpha); hit.circle._setAlpha(a);
+          } else { hit.base._setAlpha(0); hit.circle._setAlpha(0); }
+          for (let i = 0; i < hit.numbers.length; i++) hit.numbers[i]._setAlpha(0);
+          hit.approach._setAlpha(0);
         }
 
         this.updateJudgement(hit.judgements[0], time);
@@ -893,10 +1107,13 @@ import AudioEngine from "./audio.js";
         const setBodyAlpha = (a) => {
           const aa = Math.max(0, Math.min(1, a));
           
-          hit.body.alpha = aa * SLIDER_BODY_ALPHA_FACTOR;
-          if (hit.reverse)  hit.reverse._setAlpha(aa);
+          hit.body.alpha = aa;
+          if (hit.reverse && hit.body.progress >= 1)  hit.reverse._setAlpha(aa);
+          if (hit.tail) for (const part of hit.tail) part._setAlpha(hit.body.progress >= 1 ? aa : 0);
           
         };
+        // Snaking: the body draws itself over the first third of the approach (lazer).
+        if (hit.body.progress < 1) hit.body.progress = (self.approachTime - diff) / (self.approachTime / 3);
         if (diff <= self.approachTime && diff > noteFull) {
           setBodyAlpha((self.approachTime - diff) / hit.objectFadeInTime);
         } else if (diff <= noteFull) {
@@ -933,11 +1150,15 @@ import AudioEngine from "./audio.js";
           const at = hit.curve.pointAt(t);
           hit.follow._setXY(at.x, at.y);
           hit.ball._setXY(at.x, at.y);
+          // The ball faces its direction of travel along the path.
+          const span = Math.floor(Math.min(-diff / hit.sliderTime, hit.repeat - 1e-6));
+          const ahead = hit.curve.pointAt(Math.min(1, t + 0.01)), behind = hit.curve.pointAt(Math.max(0, t - 0.01));
+          hit.ball._setRot(Math.atan2(ahead.y - behind.y, ahead.x - behind.x) + (span % 2 ? Math.PI : 0));
 
-          if (Number(hit.base.getAttribute("opacity")) > 0 && hit.score <= 0) {
+          if (hit.base._alpha > 0 && hit.score <= 0) {
             hit.base._setXY(at.x, at.y);
             hit.circle._setXY(at.x, at.y);
-            for (let i = 0; i < hit.numbers.length; ++i) hit.numbers[i]._setXY(at.x, at.y);
+            for (let i = 0; i < hit.numbers.length; ++i) hit.numbers[i]._setXY(at.x + hit.numbers[i]._dx, at.y);
             hit.approach._setXY(at.x, at.y);
           }
 
@@ -977,12 +1198,12 @@ import AudioEngine from "./audio.js";
             hit.follow._setAlpha(clamp01(fs - 1));
             if (self.game.down && isfollowing) resizeFollow( 1 / 100);
             else                                 resizeFollow(-1 / 100);
-            hit.follow._setScale(0.9 * fs);
+            hit.follow._setScale(fs / 2);
           }
           const timeAfter = -diff - hit.sliderTimeTotal;
           if (timeAfter > 0) {
             resizeFollow(-1 / 100);
-            hit.follow._setScale(0.9 * hit.followSize);
+            hit.follow._setScale(hit.followSize / 2);
             hit.follow._setAlpha(clamp01(hit.followSize - 1));
             hit.ball._setAlpha(self.fadeOutEasing(timeAfter / 100));
             hit.ball._setScale(1 + 0.15 * timeAfter / 100);
@@ -1004,6 +1225,21 @@ import AudioEngine from "./audio.js";
         for (let i = 0; i < hit.judgements.length; i++) this.updateJudgement(hit.judgements[i], time);
       };
 
+      /* Skin spinner: top spins with the player, bottom at a third of the speed,
+       * the glow fills with completion and the approach circle closes in. */
+      function updateSkinnedSpinner(hit, time, alpha) {
+        const P = hit.skinParts;
+        const done = clamp01(hit.rotationProgress / hit.rotationRequired);
+        const elapsed = clamp01((time - hit.time) / Math.max(1, hit.endTime - hit.time));
+        for (const key of ['background', 'bottom', 'top', 'middle2', 'middle', 'circle']) P[key]?._setAlpha(alpha);
+        P.glow?._setAlpha(alpha * done);
+        P.top?._setRot(hit.rotation);
+        P.bottom?._setRot(hit.rotation / 3);
+        P.circle?._setRot(hit.rotation);
+        P.middle?._setScale(0.8 + 0.2 * done);
+        if (P.approach) { P.approach._setAlpha(time >= hit.time && time <= hit.endTime ? alpha : 0); P.approach._setScale(Math.max(0.01, 1.86 * (1 - elapsed))); }
+      }
+
       this.updateSpinner = function (hit, time) {
         let alpha = 0;
         const appearTime = hit.time - 500;
@@ -1017,7 +1253,7 @@ import AudioEngine from "./audio.js";
             alpha = clamp01(1 - (time - hit.endTime) / 150);
           }
         }
-        hit.top._setAlpha(alpha); hit.progress._setAlpha(alpha); hit.base._setAlpha(alpha);
+        if (!hit.skinParts) { hit.top._setAlpha(alpha); hit.progress._setAlpha(alpha); hit.base._setAlpha(alpha); }
 
         if (time >= hit.time && time <= hit.endTime) {
           if (self.game.down) {
@@ -1036,10 +1272,13 @@ import AudioEngine from "./audio.js";
           } else hit.clicked = false;
         }
 
+        if (hit.skinParts) updateSkinnedSpinner(hit, time, alpha);
         if (time < hit.endTime) {
-          hit.top._setRot(hit.rotation / 2);
-          const prog = clamp01((time - hit.time) / (hit.endTime - hit.time));
-          hit.progress._setScale(0.13 + 0.87 * prog);
+          if (!hit.skinParts) {
+            hit.top._setRot(hit.rotation / 2);
+            const prog = clamp01((time - hit.time) / (hit.endTime - hit.time));
+            hit.progress._setScale(0.13 + 0.87 * prog);
+          }
         } else {
           if (hit.score < 0) {
             const prog = hit.rotationProgress / hit.rotationRequired;
@@ -1065,6 +1304,7 @@ import AudioEngine from "./audio.js";
           if (hit.type === "circle")  self.updateHitCircle(hit, time);
           if (hit.type === "slider")  self.updateSlider(hit, time);
           if (hit.type === "spinner") self.updateSpinner(hit, time);
+          if (hit.followPoints) updateFollowPoints(hit, time);
         }
       };
 
@@ -1076,7 +1316,7 @@ import AudioEngine from "./audio.js";
 
         
         const bgUrl = document.body?.dataset?.bgUrl;
-        const effectiveFade = Math.min(Math.max(0, fade), 0.95);
+        const effectiveFade = Math.min(Math.max(0, fade), 1);
         const key = `${bgUrl || ''}:${effectiveFade}`;
         if (self._backgroundKey === key) return;
         self._backgroundKey = key;
@@ -1271,6 +1511,10 @@ import AudioEngine from "./audio.js";
         if(document.pointerLockElement===host)document.exitPointerLock();
         self.osu?.audio?.pause?.();
         self.storyboard.destroy();
+        if (self.defaultComboBreak) self.game.sampleComboBreak = self.defaultComboBreak;
+        // A fail animation fills forwards (grayscale + dim) on the shared #game-area;
+        // clear it so the next map does not start grey after "fail -> quit".
+        try { host.getAnimations().forEach(a => a.cancel()); document.querySelectorAll('.failFlash').forEach(node => node.remove()); } catch (e) {}
         window.removeEventListener('blur', onBlur);
         document.removeEventListener('pointerlockchange',onPointerLockChange);
         try { self.breakOverlay._root.remove(); } catch (e) {}

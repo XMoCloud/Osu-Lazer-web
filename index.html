@@ -12,6 +12,7 @@
 		<link rel="stylesheet" href="styles/results.css" />
 		<link rel="stylesheet" href="styles/transitions.css" />
 		<link rel="stylesheet" href="styles/effects.css" />
+		<link rel="stylesheet" href="styles/skins.css" />
 		<link rel="icon" href="assets/Osu-Logo.png" type="image/png" />
 	
 </head>
@@ -47,6 +48,7 @@
             <div id="topBar">
                 <div class="left"><button id="menuHome" class="toolbarButton" type="button" aria-label="Main menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg></button><div class="rulesetSelector" role="radiogroup" aria-label="Ruleset"><span class="rulesetTriangles" aria-hidden="true"></span><button class="rulesetTab selected" type="button" role="radio" aria-checked="true" data-ruleset="osu" aria-label="osu!"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2" class="filledIcon"/></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="taiko" aria-label="osu!taiko"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10"/></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="fruits" aria-label="osu!catch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><g class="filledIcon"><circle cx="12.6" cy="8.1" r="1.55"/><circle cx="9.2" cy="12.6" r="1.55"/><circle cx="13.9" cy="15.4" r="1.55"/></g></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="mania" aria-label="osu!mania"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><g class="filledIcon"><rect x="7.6" y="9.4" width="2" height="5.2" rx="1"/><rect x="11" y="6.8" width="2" height="10.4" rx="1"/><rect x="14.4" y="9.4" width="2" height="5.2" rx="1"/></g></svg></button></div></div>
                 <div class="right">
+                    <button id="toolbarSkins" class="toolbarButton" type="button" aria-label="Skin listing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5 20.5 9.5 11 19H5v-6zM12.5 5.5l6 6M5 19l-2 2"/></svg></button>
                     <button id="toolbarListing" class="toolbarButton" type="button" aria-label="Beatmap listing"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="14" height="14" rx="1.6"/><path d="M7.5 20.5h12.5a.5.5 0 0 0 .5-.5V7.5"/><path d="M12.2 12.8V7.2l2.8 1"/><circle cx="10.6" cy="12.8" r="1.6"/></svg></button>
                     <button id="musicToggle" class="toolbarButton" type="button" aria-label="Music player" aria-controls="musicPopover" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="5.5" cy="18.5" rx="3.5" ry="2.5"/><ellipse cx="17.5" cy="16.5" rx="3.5" ry="2.5"/></svg></button>
                     <div class="user" aria-label="Current player"><span class="name">osuPlayer1</span><img class="pfp" src="assets/pfp.png" alt="" /></div>
@@ -80,7 +82,14 @@
 			
 			<div id="menuStrip" inert>
 				<button id="menuSettings" class="menuSettings" type="button" aria-label="Master volume settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3 1-2h4l1 2 3 2 2 0 2 4-2 2v3l2 2-2 4-3-1-3 2-1 2h-4l-1-2-3-2-3 1-2-4 2-2v-3L1 9l2-4h3z"/><circle cx="12" cy="12" r="3.5"/></svg><span>settings</span></button>
+				<button id="menuBack" class="menuSettings menuBack" type="button" aria-label="Back"><span class="menuSettingsContent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg><span>back</span></span></button>
 				<div class="menuRight">
+					<button class="menuBtn beatmaps" type="button">
+						<span class="btnContent"><svg class="menuIcon" viewBox="0 0 24 24" aria-hidden="true"></svg><span class="label">Beatmaps</span></span>
+					</button>
+					<button class="menuBtn skins" type="button">
+						<span class="btnContent"><svg class="menuIcon" viewBox="0 0 24 24" aria-hidden="true"></svg><span class="label">Skins</span></span>
+					</button>
 					<button class="menuBtn play" type="button">
 						<span class="btnContent">
 							<img class="menuIcon" src="assets/transLogo.png" alt="" aria-hidden="true" />
@@ -179,6 +188,22 @@
 				<footer class="browseFooter"><span>▤ Discover something new</span><span>Preview a song, then download it to your library.</span></footer>
 			</div>
 		</section>
+		<section id="skinBrowser" class="onlineBrowser skinBrowser" role="dialog" aria-modal="true" aria-labelledby="skinBrowseTitle" hidden>
+			<div class="browseScrim" data-close-skins></div>
+			<div class="browsePanel">
+				<header class="browseHeader"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M14.5 3.5 20.5 9.5 11 19H5v-6zM12.5 5.5l6 6M5 19l-2 2"/></svg><h1 id="skinBrowseTitle">skin listing</h1><button id="skinBrowseClose" type="button" aria-label="Close skin listing">×</button></header>
+				<div class="browseFilters">
+					<form id="skinSearchForm" class="browseSearchForm" role="search"><input id="skinSearch" type="search" placeholder="type in keywords..." aria-label="Search skins" autocomplete="off"/><button type="submit" aria-label="Search">⌕</button></form>
+					<div class="filterRow"><span>Mode</span><strong>◎ osu!</strong></div>
+					<div class="filterRow" id="skinFilters"><span>Show</span><button class="active" data-filter="all" type="button">All</button><button data-filter="installed" type="button">Installed</button></div>
+					<div class="filterRow"><span>Downloads</span><span class="filterNote">Gameplay only · circles, sliders, spinners, cursor and hitsounds</span></div>
+				</div>
+				<div class="browseSort" id="skinSort"><span>Sort by</span><button class="active" data-sort="popular" type="button">Popular</button><button data-sort="name" type="button">Name</button><button data-sort="author" type="button">Author</button><button data-sort="newest" type="button">Newest</button><span class="browseSource">skins via o!rdr</span></div>
+				<div class="browseScroll"><div id="skinMessage" class="browseMessage" role="status" aria-live="polite"></div><div id="skinResults" class="browseGrid skinGrid"></div><button id="skinMore" class="browseMoreButton" type="button" hidden>Load more skins</button></div>
+				<footer class="browseFooter"><span>✎ Make it yours</span><span>Skins belong to their authors · previews and downloads courtesy of o!rdr.</span></footer>
+			</div>
+			<div id="skinLightbox" class="skinLightbox" hidden><img alt=""/><button type="button" aria-label="Close preview">×</button></div>
+		</section>
 		<aside id="starterStatus" class="starterStatus notificationCard" role="status" aria-live="polite" hidden>
 			<span class="notificationIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg></span>
 			<div class="notificationContent"><strong>Default beatmaps</strong><span id="starterText"></span><span id="starterDetail"></span><progress id="starterProgress" max="1" aria-label="Default beatmaps downloaded"></progress><button id="starterRetry" type="button" hidden>Retry missing maps</button></div>
@@ -214,8 +239,10 @@
 
 		<div id="fail-menu" hidden role="dialog" aria-modal="true" aria-label="Failed"><div class="pause-menu-content"><h2 class="pause-title">Failed</h2><button id="failbtn-retry" type="button">Retry</button><button id="failbtn-quit" type="button">Quit</button></div></div>
 		<script src="src/library/store.js" defer></script>
+		<script src="src/game/skin.js" defer></script>
 		<script src="src/library/zip.js" defer></script>
 		<script src="src/library/mirrors.js" defer></script>
+		<script src="src/library/skins.js" defer></script>
 		<script src="src/app/volume.js" defer></script>
 		<script src="src/app/settings.js" defer></script>
 		<script src="src/ui/overlays.js" defer></script>
@@ -233,8 +260,15 @@
 		<script src="src/ui/difficulty-colours.js" defer></script>
 		<script src="src/library/library.js" defer></script>
 		<script src="src/ui/beatmap-listing.js" defer></script>
+		<script src="src/ui/skin-listing.js" defer></script>
+		<script src="src/ui/skin-settings.js" defer></script>
 		<script src="src/library/starter-maps.js" defer></script>
 		<script src="src/app/session.js" defer></script>
+		<script>
+			// Preload and cache the game's heavy assets (see sw.js). Registered after load so it
+			// never competes with the first paint; skipped when opened from a file.
+			if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+		</script>
 	</body>
 </html>
 

@@ -12,6 +12,7 @@
     '#menuHome': ['home', 'return to the main menu'],
     '#toolbarSettings': ['settings', 'change the way osu! behaves', 'Ctrl+O'],
     '#toolbarListing': ['beatmap listing', 'browse for new beatmaps', 'Ctrl+B'],
+    '#toolbarSkins': ['skin listing', 'browse for new skins'],
     '#musicToggle': ['now playing', 'manage the currently playing track', 'F6'],
     '#notificationToggle': ['notifications', "waiting for 'ya"],
     '.rulesetTab[data-ruleset=osu]': ['osu!', 'play some osu!', 'Ctrl+1'],

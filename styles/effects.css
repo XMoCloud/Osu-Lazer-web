@@ -49,9 +49,9 @@ body.gaming #menuCursor { display: none; }
 .difficultyBox > :not(.panelTriangles):not(.panelPulse) { position: relative; z-index: 1; }
 
 /* Beatmap listing waves. */
-#onlineBrowser .waveStack { position: absolute; top: 52px; bottom: 0; left: 7.5%; right: 7.5%; overflow: hidden; pointer-events: none; z-index: 1; }
-#onlineBrowser .wave { position: absolute; left: -25%; width: 150%; height: 150%; top: 0; border-radius: 0; box-shadow: 0 0 25px #0003; }
-#onlineBrowser .browsePanel { z-index: 2; }
+.onlineBrowser .waveStack { position: absolute; top: 52px; bottom: 0; left: 7.5%; right: 7.5%; overflow: hidden; pointer-events: none; z-index: 1; }
+.onlineBrowser .wave { position: absolute; left: -25%; width: 150%; height: 150%; top: 0; border-radius: 0; box-shadow: 0 0 25px #0003; }
+.onlineBrowser .browsePanel { z-index: 2; }
 
 /* Settings (Purple scheme, hue 255). Nub: 15 px tall, 3 px border in Highlight1 (#9466ff);
  * off = 75% width outline, on = full width filled; 200 ms OutElasticHalf; glow on hover. */

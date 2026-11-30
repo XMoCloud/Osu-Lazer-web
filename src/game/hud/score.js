@@ -178,7 +178,7 @@ export default (function () {
       if (points > 0) this.combo++;
       else if (breaks) {
         this.combo = 0; this.fullcombo = false;
-        if (oldCombo > 20 && window.game?.sampleComboBreak) { window.game.sampleComboBreak.volume = window.game.effectVolume ?? .5; window.game.sampleComboBreak.play(); }
+        if (oldCombo > 20 && window.game?.sampleComboBreak) { window.game.sampleComboBreak.volume = window.game.effectVolume ?? .3; window.game.sampleComboBreak.play(); }
       }
       this.maxcombo = Math.max(this.maxcombo, this.combo);
       if (this.HP >= 0 && (points > 0 || breaks)) this.HP = Math.min(1, this.HP + this.HPincreasefor(points > 0 ? 300 : 0) * .1);
@@ -206,7 +206,7 @@ export default (function () {
       if (result === 0 && !noCombo) {
         this.fullcombo = false;
         if (oldCombo > 20 && window.game?.sampleComboBreak) {
-          window.game.sampleComboBreak.volume = window.game.effectVolume ?? .5;
+          window.game.sampleComboBreak.volume = window.game.effectVolume ?? .3;
           window.game.sampleComboBreak.play();
         }
       }

@@ -44,7 +44,7 @@
   window.osuVolume.show = show;
   window.addEventListener('osu:volume-changed',() => { render(); if (!overlay.hidden) show(); });
   document.addEventListener('wheel',event => {
-    if (!document.getElementById('main')?.classList.contains('active') || document.body.classList.contains('view-beatmaps') || document.body.classList.contains('browse-open') || document.body.classList.contains('shell-open') || event.target.closest('#musicPopover,#starterStatus,input,textarea,select')) return;
+    if (!document.getElementById('main')?.classList.contains('active') || document.body.classList.contains('view-beatmaps') || document.body.classList.contains('browse-open') || document.body.classList.contains('skins-open') || document.body.classList.contains('shell-open') || event.target.closest('#musicPopover,#starterStatus,input,textarea,select')) return;
     event.preventDefault();
     wheelDelta += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
     const steps = Math.trunc(wheelDelta/40);

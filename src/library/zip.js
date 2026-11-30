@@ -213,10 +213,108 @@
     return FS;
   }
 
-  
+  /* ---- Selective extraction (skins): only the entries a filter keeps. ---- */
+  const MAX_ENTRY = 64 * 1024 * 1024;
+  async function decodeEntry(bytes, entry){
+    if (entry.method === 0) return new Blob([bytes]);
+    if (entry.method === 8) return new Blob([await inflateRaw(bytes)]);
+    throw new Error('Unsupported ZIP compression method for ' + entry.name);
+  }
+  function pickEntries(entries, filter){
+    return entries.filter(entry => !entry.name.endsWith('/') && entry.uncomp <= MAX_ENTRY && filter(entry.name));
+  }
+  /* Read selected entries from a whole archive already in memory. */
+  async function extractLocal(blob, filter){
+    const buf = blob instanceof ArrayBuffer ? blob : await blob.arrayBuffer();
+    const eocd = findEOCD(buf);
+    const files = new Map();
+    for (const entry of pickEntries(parseCentralDirectory(buf, eocd.cdOffset, eocd.totalEntries), filter)) {
+      const start = computeDataOffset(buf, entry.localHeaderOffset);
+      files.set(entry.name, await decodeEntry(new Uint8Array(buf, start, entry.compSize).slice(), entry));
+    }
+    return files;
+  }
+  /* Merge byte ranges whose gap is small enough that one request beats two. */
+  function mergeRanges(ranges, gap = 256 * 1024){
+    const sorted = ranges.slice().sort((a, b) => a.start - b.start);
+    const merged = [];
+    for (const range of sorted) {
+      const last = merged[merged.length - 1];
+      if (last && range.start - last.end <= gap) { last.end = Math.max(last.end, range.end); last.items.push(range); }
+      else merged.push({ start: range.start, end: range.end, items: [range] });
+    }
+    return merged;
+  }
+  // Only plain "bytes=start-end" ranges: they are CORS-safelisted, so no preflight
+  // (suffix ranges and Content-Range need server CORS headers most hosts lack).
+  async function fetchRange(url, start, end, signal){
+    const headers = { Range: `bytes=${start}-${end - 1}` };
+    const response = await fetch(url, { headers, signal, credentials: 'omit' });
+    if (!response.ok) throw new Error(`Skin server returned ${response.status}.`);
+    return response;
+  }
+  /* Read selected entries from a remote ZIP using HTTP Range requests: the
+   * directory at the end first, then only the chosen files. Falls back to a
+   * capped full download when the server ignores ranges. */
+  async function extractRemote(url, filter, { signal, onProgress, maxBytes = 350 * 1024 * 1024 } = {}){
+    const TAIL = 65536 + 22;
+    const head = await fetch(url, { method: 'HEAD', signal, credentials: 'omit' });
+    if (!head.ok) throw new Error(`Skin server returned ${head.status}.`);
+    const total = Number(head.headers.get('content-length')) || 0;
+    const tailStart = Math.max(0, total - TAIL);
+    const response = total ? await fetchRange(url, tailStart, total, signal) : await fetch(url, { signal, credentials: 'omit' });
+    if (response.status !== 206) return extractLocal(await readCapped(response, maxBytes, signal, onProgress), filter);
+    const tail = await response.arrayBuffer();
+    const eocd = findEOCD(tail);
+    let cd, cdOffset;
+    if (eocd.cdOffset >= tailStart) { cd = tail; cdOffset = eocd.cdOffset - tailStart; }
+    else { cd = await (await fetchRange(url, eocd.cdOffset, eocd.cdOffset + eocd.cdSize, signal)).arrayBuffer(); cdOffset = 0; }
+    const entries = pickEntries(parseCentralDirectory(cd, cdOffset, eocd.totalEntries), filter);
+    // Local headers can carry a different extra field than the directory; over-read a little.
+    const ranges = entries.map(entry => ({ entry, start: entry.localHeaderOffset, end: Math.min(total || Infinity, entry.localHeaderOffset + 30 + entry.name.length * 4 + 1024 + entry.compSize) }));
+    const merged = mergeRanges(ranges);
+    const planned = merged.reduce((sum, range) => sum + range.end - range.start, 0);
+    if (planned > maxBytes) throw new Error('This skin is too large for the browser.');
+    let loaded = 0;
+    const files = new Map();
+    for (const block of merged) {
+      const buf = await (await fetchRange(url, block.start, block.end, signal)).arrayBuffer();
+      loaded += buf.byteLength;
+      onProgress?.({ loaded, total: planned, fraction: planned ? Math.min(1, loaded / planned) : null });
+      for (const { entry } of block.items) {
+        const at = entry.localHeaderOffset - block.start;
+        const view = new DataView(buf);
+        if (view.getUint32(at, true) !== SIG_LOC) throw new Error('Invalid local header in ' + entry.name);
+        const start = at + 30 + view.getUint16(at + 26, true) + view.getUint16(at + 28, true);
+        let bytes;
+        if (start + entry.compSize <= buf.byteLength) bytes = new Uint8Array(buf, start, entry.compSize).slice();
+        else bytes = new Uint8Array(await (await fetchRange(url, block.start + start, block.start + start + entry.compSize, signal)).arrayBuffer());
+        files.set(entry.name, await decodeEntry(bytes, entry));
+      }
+    }
+    return files;
+  }
+  async function readCapped(response, maxBytes, signal, onProgress){
+    const total = Number(response.headers.get('content-length')) || 0;
+    if (total > maxBytes) throw new Error('This skin is too large for the browser.');
+    const reader = response.body.getReader();
+    const chunks = []; let loaded = 0;
+    while (true) {
+      if (signal?.aborted) { await reader.cancel(); throw new DOMException('Cancelled', 'AbortError'); }
+      const { done, value } = await reader.read();
+      if (done) break;
+      loaded += value.byteLength;
+      if (loaded > maxBytes) { await reader.cancel(); throw new Error('This skin is too large for the browser.'); }
+      chunks.push(value);
+      onProgress?.({ loaded, total, fraction: total ? Math.min(1, loaded / total) : null });
+    }
+    return new Blob(chunks);
+  }
+
   window.zip = window.zip || {};
   window.zip.fs = window.zip.fs || {};
   window.zip.fs.FS = makeFS();
+  window.zip.extract = { local: extractLocal, remote: extractRemote, mergeRanges };
 
 })();
 

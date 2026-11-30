@@ -60,13 +60,21 @@ You can compare previous attempts, retry the map, or return to the library for a
 
 ![An S-grade result for Battle Against a True Hero with an accuracy ring and hit counts](docs/images/showcase/results.png)
 
+## Skins
+
+Open the **skin listing** from the toolbar brush icon, or from **Settings → Skin**, to browse about 450 community osu! skins with in-game previews. Search by name or author, sort by popularity, name, author or newest, and preview any skin full size. **Download** fetches only the parts the game uses, so a 70 MB skin usually arrives as a few megabytes. **Use** switches to it straight away. You can also **Import .osk** files from your computer. The default skin is **FREEDOM DiVE (BTMC)**: it downloads in the background on your first visit and can't be deleted.
+
+Like osu!lazer, a skin changes the gameplay elements and leaves the interface alone. That covers hit circles, approach circles, the number font, slider bodies, borders, balls and follow circles, reverse arrows, spinners (both osu! spinner styles), follow points, hit judgements, the cursor and its trail, and the skin's hitsounds. Combo colours come from the beatmap or from the skin's `skin.ini`, depending on **Settings → Gameplay → Beatmap colours**. Skins are tinted without Canvas: each texture is pre-coloured once while the map loads, so gameplay only draws cached images.
+
+**Settings → Gameplay** also holds **Beatmap colours** (off by default, so skins keep their own colours), the background dim (85% by default), storyboard and background-video toggles (both off by default; the tutorial always shows its own), snaking sliders, and the cursor trail quality (High, Low or Off for slower devices).
+
 ## Main menu and music
 
 The logo pulses with the music, the radial visualizer reacts to the audio, and the triangle background shifts through colours. Buttons stretch, tilt and bounce on hover, with animated transitions into song selection and gameplay.
 
-The toolbar music player offers playback, seeking and shuffle. Scrolling on the main menu opens the master volume dial, which controls music only and defaults to 15%. Your setting is remembered for menu music, previews and gameplay tracks; hit sounds default to 30%, while menu sounds and other effects default to 50%.
+The toolbar music player offers playback, seeking and shuffle. Scrolling on the main menu opens the master volume dial, which controls music only and defaults to 15%. Your setting is remembered for menu music, previews and gameplay tracks; hit sounds default to 30%, while menu sounds and other effects default to 30%.
 
-**Settings ? Audio** lets you adjust music, hit sounds and other effects independently from 0?100%. Changes take effect immediately and are saved between visits. The music slider stays linked to the main-menu volume dial. **Restore defaults** returns audio to 15% music, 30% hit sounds and 50% effects, along with the other settings. Settings also save your hit keys, mouse-button preference, cursor size and sensitivity. The notification bell collects messages and running downloads, with new notifications appearing below the toolbar.
+**Settings ? Audio** lets you adjust music, hit sounds and other effects independently from 0?100%. Changes take effect immediately and are saved between visits. The music slider stays linked to the main-menu volume dial. **Restore defaults** returns audio to 15% music, 30% hit sounds and 30% effects, along with the other settings. Settings also save your hit keys, mouse-button preference, cursor size and sensitivity. The notification bell collects messages and running downloads, with new notifications appearing below the toolbar.
 
 ![The expanded main menu with settings, play, import, browse and exit controls around the logo](docs/images/showcase/menu-controls.png)
 
@@ -93,11 +101,13 @@ Rendering through page elements also makes performance a practical challenge. Th
 
 | Part | How it works |
 | --- | --- |
-| Gameplay rendering | DOM elements and SVG for circles, sliders, spinners and feedback |
+| Gameplay rendering | DOM elements and SVG for circles, sliders, spinners and feedback; skin tints are pre-baked SVG images, slider bodies are masked SVG strokes |
+| Skins | A bundled catalogue snapshot, HTTP Range downloads of only the gameplay files from each .osk, stored in IndexedDB |
 | Audio | Native Web Audio for playback, gain fades, hit sounds and spectrum analysis |
 | Beatmap imports | Client-side ZIP extraction and parsing of `.osu` data, music and artwork |
 | Local library | IndexedDB stores maps, metadata and scores |
 | Menu visualizer | An SVG path reused across five radial passes, driven by an audio analyser |
+| Loading | A service worker (`sw.js`) preloads videos, music, sounds and textures in the background on the first visit, then serves them from cache; code stays network-first so deploys show up immediately |
 | Navigation | Menu, loading, gameplay and results share `index.html`; the engine loads on demand |
 
 The project supports **osu!standard**. Gameplay video depends on the archive and browser codec support; the tutorial's storyboard and voice samples are supported, while arbitrary third-party storyboards have partial support. Maps and scores are stored per browser and site origin.
@@ -109,11 +119,12 @@ index.html            single page: menus, song select, gameplay and results
 styles/               base, interface, effects, song select list, gameplay, results, overlays, transitions
 src/app/              session flow (menu ↔ song select ↔ gameplay), settings, volume
 src/audio/            menu/preview music and the logo visualizer
-src/library/          IndexedDB store, .osz unzip/parse, beatmap mirrors, starter maps
+src/library/          IndexedDB store, .osz unzip/parse, beatmap mirrors, starter maps, skins library
 src/ui/               main menu, toolbar, overlays, song select filters, listing, results, shared effects
 src/game/             gameplay engine: beatmap parser, player, input, audio, slider renderer, storyboard, HUD
 assets/, sfx/, hitsounds/, fonts/   images, interface sounds, hit sounds, Quicksand
 tests/                regression and browser tests
+data/skins.json       skin catalogue snapshot from o!rdr
 ```
 
 The dependency-free regression suite runs with:
@@ -129,6 +140,7 @@ node --test tests/regressions.mjs
 - **Interface sounds and textures** (`sfx/`, `assets/lazer/`): from [ppy/osu-resources](https://github.com/ppy/osu-resources), © ppy Pty Ltd, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Used unmodified, non-commercially.
 - **Animations, easings and layout values**: ported to vanilla JS from [ppy/osu](https://github.com/ppy/osu) (MIT, © ppy Pty Ltd).
 - **Grade badges** (`assets/grades/`): from [ppy/osu-web](https://github.com/ppy/osu-web) (GNU AGPL v3, © ppy Pty Ltd and contributors). `GradeWhite-*` keep only the white letter shape. Licence text: [LICENSES/osu-web-AGPL-3.0.txt](LICENSES/osu-web-AGPL-3.0.txt).
+- **Skin catalogue, previews and downloads**: courtesy of [o!rdr](https://ordr.issou.best). Skins belong to their authors and are downloaded on request; this repository only stores the catalogue list.
 - **Some parsing, curve maths and audio foundations**: adapted from [webosu](https://github.com/111116/webosu) by 111116.
 - **Some menu motion timings**: adapted from [wosu](https://github.com/Mostlime12195/wosu) (MIT, © 2015 Drew DeVault, [LICENSES/wosu-MIT.txt](LICENSES/wosu-MIT.txt)).
 - **Font**: [Quicksand](https://fonts.google.com/specimen/Quicksand) (SIL OFL). Torus, lazer's font, is used only if you have it installed.

@@ -50,7 +50,7 @@
     if (ctx.state === 'suspended' && navigator.userActivation?.hasBeenActive !== false) ctx.resume().catch(() => {});
     return ctx;
   }
-  function applyVolume() { if (bus) bus.gain.value = Math.max(0, Math.min(1, window.osuSettings?.value?.effectVolume ?? .5)); }
+  function applyVolume() { if (bus) bus.gain.value = Math.max(0, Math.min(1, window.osuSettings?.value?.effectVolume ?? .3)); }
   window.addEventListener('osu:settings-changed', applyVolume);
   function load(name) {
     if (!buffers.has(name)) buffers.set(name, fetch(`sfx/${name}.${mp3.has(name) ? 'mp3' : 'wav'}`).then(r => r.ok ? r.arrayBuffer() : null)
@@ -216,8 +216,8 @@
   function sampleSet(el) {
     if (el.closest('#topBar,.shellToolbar')) return 'toolbar';
     if (el.closest('.settingsNav')) return 'button-sidebar';
-    if (el.matches('#browseCategories button,.browseSort button,[role=tab]')) return 'tabselect';
-    if (el.closest('.pause-menu-content,.resultsFooter,.browseCard,.sidePanel,#browseMore,#browseRetry')) return 'button';
+    if (el.matches('#browseCategories button,#skinFilters button,.browseSort button,[role=tab]')) return 'tabselect';
+    if (el.closest('.pause-menu-content,.resultsFooter,.browseCard,.skinCard,.sidePanel,#browseMore,#browseRetry,#skinMore')) return 'button';
     return 'default';
   }
   document.addEventListener('pointerover', e => {
@@ -252,7 +252,7 @@
   });
 
   /* ---------- Generic button press feel (OsuButton): 0.9 over 4 s, elastic release ---------- */
-  const pressable = '.selectionAction,.backButton,.resultsFooter button,.pause-menu-content button,.browseCard button,#browseMore,#browseRetry,.sidePanel button';
+  const pressable = '.selectionAction,.backButton,.resultsFooter button,.pause-menu-content button,.browseCard button,.skinCard button,#browseMore,#browseRetry,#skinMore,.sidePanel button';
   document.addEventListener('pointerdown', e => {
     const el = e.target.closest?.(pressable); if (!el || e.button !== 0) return;
     anim(el, [{ scale: .9 }], 4000, 'OutQuint');
@@ -273,6 +273,9 @@
     if (removed('shell-open')) play('ui/overlay-pop-out');
     if (added('browse-open')) openWaves();
     if (removed('browse-open')) closeWaves();
+    // Skin listing: same WaveOverlayContainer, pink colour scheme.
+    if (added('skins-open')) openWaves('skinBrowser', 333);
+    if (removed('skins-open')) closeWaves('skinBrowser', 333);
     if (added('view-beatmaps')) {
       play('select/metadata-wedge-pop-in');
       // ScreenFooterButton.AppearFromBottom: 100 px -> 0, 240 ms OutCubic, 30 ms per button.
@@ -296,14 +299,14 @@
   }
 
   /* WaveOverlayContainer: four waves rise (800 ms OutSine), then the content (800 ms OutQuint). */
-  function openWaves() {
+  function openWaves(id = 'onlineBrowser', hue = 200) {
     play('ui/wave-pop-in');
-    const host = document.getElementById('onlineBrowser'), panel = host?.querySelector('.browsePanel'); if (!host || !panel) return;
+    const host = document.getElementById(id), panel = host?.querySelector('.browsePanel'); if (!host || !panel) return;
     host.querySelector('.waveStack')?.remove();
     panel.getAnimations().forEach(a => a.cancel());
     const stack = document.createElement('div'); stack.className = 'waveStack'; stack.setAttribute('aria-hidden', 'true');
     // FullscreenOverlay (Blue scheme, hue 200): Light4, Light3, Dark4, Dark3.
-    const waves = [[13, -930, 'hsl(200 40% 50%)'], [-7, -560, 'hsl(200 40% 70%)'], [4, -390, 'hsl(200 20% 20%)'], [-2, -220, 'hsl(200 20% 25%)']];
+    const waves = [[13, -930, `hsl(${hue} 40% 50%)`], [-7, -560, `hsl(${hue} 40% 70%)`], [4, -390, `hsl(${hue} 20% 20%)`], [-2, -220, `hsl(${hue} 20% 25%)`]];
     const scale = innerHeight / 768;
     waves.forEach(([rot, final, colour], i) => {
       const w = document.createElement('div'); w.className = 'wave'; w.style.background = colour; stack.append(w);
@@ -316,13 +319,13 @@
   }
 
   /* WaveOverlayContainer.PopOut: content sinks (500 ms In) while the waves drop (500 ms InSine). */
-  function closeWaves() {
+  function closeWaves(id = 'onlineBrowser', hue = 200) {
     play('ui/overlay-big-pop-out');
-    const host = document.getElementById('onlineBrowser'), panel = host?.querySelector('.browsePanel'); if (!host || !panel) return;
+    const host = document.getElementById(id), panel = host?.querySelector('.browsePanel'); if (!host || !panel) return;
     host.querySelector('.waveStack')?.remove();
     panel.getAnimations().forEach(a => a.cancel());
     const stack = document.createElement('div'); stack.className = 'waveStack'; stack.setAttribute('aria-hidden', 'true');
-    const waves = [[13, -930, 'hsl(200 40% 50%)'], [-7, -560, 'hsl(200 40% 70%)'], [4, -390, 'hsl(200 20% 20%)'], [-2, -220, 'hsl(200 20% 25%)']];
+    const waves = [[13, -930, `hsl(${hue} 40% 50%)`], [-7, -560, `hsl(${hue} 40% 70%)`], [4, -390, `hsl(${hue} 20% 20%)`], [-2, -220, `hsl(${hue} 20% 25%)`]];
     const scale = innerHeight / 768;
     for (const [rot, final, colour] of waves) {
       const w = document.createElement('div'); w.className = 'wave'; w.style.background = colour; stack.append(w);

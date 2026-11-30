@@ -252,7 +252,7 @@ test('audio preferences persist, clamp, apply live and restore their defaults',(
   settings.update({hitSoundVolume:2,effectVolume:0});assert.equal(game.hitSoundVolume,1);assert.equal(game.effectVolume,0);assert.equal(ui.volume,0);assert.equal(sampleGain.value,0);assert.equal(game.sampleComboBreak.volume,0);
   const nextGame={};settings.applyToGame(nextGame);assert.equal(nextGame.hitSoundVolume,1);assert.equal(nextGame.effectVolume,0);
   assert.equal(JSON.parse(storage.get('osu:settings')).effectVolume,0);
-  settings.reset();assert.equal(game.hitSoundVolume,.3);assert.equal(game.effectVolume,.5);assert.equal(ui.volume,.5);assert.equal(sampleGain.value,.4);
+  settings.reset();assert.equal(game.hitSoundVolume,.3);assert.equal(game.effectVolume,.3);assert.equal(ui.volume,.3);assert.equal(+sampleGain.value.toFixed(2),.24);
 });
 
 test('custom physical hit keys work and disabled mouse buttons have no click handler',()=>{
@@ -368,4 +368,104 @@ test('a failed CORS preview falls back to native playback and honors master volu
   assert.equal(directPreview.src,'official.ogg');assert.equal(directPreview.paused,false);assert.equal(audio.paused,true);assert.equal(music.playing,true);assert.equal(directPreview.volume,.15);
   win.fire('osu:volume-changed',{detail:{value:.2}});assert.equal(directPreview.volume,.2);
   music.suspend();assert.equal(directPreview.paused,true);assert.equal(music.playing,false);
+});
+
+/* ---- Skins, combo colours and storyboard gating ---- */
+function loadSkinEngine() {
+  const context = { window: {}, CustomEvent: class {}, Blob, TextDecoder, DataView, Uint8Array, URL, setTimeout, console, encodeURIComponent };
+  context.window.dispatchEvent = () => {};
+  vm.runInNewContext(fs.readFileSync(new URL('../src/game/skin.js', import.meta.url), 'utf8'), context);
+  return context.window.osuSkin;
+}
+test('beatmap [Colours] keep mapper order and slider colours', () => {
+  const { osu } = parse([mapText({ difficulty: '[Colours]\nCombo2 : 10,20,30\nCombo1 : 1,2,3\nSliderBorder: 9,9,9\nSliderTrackOverride : 0,0,0' })]);
+  const colours = osu.tracks[0].colours;
+  assert.deepEqual(JSON.parse(JSON.stringify(colours.combo)), [[1,2,3],[10,20,30]]);
+  assert.deepEqual([...colours.sliderBorder], [9,9,9]); assert.deepEqual([...colours.sliderTrack], [0,0,0]);
+});
+test('skin.ini parsing tolerates BOM, comments, casing and the Colors spelling', () => {
+  const skin = loadSkinEngine();
+  const ini = skin.parseIni('﻿[General]\nName: Test // comment\nCursorRotate: 0\nAllowSliderBallTint: 1\n[Colors]\ncombo1: 255, 0, 0\nCombo2:0,255,0,255\nSliderBorder: 1,2,3\n[Fonts]\nHitCirclePrefix: Fonts\\Num\nHitCircleOverlap: 4\n');
+  assert.equal(ini.name, 'Test'); assert.equal(ini.cursorRotate, false); assert.equal(ini.allowSliderBallTint, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(ini.combo)), [[255,0,0],[0,255,0]]);
+  assert.deepEqual([...ini.sliderBorder], [1,2,3]); assert.equal(ini.hitCirclePrefix, 'fonts/num'); assert.equal(ini.hitCircleOverlap, 4);
+  const empty = skin.parseIni('');
+  assert.equal(empty.overlayAboveNumber, true); assert.equal(empty.hitCirclePrefix, 'default'); assert.equal(empty.hitCircleOverlap, -2);
+});
+test('combo colours: beatmap (when allowed) > skin > defaults, with wrap-around', () => {
+  const skin = loadSkinEngine();
+  const map = [[1,1,1]], own = [[2,2,2],[3,3,3]];
+  assert.equal(skin.comboColours(map, own, true), map);
+  assert.equal(skin.comboColours(map, own, false), own);
+  assert.equal(skin.comboColours([], [], true), skin.DEFAULT_COMBO);
+  assert.equal(skin.comboIndex(5, 4), 1); assert.equal(skin.comboIndex(-1, 4), 3);
+});
+test('PNG size is read from the header and skin files are filtered to gameplay assets', () => {
+  const skin = loadSkinEngine();
+  const header = new Uint8Array(24); const view = new DataView(header.buffer);
+  view.setUint32(0, 0x89504e47); view.setUint32(12, 0x49484452); view.setUint32(16, 256); view.setUint32(20, 128);
+  assert.deepEqual({ ...skin.pngSize(header) }, { w: 256, h: 128 });
+  assert.equal(skin.pngSize(new Uint8Array(24)), null);
+  for (const keep of ['skin.ini','Folder/Skin.ini','hitcircle@2x.png','sliderb0.png','followpoint-3.png','spinner-top.png','default-4.png','fonts/num-3@2x.png','normal-hitclap.wav','combobreak.ogg']) assert.equal(skin.isSkinFile(keep), true, keep);
+  for (const drop of ['mania-key1.png','score-1.png','taiko-drum-inner.png','menu-back.png','ranking-panel.png','readme.txt']) assert.equal(skin.isSkinFile(drop), false, drop);
+});
+function storedZip(files) {
+  const enc = new TextEncoder(), locals = [], central = []; let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const nameBytes = enc.encode(name), data = enc.encode(text);
+    const local = new Uint8Array(30 + nameBytes.length + data.length), lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, nameBytes.length, true);
+    local.set(nameBytes, 30); local.set(data, 30 + nameBytes.length);
+    const cen = new Uint8Array(46 + nameBytes.length), cv = new DataView(cen.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, nameBytes.length, true); cv.setUint32(42, offset, true);
+    cen.set(nameBytes, 46);
+    locals.push(local); central.push(cen); offset += local.length;
+  }
+  const cdSize = central.reduce((n, c) => n + c.length, 0), end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, central.length, true); ev.setUint16(10, central.length, true); ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
+  return new Blob([...locals, ...central, end]);
+}
+test('selective ZIP extraction keeps only filtered entries and range merging joins near blocks', async () => {
+  const context = { window: {}, Blob, Response, DecompressionStream, DataView, Uint8Array, TextDecoder, console, Map };
+  vm.runInNewContext(fs.readFileSync(new URL('../src/library/zip.js', import.meta.url), 'utf8'), context);
+  const { local, mergeRanges } = context.window.zip.extract;
+  const files = await local(storedZip({ 'skin.ini': '[General]', 'hitcircle.png': 'png', 'mania-key1.png': 'x' }), name => name !== 'mania-key1.png');
+  assert.deepEqual([...files.keys()].sort(), ['hitcircle.png', 'skin.ini']);
+  assert.equal(await files.get('skin.ini').text(), '[General]');
+  const merged = mergeRanges([{ start: 0, end: 10 }, { start: 5000, end: 6000 }, { start: 900000, end: 900010 }], 256 * 1024);
+  assert.deepEqual(JSON.parse(JSON.stringify(merged.map(r => [r.start, r.end, r.items.length]))), [[0, 6000, 2], [900000, 900010, 1]]);
+});
+test('skin and gameplay settings validate, apply to the game and survive a reset', () => {
+  const stored = new Map();
+  const context = { window: { dispatchEvent() {} }, localStorage: { getItem: key => stored.get(key) || null, setItem: (key, value) => stored.set(key, value) }, CustomEvent: class {} };
+  vm.runInNewContext(fs.readFileSync(new URL('../src/app/settings.js', import.meta.url), 'utf8'), context);
+  const settings = context.window.osuSettings;
+  assert.equal(settings.value.storyboard, false); assert.equal(settings.value.video, false); assert.equal(settings.value.backgroundDim, .85);
+  settings.update({ skinId: 'ordr:rafis', cursorTrail: 'bogus', sliderBallTint: 'on', backgroundDim: 4, storyboard: 'yes', beatmapColours: false });
+  const v = settings.value;
+  assert.equal(v.skinId, 'ordr:rafis'); assert.equal(v.cursorTrail, 'high'); assert.equal(v.sliderBallTint, 'on'); assert.equal(v.backgroundDim, 1); assert.equal(v.storyboard, false); assert.equal(v.beatmapColours, false);
+  const game = {}; settings.applyToGame(game);
+  assert.equal(game.backgroundDimRate, 1); assert.equal(game.storyboardEnabled, false); assert.equal(game.skinId, 'ordr:rafis');
+  settings.reset();
+  assert.equal(settings.value.skinId, 'ordr:rafis', 'restoring defaults keeps the chosen skin'); assert.equal(settings.value.backgroundDim, .85);
+});
+test('beatmap storyboards and videos stay off unless enabled or in the tutorial', async () => {
+  const run = async (pb) => {
+    const calls = { parse: 0, video: 0 };
+    const fake = { pb, sprites: [], samples: [], parse() { calls.parse++; }, async loadVideo() { calls.video++; } };
+    await Storyboard.prototype.load.call(fake);
+    return calls;
+  };
+  const base = { track: { track: '[Events]\nSprite,Foreground,Centre,"a.png",320,240\n F,0,0,100,1,0\n', events: [['Video', '0', '"v.mp4"']] }, osu: { zip: { children: [] } } };
+  assert.deepEqual(await run({ ...base, tutorial: false, game: {} }), { parse: 0, video: 0 });
+  assert.deepEqual(await run({ ...base, tutorial: false, game: { storyboardEnabled: true, videoEnabled: true } }), { parse: 1, video: 1 });
+  assert.deepEqual(await run({ ...base, tutorial: true, game: {} }), { parse: 1, video: 1 });
+});
+
+test('every file the service worker precaches exists in the repo', () => {
+  const source = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const paths = [...source.matchAll(/^\s+"([^"]+)",?$/gm)].map(match => match[1]);
+  assert.ok(paths.length > 50, 'precache list was parsed');
+  for (const path of paths) assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), path);
+  assert.ok(paths.includes('assets/intro.mp4') && paths.includes('hitsounds/Trinagles.mp3'));
 });

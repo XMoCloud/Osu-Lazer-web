@@ -6,6 +6,8 @@
     const rad=(tooth*45+angle)*Math.PI/180;gearPoints.push(`${(12+Math.cos(rad)*radius).toFixed(2)},${(12+Math.sin(rad)*radius).toFixed(2)}`);
   }
   const icons={settings:svg(`<path d="M${gearPoints.join('L')}Z"/><circle cx="12" cy="12" r="3.4"/>`),bell:svg('<path d="M5 10a7 7 0 0 1 14 0c0 7 3 7 3 8H2c0-1 3-1 3-8m4 11h6"/>'),home:svg('<path d="m3 10 9-7 9 7M5 9v12h14V9"/>'),close:svg('<path d="m6 6 12 12M6 18 18 6"/>'),check:svg('<path d="m5 12 5 5L20 6"/>'),info:svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/>'),download:svg('<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>'),keyboard:svg('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M7 16h10"/>'),cursor:svg('<path d="m5 2 14 12-7 1-3 7z"/>'),shuffle:svg('<path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-4c1-2 2-4 4-4h3m-4-4 4 4-4 4"/>'),back:svg('<path d="m15 4-8 8 8 8"/>'),folder:svg('<path d="M3 6h7l2 3h9v12H3z"/>'),play:svg('<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>')};
+  icons.gameplay=svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>');
+  icons.skin=svg('<path d="M14.5 3.5 20.5 9.5 11 19H5v-6zM12.5 5.5l6 6M5 19l-2 2"/>');
   icons.audio=svg('<path d="M3 9h4l5-5v16l-5-5H3zM16 8q5 4 0 8M19 5q8 7 0 14"/>');
   window.osuIcons=icons;
   const makeButton=(id,label,icon)=>`<button id="${id}" type="button" class="toolbarButton" aria-label="${label}">${icons[icon]}</button>`;
@@ -29,12 +31,13 @@
     ['effectVolume','Other effects','Menu sounds, combo breaks, failure sounds and tutorial audio.']
   ];
   const audioSection=`<section id="audioSettings" class="settingsSection"><h2>Audio</h2><h3>Volume</h3>${audioControls.map(([key,label,hint])=>`<div class="rangeSetting" data-search="audio volume ${label.toLowerCase()} ${hint.toLowerCase()}"><label for="${key}">${label}<output id="${key}Value" for="${key}"></output></label><input id="${key}" type="range" min="0" max="100" step="1"/><p>${hint}</p></div>`).join('')}</section>`;
+  const skinSection=`<section id="skinSettings" class="settingsSection"><h2>Skin</h2><div class="skinPreview" id="skinPreview" aria-hidden="true"></div><div class="settingRow" data-search="skin current select"><label for="skinSelect">Current skin</label><select id="skinSelect" class="settingsDropdown"></select></div><div class="settingsButtons" data-search="skin browse import delete osk download"><button id="skinBrowse" type="button" class="settingsButton primary">Browse skins</button><button id="skinImport" type="button" class="settingsButton">Import .osk</button><button id="skinDelete" type="button" class="settingsButton danger">Delete skin</button><input id="skinFile" type="file" accept=".osk,.zip" hidden/></div><div class="settingRow" data-search="skin slider ball tint colour"><label for="sliderBallTint">Tint slider ball<small>Follow the skin, or force it on or off.</small></label><select id="sliderBallTint" class="settingsDropdown"><option value="skin">Skin default</option><option value="on">Always</option><option value="off">Never</option></select></div></section>`;
   shell.innerHTML=`<div id="shellScrim" hidden></div>
     <section id="settingsPanel" class="sidePanel settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
-      <nav class="settingsNav" aria-label="Settings categories"><button type="button" data-section="inputSettings" class="active">${icons.keyboard}<span>Input</span></button><button type="button" data-section="cursorSettings">${icons.cursor}<span>Cursor</span></button><button type="button" data-section="audioSettings" aria-label="Audio settings">${icons.audio}<span>Audio</span></button></nav>
+      <nav class="settingsNav" aria-label="Settings categories"><button type="button" data-section="inputSettings" class="active">${icons.keyboard}<span>Input</span></button><button type="button" data-section="cursorSettings">${icons.cursor}<span>Cursor</span></button><button type="button" data-section="gameplaySettings">${icons.gameplay}<span>Gameplay</span></button><button type="button" data-section="skinSettings">${icons.skin}<span>Skin</span></button><button type="button" data-section="audioSettings" aria-label="Audio settings">${icons.audio}<span>Audio</span></button></nav>
       <div class="settingsBody"><header class="settingsHeader"><button class="panelClose" type="button" aria-label="Close settings">${icons.close}</button><h1 id="settingsTitle">settings</h1><p>change the way osu! behaves</p><input id="settingsSearch" type="search" placeholder="type to search" aria-label="Search settings"/></header>
       <div class="settingsScroll"><section id="inputSettings" class="settingsSection"><h2>Input</h2><h3>Keyboard</h3><div class="settingRow" data-search="keyboard key binding input"><span>Primary hit key</span><button class="keyBinding" id="bindKey1" type="button" data-binding="1"></button></div><div class="settingRow" data-search="keyboard key binding input"><span>Secondary hit key</span><button class="keyBinding" id="bindKey2" type="button" data-binding="2"></button></div><p id="bindingHint" role="status">Select a key to change its binding.</p><h3>Mouse</h3><label class="settingRow" data-search="disable mouse buttons clicks input"><span>Disable mouse buttons in gameplay</span><input id="disableMouseButtons" type="checkbox" class="toggleSwitch"/></label></section>
-      <section id="cursorSettings" class="settingsSection"><h2>Cursor</h2><div class="rangeSetting" data-search="cursor size"><label for="cursorSize">Cursor size <output id="cursorSizeValue"></output></label><input id="cursorSize" type="range" min="0.5" max="2" step="0.05"/><div class="cursorPreview"><img src="assets/cursor.png" alt="Cursor size preview"/></div></div><div class="rangeSetting" data-search="cursor sensitivity mouse"><label for="cursorSensitivity">Cursor sensitivity <output id="cursorSensitivityValue"></output></label><input id="cursorSensitivity" type="range" min="0.4" max="3" step="0.05"/><p>Custom sensitivity captures the mouse during play. Press Esc to pause.</p></div></section>${audioSection}<button id="resetInputSettings" type="button">Restore defaults</button></div></div>
+      <section id="cursorSettings" class="settingsSection"><h2>Cursor</h2><div class="rangeSetting" data-search="cursor size"><label for="cursorSize">Cursor size <output id="cursorSizeValue"></output></label><input id="cursorSize" type="range" min="0.5" max="2" step="0.05"/><div class="cursorPreview"><img src="assets/cursor.png" alt="Cursor size preview"/></div></div><div class="rangeSetting" data-search="cursor sensitivity mouse"><label for="cursorSensitivity">Cursor sensitivity <output id="cursorSensitivityValue"></output></label><input id="cursorSensitivity" type="range" min="0.4" max="3" step="0.05"/><p>Custom sensitivity captures the mouse during play. Press Esc to pause.</p></div></section><section id="gameplaySettings" class="settingsSection"><h2>Gameplay</h2><h3>Background</h3><div class="rangeSetting" data-search="gameplay background dim darken"><label for="backgroundDim">Background dim<output id="backgroundDimValue" for="backgroundDim"></output></label><input id="backgroundDim" type="range" min="0" max="100" step="1"/><p>Darkens the beatmap background and video behind the playfield.</p></div><label class="settingRow" data-search="gameplay storyboard background beatmap"><span>Storyboard<small>The tutorial always shows its storyboard.</small></span><input id="storyboardEnabled" type="checkbox" class="toggleSwitch"/></label><label class="settingRow" data-search="gameplay video background beatmap"><span>Background video<small>Videos depend on the archive and browser codec support.</small></span><input id="videoEnabled" type="checkbox" class="toggleSwitch"/></label><h3>Hit objects</h3><label class="settingRow" data-search="gameplay snaking sliders slider animation"><span>Snaking sliders</span><input id="snakingSliders" type="checkbox" class="toggleSwitch"/></label><label class="settingRow" data-search="gameplay beatmap colours colors combo"><span>Beatmap colours<small>Use the combo colours chosen by the mapper.</small></span><input id="beatmapColours" type="checkbox" class="toggleSwitch"/></label><div class="settingRow" data-search="gameplay cursor trail performance"><label for="cursorTrail">Cursor trail<small>Lower it on slower devices.</small></label><select id="cursorTrail" class="settingsDropdown"><option value="high">High</option><option value="low">Low</option><option value="off">Off</option></select></div></section>${skinSection}${audioSection}<button id="resetInputSettings" type="button">Restore defaults</button></div></div>
     </section>
     <section id="notificationsPanel" class="sidePanel notificationsPanel" role="dialog" aria-modal="true" aria-label="Notifications" hidden><button class="panelClose" type="button" aria-label="Close notifications">${icons.close}</button><header class="notificationHeading"><h2>NOTIFICATIONS <span id="notificationCount">0</span></h2><button id="clearNotifications" type="button">CLEAR ALL</button></header><div id="notificationHistory"></div><header class="notificationHeading"><h2>RUNNING TASKS <span id="taskCount">0</span></h2><button id="cancelTasks" type="button">CANCEL ALL</button></header><div id="runningTasks"></div></section>
     <div id="notificationStack"><div id="notificationToasts" aria-live="polite" aria-relevant="additions"></div></div>`;
@@ -84,10 +87,19 @@
     document.getElementById('disableMouseButtons').checked=state.disableMouseButtons;
     for(const key of ['cursorSize','cursorSensitivity']){document.getElementById(key).value=state[key];document.getElementById(key+'Value').value=Number(state[key]).toFixed(2)+'x';}
     settings.querySelector('.cursorPreview img').style.width=48*state.cursorSize+'px';
+    for(const key of ['storyboard','video'])document.getElementById(key+'Enabled').checked=state[key];
+    for(const key of ['snakingSliders','beatmapColours'])document.getElementById(key).checked=state[key];
+    for(const key of ['cursorTrail','sliderBallTint'])document.getElementById(key).value=state[key];
+    const dim=Math.round(state.backgroundDim*100);document.getElementById('backgroundDim').value=dim;document.getElementById('backgroundDimValue').value=dim+'%';
+    window.osuSkinSettings?.render(state);
     renderAudio();
   }
   for(const n of [1,2])document.getElementById('bindKey'+n).onclick=()=>{binding=n;document.getElementById('bindingHint').textContent='Press a key. Esc cancels.';renderSettings();};
   document.getElementById('disableMouseButtons').onchange=event=>window.osuSettings.update({disableMouseButtons:event.target.checked});
+  for(const key of ['storyboard','video'])document.getElementById(key+'Enabled').onchange=event=>window.osuSettings.update({[key]:event.target.checked});
+  for(const key of ['snakingSliders','beatmapColours'])document.getElementById(key).onchange=event=>window.osuSettings.update({[key]:event.target.checked});
+  document.getElementById('backgroundDim').oninput=event=>window.osuSettings.update({backgroundDim:Number(event.target.value)/100});
+  for(const key of ['cursorTrail','sliderBallTint'])document.getElementById(key).onchange=event=>window.osuSettings.update({[key]:event.target.value});
   for(const key of ['cursorSize','cursorSensitivity'])document.getElementById(key).oninput=event=>window.osuSettings.update({[key]:Number(event.target.value)});
   for(const[key]of audioControls)document.getElementById(key).oninput=event=>{
     const value=Number(event.target.value)/100;
@@ -128,6 +140,7 @@
     node.querySelector('button').onclick=event=>{event.stopPropagation();task?window.osuDownloads?.cancel(note.id):dismiss(note.id);};
     // Clicking a "ready to play" notification opens that beatmap in song select.
     if(note.mapId&&!task){node.classList.add('clickable');node.tabIndex=0;node.onclick=()=>{note.read=true;saveHistory();node.remove();window.osuGoToBeatmap?.(note.mapId);};}
+    if(note.skinId&&!task){node.classList.add('clickable');node.tabIndex=0;node.onclick=()=>{note.read=true;saveHistory();node.remove();window.osuSkins?.use(note.skinId).then(()=>post('Skin changed.'));};}
     if(task){const progress=document.createElement('progress');progress.max=1;if(note.fraction!=null)progress.value=note.fraction;node.querySelector('.notificationContent').append(progress);}
     return node;
   }
@@ -144,8 +157,8 @@
     document.getElementById('runningTasks').replaceChildren(...[...tasks.values()].map(note=>card(note,{task:true})));
     document.getElementById('cancelTasks').disabled=!tasks.size;
   }
-  function post(message,error=false,{quiet=false,mapId=null}={}){
-    const note={id:crypto.randomUUID(),message:String(message),error:Boolean(error),read:active==='notifications',time:Date.now(),mapId};
+  function post(message,error=false,{quiet=false,mapId=null,skinId=null}={}){
+    const note={id:crypto.randomUUID(),message:String(message),error:Boolean(error),read:active==='notifications',time:Date.now(),mapId,skinId};
     history.push(note);history=history.slice(-60);saveHistory();renderNotifications();
     if(quiet||active==='notifications')return;
     const tray=document.getElementById('notificationToasts'),node=card(note);node.querySelector('button').onclick=event=>{event.stopPropagation();note.read=true;saveHistory();renderNotifications();node.remove();};
@@ -155,9 +168,20 @@
   }
   window.osuToast=post;
   document.getElementById('clearNotifications').onclick=()=>{history=[];saveHistory();renderNotifications();};
-  document.getElementById('cancelTasks').onclick=()=>{for(const id of tasks.keys())window.osuDownloads?.cancel(id);};
+  document.getElementById('cancelTasks').onclick=()=>{for(const [id,task] of tasks)(task.kind==='skin'?window.osuSkins:window.osuDownloads)?.cancel(id);};
   document.addEventListener('osu:download-progress',event=>{
-    const {id,state,fraction,message,background}=event.detail;
+    const {id,state,fraction,message,background,kind,name}=event.detail;
+    if(kind==='skin'){
+      if(['installed','error','cancelled'].includes(state)){
+        tasks.delete(id);
+        const text=state==='installed'?`${name} is ready. Click to use it.`:state==='error'?`Could not download the skin ${name}. ${message||''}`:`${name} download cancelled.`;
+        post(text,state==='error',{quiet:background||state==='cancelled',skinId:state==='installed'?id:null});
+      }else{
+        tasks.set(id,{id,kind,message:`${state==='queued'?'Queued':state==='importing'?'Saving':'Downloading'} skin ${name}`,fraction,read:true});
+        if(!taskFrame)taskFrame=requestAnimationFrame(()=>{taskFrame=0;renderTasks();});
+      }
+      return;
+    }
     if(['installed','error','cancelled'].includes(state)){
       tasks.delete(id);
       const title=window.osuLibrary?.maps?.get?.(String(id))?.title;

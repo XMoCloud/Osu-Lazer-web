@@ -11,14 +11,22 @@
     play:'<circle cx="12" cy="12" r="9.3"/><text x="12" y="14.2" text-anchor="middle" font-size="6.4" font-weight="800" fill="currentColor" stroke="none" font-family="Quicksand,sans-serif">osu!</text>',
     import:'<path d="M12 3v11m-4-4 4 4 4-4M3 15v6h18v-6M3 16h4l2 3h6l2-3h4"/>',
     browse:'<rect x="4" y="3" width="14" height="14" rx="1.6"/><path d="M7.5 20.5h12.5a.5.5 0 0 0 .5-.5V7.5"/><path d="M12.2 12.8V7.2l2.8 1"/><circle cx="10.6" cy="12.8" r="1.6"/>',
-    exit:'<circle cx="12" cy="12" r="9"/><path d="m8 8 8 8m-8 0 8-8"/>'
+    exit:'<circle cx="12" cy="12" r="9"/><path d="m8 8 8 8m-8 0 8-8"/>',
+    beatmaps:'<rect x="4" y="3" width="14" height="14" rx="1.6"/><path d="M7.5 20.5h12.5a.5.5 0 0 0 .5-.5V7.5"/><path d="M12.2 12.8V7.2l2.8 1"/><circle cx="10.6" cy="12.8" r="1.6"/>',
+    skins:'<path d="M14.5 3.5 20.5 9.5 11 19H5v-6zM12.5 5.5l6 6M5 19l-2 2"/>'
   };
-  const buttons=[...document.querySelectorAll('.menuBtn'),document.getElementById('menuSettings')].map(node=>{
+  /* ButtonSystem states (lazer / wosu): a button is expanded while the menu state is within
+   * its [min, max] range, contracted below it and "exploded" above it. */
+  const STATES={initial:1,top:2,browse:3};
+  const SUB=new Set(['beatmaps','skins']);
+  const buttons=[...document.querySelectorAll('.menuBtn'),document.getElementById('menuSettings'),document.getElementById('menuBack')].map(node=>{
     const role=[...node.classList].find(name=>iconSVG[name]);
     if(role){const old=node.querySelector('.menuIcon');old.outerHTML='<svg class="menuIcon" viewBox="0 0 24 24" aria-hidden="true">'+iconSVG[role]+'</svg>';}
     const glyph=node.querySelector('svg'),holder=document.createElement('span');holder.className='menuGlyph';glyph.replaceWith(holder);holder.append(glyph);
-    return{node,holder,settings:node.id==='menuSettings',width:0,scaleX:1,scaleY:1,y:0,rotation:0,flash:0,hovered:false,rightward:false,token:0};
+    const sub=node.id==='menuBack'||SUB.has(role);
+    return{node,holder,settings:node.classList.contains('menuSettings'),min:sub?'browse':'top',max:sub?'browse':'top',state:'contracted',width:0,alpha:0,scaleX:1,scaleY:1,y:0,rotation:0,flash:0,hovered:false,rightward:false,token:0};
   });
+  let menuState='initial';
   const tween=(target,props,duration,ease='OutQuint',delay=0)=>motion.tween(target,props,reduced.matches?1:duration,ease,reduced.matches?0:delay);
   function measure(){width=innerWidth;height=innerHeight;logoWidth=visual.offsetWidth;if(revealed)position();}
   function position(initial=false){
@@ -37,19 +45,49 @@
     strip.style.setProperty('--menu-start',Math.round(centre+facadeHalf)+'px');
     const baseWidth=width<=600?width*.18:Math.min(187,Math.max(90,width*.0975));
     for(const button of buttons){
-      if(button.settings){const content=Math.max(1,150*button.width);strip.style.setProperty('--settings-content-width',content+'px');strip.style.setProperty('--settings-start',(centre-facadeHalf-content)+'px');strip.style.setProperty('--settings-width',(facadeHalf*2+content)+'px');}
+      if(button.settings){const content=Math.max(1,150*button.width);button.node.style.setProperty('--settings-content-width',content+'px');button.node.style.setProperty('--settings-start',(centre-facadeHalf-content)+'px');button.node.style.setProperty('--settings-width',(facadeHalf*2+content)+'px');}
       else button.node.style.width=Math.max(0,baseWidth*button.width)+'px';
+      // Content fades in once the slab is half open; exploded/contracted buttons fade out.
+      // Padding shrinks with the slab so a collapsing button never leaves a gap by the logo.
+      button.node.style.setProperty('--slab-scale',Math.min(1,Math.max(0,button.width)).toFixed(3));
+      button.node.style.setProperty('--content-alpha',Math.min(1,Math.max(0,(button.width-.5)/.3)).toFixed(3));
+      button.node.style.opacity=button.alpha.toFixed(3);
+      // Fully hidden buttons leave the layout: a zero-width slab still keeps its padding,
+      // which would push the next button away from the logo.
+      button.node.style.display=button.alpha<.002&&button.state!=='expanded'?'none':'';
       button.holder.style.transform=`translateY(${button.y.toFixed(2)}px) rotate(${button.rotation.toFixed(2)}deg) scale(${button.scaleX.toFixed(4)},${button.scaleY.toFixed(4)})`;
       button.node.style.setProperty('--button-flash',button.flash.toFixed(3));
     }
     frameId=requestAnimationFrame(frame);
   }
   function loop(){if(!frameId&&revealed&&!suspended&&!document.hidden){previous=0;frameId=requestAnimationFrame(frame);}}
-  function setMenu(open){
-    menuOpen=open;strip.classList.toggle('open',open);strip.inert=!open;document.body.classList.toggle('menu-open',open);top.classList.toggle('active',open||selecting);
-    for(const button of buttons){button.hovered=false;++button.token;tween(button,{width:open?1:0,y:0,rotation:0,scaleX:1,scaleY:1},500,'OutExpo');}
+  function stateFor(button,state){
+    if(state==='initial')return'contracted';
+    const n=STATES[state];
+    return n>=STATES[button.min]&&n<=STATES[button.max]?'expanded':n<STATES[button.min]?'contracted':'exploded';
+  }
+  /* MenuButton.SetState (wosu/lazer): expand 500 ms OutExpo; contract 500 ms OutExpo + fade;
+   * explode to double width in 200 ms OutExpo while fading out in 150 ms. */
+  function setButtonState(button,next,delay){
+    if(button.state===next)return;
+    button.state=next;button.hovered=false;++button.token;
+    button.node.inert=next!=='expanded';button.node.tabIndex=next==='expanded'?0:-1;
+    tween(button,{y:0,rotation:0,scaleX:1,scaleY:1},300,'Out',delay);
+    if(next==='expanded'){tween(button,{width:1},500,'OutExpo',delay);tween(button,{alpha:1},83,'None',delay);}
+    else if(next==='contracted'){tween(button,{width:0},500,'OutExpo',delay);tween(button,{alpha:0},500,'None',delay);}
+    else{tween(button,{width:2},200,'OutExpo',delay);tween(button,{alpha:0},150,'None',delay);}
+  }
+  function setState(state){
+    if(state===menuState&&state!=='initial')return;
+    const from=menuState;menuState=state;
+    const open=state!=='initial';menuOpen=open;
+    strip.classList.toggle('open',open);strip.inert=!open;document.body.classList.toggle('menu-open',open);top.classList.toggle('active',open||selecting);
+    const delay=from==='initial'?150:0;
+    for(const button of buttons)setButtonState(button,stateFor(button,state),delay);
+    if(from==='browse'&&state==='top')sfx('sfxBack');
     position();loop();
   }
+  const setMenu=open=>setState(open?'top':'initial');
   function reveal(){
     if(revealed){loop();return;}revealed=true;video.pause();intro.hidden=true;start.classList.remove('active');main.classList.add('active');measure();pose.size=.85;position(true);loop();document.dispatchEvent(new CustomEvent('osu:menu-ready'));
     // IntroTriangles GameWideFlash: additive white 1 -> 0 over 1000 ms (Easing.Out) as the menu appears.
@@ -62,7 +100,9 @@
   }
   function leaveSelection(){audio.setMode('menu');selecting=false;document.body.classList.remove('view-beatmaps');document.getElementById('beatmapBrowser').hidden=true;window.osuTransitions.clear();setMenu(true);window.osuFx?.play('ui/screen-back');}
   let starting=false;
-  async function begin(){if(starting)return;starting=true;audio.connect();await audio.playTrack(audio.defaultTrack,{seek:false,reason:'intro'});start.classList.remove('active');try{await video.play();}catch{reveal();}}
+  // Decode the main-menu sounds as soon as audio is allowed, so the first hover/click is instant.
+  const warmSounds=()=>['menu/button-hover','menu/button-default-select','menu/button-play-select','menu/osu-logo-select','menu/osu-logo-swoosh','menu/back-to-logo','ui/wave-pop-in','ui/default-hover','ui/default-select','ui/toolbar-hover','ui/toolbar-select','ui/screen-back'].forEach(name=>window.osuFx?.load(name));
+  async function begin(){if(starting)return;starting=true;audio.connect();warmSounds();await audio.playTrack(audio.defaultTrack,{seek:false,reason:'intro'});start.classList.remove('active');try{await video.play();}catch{reveal();}}
   window.osuMenu={openSelection,leaveSelection,reveal,get selecting(){return selecting;},
     suspend(){suspended=true;cancelAnimationFrame(frameId);frameId=0;fx.hover=fx.press=1;motion.finish(fx);fx.hover=fx.press=1;for(const button of buttons){button.hovered=false;++button.token;}},
     resume(){suspended=false;window.osuVisualizer.reset();measure();loop();}
@@ -85,18 +125,19 @@
     audio.connect();if(selecting)return window.osuLibrary.playSelection();
     // OsuLogo action per state: Initial -> TopLevel, TopLevel -> Play.
     if(!menuOpen){setMenu(true);sfx('sfxOpen');window.osuFx?.play('menu/osu-logo-swoosh');}
+    else if(menuState==='browse')document.querySelector('.menuBtn.beatmaps').click();
     else document.querySelector('.menuBtn.play').click();
   });
   logo.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();logo.click();}});
   for(const button of buttons){
     button.node.addEventListener('mouseenter',()=>{
-      if(!menuOpen)return;button.hovered=true;++button.token;sfx('sfxHover',{variance:.02});
+      if(!menuOpen||button.state!=='expanded')return;button.hovered=true;++button.token;sfx('sfxHover',{variance:.02});
       const beat=window.osuVisualizer.beatAt(audio.current?.timingPoints||[],audio.clock*1000);const until=beat?beat.length-(audio.clock*1000-beat.time):300;
       tween(button,{width:1.5},500,'OutElastic');tween(button,{rotation:button.rightward?-8:8},until,'InOutSine');tween(button,{scaleX:1.2,scaleY:1.08},until,'Out');
     });
-    button.node.addEventListener('mouseleave',()=>{button.hovered=false;++button.token;tween(button,{rotation:0,y:0},500,'Out');tween(button,{scaleX:1,scaleY:1},200,'Out');if(menuOpen)tween(button,{width:1},500,'OutElastic');});
+    button.node.addEventListener('mouseleave',()=>{button.hovered=false;++button.token;tween(button,{rotation:0,y:0},500,'Out');tween(button,{scaleX:1,scaleY:1},200,'Out');if(menuOpen&&button.state==='expanded')tween(button,{width:1},500,'OutElastic');});
     button.node.addEventListener('pointerdown',()=>tween(button,{flash:.1},1000));
-    button.node.addEventListener('click',()=>{if(!button.node.classList.contains('play'))window.osuFx?.play(button.settings||button.node.classList.contains('exit')?'ui/button-select':'menu/button-default-select');button.flash=.9;tween(button,{flash:0},800,'OutExpo');});
+    button.node.addEventListener('click',()=>{if(!button.node.classList.contains('play')&&button.node.id!=='menuBack')window.osuFx?.play(button.settings||button.node.classList.contains('exit')?'ui/button-select':'menu/button-default-select');button.flash=.9;tween(button,{flash:0},800,'OutExpo');});
   }
   document.addEventListener('osu:beat',event=>{
     if(suspended||reduced.matches)return;
@@ -111,7 +152,11 @@
   // Play goes straight to song select (no solo step: this project has no multiplayer modes).
   document.querySelector('.menuBtn.play').onclick=()=>{sfx('sfxPlayClick');void openSelection();};
   const picker=document.getElementById('importPicker');document.querySelector('.menuBtn.import').onclick=()=>picker.click();picker.onchange=()=>{if(picker.files.length)window.importFiles(picker.files);picker.value='';};
-  document.querySelector('.menuBtn.browse').onclick=()=>window.osuBrowse.open();
+  // Browse opens a sub-menu (like Play -> Solo in osu!): beatmaps or skins.
+  document.querySelector('.menuBtn.browse').onclick=()=>setState('browse');
+  document.querySelector('.menuBtn.beatmaps').onclick=()=>window.osuBrowse.open();
+  document.querySelector('.menuBtn.skins').onclick=()=>window.osuSkinBrowser?.open();
+  document.getElementById('menuBack').onclick=()=>setState('top');
   let exiting=false;
   document.querySelector('.menuBtn.exit').onclick=()=>{
     if(exiting)return;exiting=true;audio.suspend();
@@ -130,8 +175,8 @@
   document.getElementById('localRandom').onclick=()=>window.osuLibrary.random();document.getElementById('localBrowse').onclick=()=>window.osuBrowse.open();document.getElementById('localPlay').onclick=()=>window.osuLibrary.playSelection();
   for(const[id,icon]of[['localRandom','shuffle'],['localBrowse','folder'],['localPlay','play']])document.getElementById(id).querySelector('.actionIcon').innerHTML=window.osuIcons[icon];
   document.getElementById('ctrlPrev').onclick=()=>audio.next(-1);document.getElementById('ctrlNext').onclick=()=>audio.next(1);document.getElementById('ctrlToggle').onclick=()=>audio.toggle();
-  document.getElementById('menuHome').onclick=()=>{window.osuMusicPlayer.close();window.osuShell?.close();window.osuBrowse?.close();if(window.osuApp?.busy){void window.osuApp.quit();return;}if(selecting)leaveSelection();else setMenu(!menuOpen);};
-  document.addEventListener('keydown',event=>{if(event.key!=='Escape'||window.osuApp?.busy||document.body.classList.contains('browse-open')||document.body.classList.contains('shell-open')||document.body.classList.contains('gaming'))return;if(!revealed){if(starting)reveal();return;}if(selecting)leaveSelection();else setMenu(!menuOpen);});
+  document.getElementById('menuHome').onclick=()=>{window.osuMusicPlayer.close();window.osuShell?.close();window.osuBrowse?.close();if(window.osuApp?.busy){void window.osuApp.quit();return;}if(selecting)leaveSelection();else if(menuState==='browse')setState('top');else setMenu(!menuOpen);};
+  document.addEventListener('keydown',event=>{if(event.key!=='Escape'||window.osuApp?.busy||document.body.classList.contains('browse-open')||document.body.classList.contains('skins-open')||document.body.classList.contains('shell-open')||document.body.classList.contains('gaming'))return;if(!revealed){if(starting)reveal();return;}if(selecting)leaveSelection();else if(menuState==='browse')setState('top');else setMenu(!menuOpen);});
   document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('page-hidden',document.hidden);if(document.hidden){cancelAnimationFrame(frameId);frameId=0;}else loop();});
   window.addEventListener('pageshow',()=>{frameId=0;loop();});window.addEventListener('resize',measure);
   // ToolbarClock: analog face, digital time and "running hh:mm:ss" since launch.

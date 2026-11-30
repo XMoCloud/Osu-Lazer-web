@@ -1,0 +1,51 @@
+/* Skin listing: the beatmap listing's layout in lazer's Pink overlay colour scheme (hue 333). */
+.skinBrowser { --skin-hue: 333; }
+.skinBrowser .browsePanel { background: hsl(333 10% 14%); }
+.skinBrowser .browseHeader { background: hsl(333 12% 17%); }
+.skinBrowser .browseHeader button { color: hsl(333 30% 80%); }
+.skinBrowser .browseFilters { background: hsl(333 12% 18%); }
+.skinBrowser .browseFilters::before { display: none; }
+.skinBrowser .filterRow button { color: hsl(333 45% 78%); }
+.skinBrowser .filterRow button.active, .skinBrowser .filterRow button:hover { color: #fff; }
+.skinBrowser .filterNote { color: hsl(333 15% 72%); }
+.skinBrowser .browseSort { background: hsl(333 12% 22%); }
+.skinBrowser .browseSort button.active, .skinBrowser .browseSort button:hover { background: hsl(333 15% 31%); color: hsl(333 70% 86%); }
+.skinBrowser .browseScroll { scrollbar-color: hsl(333 15% 45%) transparent; }
+.skinBrowser .browseFooter { background: hsl(333 20% 11%); color: hsl(333 20% 70%); }
+.browseSearchForm { display: flex; background: hsl(333 12% 13%); border-radius: 6px; margin-bottom: 22px; height: 49px; }
+.browseSearchForm input { flex: 1; min-width: 0; background: transparent; border: 0; color: white; padding: 8px 12px; font-size: 23px; }
+.browseSearchForm input::placeholder { color: hsl(333 10% 62%); }
+.browseSearchForm button { width: 52px; background: transparent; border: 0; color: white; font: 400 38px/1 sans-serif; }
+.browseMessage { color: hsl(333 25% 82%); text-align: center; padding: 25px 10px; line-height: 1.5; }
+.browseMessage:empty { display: none; }
+.browseMoreButton { display: block; margin: 24px auto 0; padding: 10px 24px; border: 0; border-radius: 5px; background: hsl(333 20% 30%); }
+
+/* Skin card: 16:9 in-game preview over a name / author / action strip. */
+.skinCard { position: relative; border-radius: 10px; overflow: hidden; background: hsl(333 10% 20%); animation: cardAppear .36s var(--ease) both;
+  transition: scale .5s var(--ease), box-shadow .36s var(--ease); contain: layout paint; }
+.skinCard:hover { scale: 1.03; z-index: 2; box-shadow: 0 0 0 1.5px hsl(333 60% 75% / .6), 0 4px 14px #0006; }
+.skinThumb { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #0c0a0b; cursor: zoom-in; overflow: hidden; }
+.skinThumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .5s var(--ease); }
+.skinCard:hover .skinThumb img { scale: 1.04; }
+.skinInfo { display: flex; align-items: center; gap: 10px; padding: 9px 12px 11px; }
+.skinText { flex: 1; min-width: 0; }
+.skinName { margin: 0; font: 700 16px/1.2 Torus, Quicksand, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skinAuthor, .skinUses { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skinAuthor { color: hsl(333 35% 80%); margin-top: 2px; }
+.skinUses { color: hsl(333 12% 62%); font-size: 11px; margin-top: 1px; }
+.skinAction { flex: none; min-width: 92px; padding: 8px 12px; border: 0; border-radius: 6px; background: hsl(333 65% 47%); color: #fff;
+  font: 700 12px Torus, Quicksand, sans-serif; transition: background .2s, color .2s, box-shadow .2s; }
+.skinAction:hover { background: hsl(333 70% 56%); }
+.skinCard.installed .skinAction { background: #b3d944; color: #1d2a10; }
+.skinCard.installed .skinAction:hover { background: #c6ea5e; }
+.skinCard.active .skinAction { background: transparent; color: #b3d944; box-shadow: inset 0 0 0 2px #b3d944; cursor: default; }
+.skinCard.busy .skinAction { background: hsl(333 20% 32%); color: #fff; }
+.skinBadge { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: 20px; background: #b3d944; color: #1d2a10; font: 800 10px Torus, Quicksand, sans-serif; letter-spacing: .06em; }
+.skinCard progress { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; border: 0; accent-color: #ff66aa; }
+.skinLightbox { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #000d; padding: 16px; cursor: zoom-out; animation: cardAppear .25s var(--ease) both; }
+.skinLightbox[hidden] { display: none; }
+.skinLightbox img { max-width: min(1400px, 94vw); max-height: 86vh; border-radius: 10px; box-shadow: 0 10px 40px #000a; }
+.skinLightbox button { position: absolute; top: 14px; right: 18px; width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fff2; color: #fff; font-size: 28px; line-height: 1; }
+@media (max-width: 1350px) { .skinGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .skinGrid { grid-template-columns: 1fr; } .browseSearchForm input { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .skinCard, .skinThumb img, .skinLightbox { animation: none; transition: none; } }
