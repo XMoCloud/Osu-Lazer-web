@@ -310,6 +310,9 @@ button.scoreEntry { width: 100%; border: 0; color: #fff; font: inherit; text-ali
 #startOverlay .disclaimerBody { margin: 0 0 10px; font-size: clamp(14px, 2vmin, 17px); line-height: 1.5; color: #ffffffcc; }
 #startOverlay .disclaimerBody b { color: #ff66ab; font-weight: 700; }
 #startOverlay .disclaimerBody a { color: #66ccff; }
+#startOverlay .disclaimerLinks { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+#startOverlay .disclaimerButton { padding: 9px 20px; border-radius: 999px; border: 2px solid #ff66ab; color: #ff66ab; font-weight: 700; font-size: 15px; text-decoration: none; transition: background-color .2s, color .2s; }
+#startOverlay .disclaimerButton:hover { background: #ff66ab; color: #fff; filter: brightness(1.1); }
 #startOverlay .disclaimerTip { margin: 18px 0 0; font-size: clamp(14px, 2vmin, 16px); font-weight: 700; color: #ff66ab; }
 #startOverlay .startText { text-transform: none; font-weight: 700; letter-spacing: .08em; animation: startPulse 2s ease-in-out infinite; }
 @keyframes disclaimerIn { from { opacity: 0; transform: translateY(12px); } }
