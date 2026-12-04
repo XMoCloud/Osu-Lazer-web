@@ -37,7 +37,7 @@
       loader.querySelector('.loaderTitle').textContent=map.title;
       loader.querySelector('.loaderArtist').textContent=map.artist||'';
       loader.querySelector('.loaderVersion').textContent=diff?.name||'';
-      const stars=loader.querySelector('.loaderStars');stars.textContent=diff?.stars!=null?'★ '+Number(diff.stars).toFixed(2):'';stars.hidden=diff?.stars==null;
+      const stars=loader.querySelector('.loaderStars');stars.replaceChildren(...(diff?.stars!=null?[Object.assign(document.createElement('span'),{className:'starGlyph'}),Number(diff.stars).toFixed(2)]:[]));stars.hidden=diff?.stars==null;
       if(diff?.stars!=null)window.osuDifficulty?.apply(stars,diff.stars);
       const meta=loader.querySelector('.loaderMeta');meta.replaceChildren();
       for(const [label,value] of [['Source',map.source],['Mapper',diff?.creator||map.creator]])if(value){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;meta.append(dt,dd);}

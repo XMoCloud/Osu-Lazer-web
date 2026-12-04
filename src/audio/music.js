@@ -5,7 +5,7 @@
   // Official preview fallback plays natively, outside Web Audio: its server
   // allows media playback but supplies no CORS permission for an analyser.
   directPreview.preload='none';let previewMedia=preview;
-  const defaultTrack={id:'intro',intro:true,src:'hitsounds/Trinagles.mp3',artist:'cYsmix',title:'Triangles',cover:'assets/background.png',previewTime:0,timingPoints:[{offset:15,beatLength:375,meter:4}]};
+  const defaultTrack={id:'intro',intro:true,src:'music/triangles.mp3',artist:'cYsmix',title:'Triangles',cover:'assets/background.png',previewTime:0,timingPoints:[{offset:15,beatLength:375,meter:4}]};
   let context,analyser,masterGain,mainGain,previewGain,seekHandler;
   let generation=0,previewGeneration=0,current=null,requested=null,previewId=null,previewTrack=null,previousPlaying=false,shuffle=false,mode='menu',introRetired=false,wantPlaying=true;
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -91,12 +91,18 @@
     ++generation;requested=null;wantPlaying=false;stopPreview(false);audio.pause();ramp(mainGain,0,.08);mode='gameplay';playbackState();
   }
   function setMode(nextMode){mode=nextMode;if(context&&mode!=='gameplay')connect();}
+  function outro(){
+    stopPreview(false);if(!context)return;
+    const now=context.currentTime,gain=mainGain.gain,curve=Float32Array.from({length:32},(_,i)=>.03*(1-(i/31)**2));
+    gain.cancelScheduledValues(now);gain.setValueAtTime(gain.value,now);gain.linearRampToValueAtTime(.03,now+.2);gain.setValueCurveAtTime(curve,now+.2,2.8);
+  }
+  function cancelOutro(){ramp(mainGain,1,.3);}
   audio.addEventListener('ended',()=>{if(mode!=='gameplay'&&wantPlaying)next(1,{automatic:true});});
   preview.addEventListener('ended',()=>stopPreview());
   directPreview.addEventListener('ended',()=>stopPreview());
   for(const media of[audio,preview,directPreview])for(const event of['play','pause'])media.addEventListener(event,playbackState);
   window.addEventListener('osu:volume-changed',event=>{ramp(masterGain,event.detail.value,.04);directPreview.volume=event.detail.value;});
-  window.osuMenuAudio={audio,connect,playTrack,playPreview,stopPreview,next,suspend,setMode,defaultTrack,
+  window.osuMenuAudio={audio,connect,playTrack,playPreview,stopPreview,next,suspend,setMode,outro,cancelOutro,defaultTrack,
     registerTrack(id,track){id=String(id);tracks.set(id,{...track,id,mapId:id,intro:false});},
     playMap(id,options){const track=tracks.get(String(id));if(track)return playTrack(track,options);},
     toggle(){

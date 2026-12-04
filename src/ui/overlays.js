@@ -18,7 +18,7 @@
     document.body.append(toolbar);
     document.getElementById('resultHome').onclick=()=>{if(window.playback)window.playback.quit();else document.getElementById('results-overlay')?.dispatchEvent(new Event('osu:dispose'));};
   }else{
-    toolbar.querySelector('.left').insertAdjacentHTML('afterbegin',makeButton('toolbarSettings','Settings','settings'));
+    toolbar.querySelector('.left').insertAdjacentHTML('afterbegin',makeButton('toolbarSettings','Settings','settings').replace('class="toolbarButton"','class="toolbarButton wide"'));
     toolbar.querySelector('.right').insertAdjacentHTML('beforeend',makeButton('notificationToggle','Notifications','bell'));
   }
   const menuSettings=document.getElementById('menuSettings');
@@ -34,10 +34,10 @@
   const skinSection=`<section id="skinSettings" class="settingsSection"><h2>Skin</h2><div class="skinPreview" id="skinPreview" aria-hidden="true"></div><div class="settingRow" data-search="skin current select"><label for="skinSelect">Current skin</label><select id="skinSelect" class="settingsDropdown"></select></div><div class="settingsButtons" data-search="skin browse import delete osk download"><button id="skinBrowse" type="button" class="settingsButton primary">Browse skins</button><button id="skinImport" type="button" class="settingsButton">Import .osk</button><button id="skinDelete" type="button" class="settingsButton danger">Delete skin</button><input id="skinFile" type="file" accept=".osk,.zip" hidden/></div><div class="settingRow" data-search="skin slider ball tint colour"><label for="sliderBallTint">Tint slider ball<small>Follow the skin, or force it on or off.</small></label><select id="sliderBallTint" class="settingsDropdown"><option value="skin">Skin default</option><option value="on">Always</option><option value="off">Never</option></select></div></section>`;
   shell.innerHTML=`<div id="shellScrim" hidden></div>
     <section id="settingsPanel" class="sidePanel settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
-      <nav class="settingsNav" aria-label="Settings categories"><button type="button" data-section="inputSettings" class="active">${icons.keyboard}<span>Input</span></button><button type="button" data-section="cursorSettings">${icons.cursor}<span>Cursor</span></button><button type="button" data-section="gameplaySettings">${icons.gameplay}<span>Gameplay</span></button><button type="button" data-section="skinSettings">${icons.skin}<span>Skin</span></button><button type="button" data-section="audioSettings" aria-label="Audio settings">${icons.audio}<span>Audio</span></button></nav>
-      <div class="settingsBody"><header class="settingsHeader"><button class="panelClose" type="button" aria-label="Close settings">${icons.close}</button><h1 id="settingsTitle">settings</h1><p>change the way osu! behaves</p><input id="settingsSearch" type="search" placeholder="type to search" aria-label="Search settings"/></header>
-      <div class="settingsScroll"><section id="inputSettings" class="settingsSection"><h2>Input</h2><h3>Keyboard</h3><div class="settingRow" data-search="keyboard key binding input"><span>Primary hit key</span><button class="keyBinding" id="bindKey1" type="button" data-binding="1"></button></div><div class="settingRow" data-search="keyboard key binding input"><span>Secondary hit key</span><button class="keyBinding" id="bindKey2" type="button" data-binding="2"></button></div><p id="bindingHint" role="status">Select a key to change its binding.</p><h3>Mouse</h3><label class="settingRow" data-search="disable mouse buttons clicks input"><span>Disable mouse buttons in gameplay</span><input id="disableMouseButtons" type="checkbox" class="toggleSwitch"/></label></section>
-      <section id="cursorSettings" class="settingsSection"><h2>Cursor</h2><div class="rangeSetting" data-search="cursor size"><label for="cursorSize">Cursor size <output id="cursorSizeValue"></output></label><input id="cursorSize" type="range" min="0.5" max="2" step="0.05"/><div class="cursorPreview"><img src="assets/cursor.png" alt="Cursor size preview"/></div></div><div class="rangeSetting" data-search="cursor sensitivity mouse"><label for="cursorSensitivity">Cursor sensitivity <output id="cursorSensitivityValue"></output></label><input id="cursorSensitivity" type="range" min="0.4" max="3" step="0.05"/><p>Custom sensitivity captures the mouse during play. Press Esc to pause.</p></div></section><section id="gameplaySettings" class="settingsSection"><h2>Gameplay</h2><h3>Background</h3><div class="rangeSetting" data-search="gameplay background dim darken"><label for="backgroundDim">Background dim<output id="backgroundDimValue" for="backgroundDim"></output></label><input id="backgroundDim" type="range" min="0" max="100" step="1"/><p>Darkens the beatmap background and video behind the playfield.</p></div><label class="settingRow" data-search="gameplay storyboard background beatmap"><span>Storyboard<small>The tutorial always shows its storyboard.</small></span><input id="storyboardEnabled" type="checkbox" class="toggleSwitch"/></label><label class="settingRow" data-search="gameplay video background beatmap"><span>Background video<small>Videos depend on the archive and browser codec support.</small></span><input id="videoEnabled" type="checkbox" class="toggleSwitch"/></label><h3>Hit objects</h3><label class="settingRow" data-search="gameplay snaking sliders slider animation"><span>Snaking sliders</span><input id="snakingSliders" type="checkbox" class="toggleSwitch"/></label><label class="settingRow" data-search="gameplay beatmap colours colors combo"><span>Beatmap colours<small>Use the combo colours chosen by the mapper.</small></span><input id="beatmapColours" type="checkbox" class="toggleSwitch"/></label><div class="settingRow" data-search="gameplay cursor trail performance"><label for="cursorTrail">Cursor trail<small>Lower it on slower devices.</small></label><select id="cursorTrail" class="settingsDropdown"><option value="high">High</option><option value="low">Low</option><option value="off">Off</option></select></div></section>${skinSection}${audioSection}<button id="resetInputSettings" type="button">Restore defaults</button></div></div>
+      <nav class="settingsNav" aria-label="Settings categories">${[["inputSettings","keyboard","Input"],["cursorSettings","cursor","Cursor"],["gameplaySettings","gameplay","Gameplay"],["skinSettings","skin","Skin"],["audioSettings","audio","Audio"]].map(([id,icon,label],index)=>`<button type="button" data-section="${id}"${index?"":" class=\"active\""}><i class="navIndicator"></i>${icons[icon]}<span>${label}</span></button>`).join("")}</nav>
+      <div class="settingsBody"><div class="settingsScroll"><header class="settingsHeader"><h1 id="settingsTitle">settings</h1><p>change the way lazer! behaves</p></header><div class="settingsSearch"><input id="settingsSearch" type="search" placeholder="type to search" aria-label="Search settings" autocomplete="off"/></div>
+      <section id="inputSettings" class="settingsSection"><h2>Input</h2><h3>Keyboard</h3><div class="settingRow" data-search="keyboard key binding input"><span>Primary hit key</span><button class="keyBinding" id="bindKey1" type="button" data-binding="1"></button></div><div class="settingRow" data-search="keyboard key binding input"><span>Secondary hit key</span><button class="keyBinding" id="bindKey2" type="button" data-binding="2"></button></div><p id="bindingHint" role="status">Select a key to change its binding.</p><h3>Mouse</h3><label class="settingRow" data-search="disable mouse buttons clicks input"><span>Disable mouse buttons in gameplay</span><input id="disableMouseButtons" type="checkbox" class="toggleSwitch"/></label></section>
+      <section id="cursorSettings" class="settingsSection"><h2>Cursor</h2><div class="rangeSetting" data-search="cursor size"><label for="cursorSize">Cursor size <output id="cursorSizeValue"></output></label><input id="cursorSize" type="range" min="0.5" max="2" step="0.05"/><div class="cursorPreview"><img src="assets/cursor.png" alt="Cursor size preview"/></div></div><div class="rangeSetting" data-search="cursor sensitivity mouse"><label for="cursorSensitivity">Cursor sensitivity <output id="cursorSensitivityValue"></output></label><input id="cursorSensitivity" type="range" min="0.4" max="3" step="0.05"/><p>Custom sensitivity captures the mouse during play. Press Esc to pause.</p></div></section><section id="gameplaySettings" class="settingsSection"><h2>Gameplay</h2><h3>Background</h3><div class="rangeSetting" data-search="gameplay background dim darken"><label for="backgroundDim">Background dim<output id="backgroundDimValue" for="backgroundDim"></output></label><input id="backgroundDim" type="range" min="0" max="100" step="1"/><p>Darkens the beatmap background and video behind the playfield.</p></div><label class="settingRow" data-search="gameplay storyboard background beatmap"><span>Storyboard<small>The tutorial always shows its storyboard.</small></span><input id="storyboardEnabled" type="checkbox" class="toggleSwitch"/></label><label class="settingRow" data-search="gameplay video background beatmap"><span>Background video<small>Videos depend on the archive and browser codec support.</small></span><input id="videoEnabled" type="checkbox" class="toggleSwitch"/></label><h3>HUD</h3><label class="settingRow" data-search="gameplay hud key overlay keys counter input"><span>Show key overlay<small>The skin's key counter on the right during gameplay.</small></span><input id="keyOverlay" type="checkbox" class="toggleSwitch"/></label><h3>Hit objects</h3><label class="settingRow" data-search="gameplay snaking sliders slider animation"><span>Snaking sliders</span><input id="snakingSliders" type="checkbox" class="toggleSwitch"/></label><label class="settingRow" data-search="gameplay beatmap colours colors combo"><span>Beatmap colours<small>Use the combo colours chosen by the mapper.</small></span><input id="beatmapColours" type="checkbox" class="toggleSwitch"/></label><div class="settingRow" data-search="gameplay cursor trail performance"><label for="cursorTrail">Cursor trail<small>Lower it on slower devices.</small></label><select id="cursorTrail" class="settingsDropdown"><option value="high">High</option><option value="low">Low</option><option value="off">Off</option></select></div></section>${skinSection}${audioSection}<div class="settingsFooter"><button id="resetInputSettings" type="button" class="settingsButton">Restore defaults</button></div></div></div>
     </section>
     <section id="notificationsPanel" class="sidePanel notificationsPanel" role="dialog" aria-modal="true" aria-label="Notifications" hidden><button class="panelClose" type="button" aria-label="Close notifications">${icons.close}</button><header class="notificationHeading"><h2>NOTIFICATIONS <span id="notificationCount">0</span></h2><button id="clearNotifications" type="button">CLEAR ALL</button></header><div id="notificationHistory"></div><header class="notificationHeading"><h2>RUNNING TASKS <span id="taskCount">0</span></h2><button id="cancelTasks" type="button">CANCEL ALL</button></header><div id="runningTasks"></div></section>
     <div id="notificationStack"><div id="notificationToasts" aria-live="polite" aria-relevant="additions"></div></div>`;
@@ -67,7 +67,7 @@
     document.body.classList.add('shell-open');
     for(const [key,button] of Object.entries(toggles))button.setAttribute('aria-expanded',String(key===name));
     if(name==='notifications'){history.forEach(note=>note.read=true);saveHistory();renderNotifications();document.getElementById('notificationToasts').replaceChildren();}
-    requestAnimationFrame(()=>{panel.classList.add('open');scrim.classList.add('open');(name==='settings'?document.getElementById('settingsSearch'):panel.querySelector('.panelClose')).focus({preventScroll:true});});
+    requestAnimationFrame(()=>{panel.classList.add('open');scrim.classList.add('open');(name==='settings'?document.getElementById('settingsSearch'):panel.querySelector('.panelClose')).focus({preventScroll:true});if(name==='settings')trackSection();});
   }
   window.osuShell={openSettings:source=>open('settings',source),openNotifications:source=>open('notifications',source),close,get active(){return active;}};
   toggles.settings.onclick=()=>open('settings',toggles.settings);toggles.notifications.onclick=()=>open('notifications',toggles.notifications);
@@ -88,16 +88,18 @@
     for(const key of ['cursorSize','cursorSensitivity']){document.getElementById(key).value=state[key];document.getElementById(key+'Value').value=Number(state[key]).toFixed(2)+'x';}
     settings.querySelector('.cursorPreview img').style.width=48*state.cursorSize+'px';
     for(const key of ['storyboard','video'])document.getElementById(key+'Enabled').checked=state[key];
-    for(const key of ['snakingSliders','beatmapColours'])document.getElementById(key).checked=state[key];
+    for(const key of ['snakingSliders','beatmapColours','keyOverlay'])document.getElementById(key).checked=state[key];
     for(const key of ['cursorTrail','sliderBallTint'])document.getElementById(key).value=state[key];
     const dim=Math.round(state.backgroundDim*100);document.getElementById('backgroundDim').value=dim;document.getElementById('backgroundDimValue').value=dim+'%';
     window.osuSkinSettings?.render(state);
     renderAudio();
+    settings.querySelectorAll('input[type=range]').forEach(fillRange);
   }
+  function fillRange(input){input.style.setProperty('--fill',(input.value-input.min)/(input.max-input.min)*100+'%');}
   for(const n of [1,2])document.getElementById('bindKey'+n).onclick=()=>{binding=n;document.getElementById('bindingHint').textContent='Press a key. Esc cancels.';renderSettings();};
   document.getElementById('disableMouseButtons').onchange=event=>window.osuSettings.update({disableMouseButtons:event.target.checked});
   for(const key of ['storyboard','video'])document.getElementById(key+'Enabled').onchange=event=>window.osuSettings.update({[key]:event.target.checked});
-  for(const key of ['snakingSliders','beatmapColours'])document.getElementById(key).onchange=event=>window.osuSettings.update({[key]:event.target.checked});
+  for(const key of ['snakingSliders','beatmapColours','keyOverlay'])document.getElementById(key).onchange=event=>window.osuSettings.update({[key]:event.target.checked});
   document.getElementById('backgroundDim').oninput=event=>window.osuSettings.update({backgroundDim:Number(event.target.value)/100});
   for(const key of ['cursorTrail','sliderBallTint'])document.getElementById(key).onchange=event=>window.osuSettings.update({[key]:event.target.value});
   for(const key of ['cursorSize','cursorSensitivity'])document.getElementById(key).oninput=event=>window.osuSettings.update({[key]:Number(event.target.value)});
@@ -108,10 +110,44 @@
   window.addEventListener('osu:settings-changed',renderSettings);
   window.addEventListener('osu:volume-changed',renderAudio);
   document.getElementById('resetInputSettings').onclick=()=>{binding=null;window.osuSettings.reset();window.osuVolume.reset();};
+  settings.addEventListener('input',event=>{if(event.target.type==='range')fillRange(event.target);});
   document.getElementById('settingsSearch').oninput=event=>{
-    const query=event.target.value.trim().toLowerCase();settings.querySelectorAll('[data-search]').forEach(row=>row.hidden=!row.dataset.search.includes(query));
+    const query=event.target.value.trim().toLowerCase();
+    settings.querySelectorAll('[data-search]').forEach(row=>row.hidden=!row.dataset.search.includes(query));
+    for(const section of settings.querySelectorAll('.settingsSection')){
+      let heading=null,headingHasRows=false,sectionHasRows=false;
+      const close=()=>{if(heading)heading.hidden=Boolean(query)&&!headingHasRows;};
+      for(const child of section.children){
+        if(child.tagName==='H3'){close();heading=child;headingHasRows=false;continue;}
+        if(child.matches('[data-search]')&&!child.hidden){headingHasRows=true;sectionHasRows=true;}
+      }
+      close();
+      for(const extra of section.querySelectorAll('.skinPreview,#bindingHint'))extra.hidden=Boolean(query);
+      section.hidden=Boolean(query)&&!sectionHasRows;
+    }
+    settingsScroll.scrollTop=0;trackSection();
   };
-  settings.querySelectorAll('[data-section]').forEach(button=>button.onclick=()=>{settings.querySelectorAll('[data-section]').forEach(item=>item.classList.toggle('active',item===button));document.getElementById(button.dataset.section).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
+  const settingsScroll=settings.querySelector('.settingsScroll'),navButtons=[...settings.querySelectorAll('[data-section]')],sections=navButtons.map(button=>document.getElementById(button.dataset.section));
+  let currentSection=null,sectionFrame=0,sectionLock=0;
+  function selectSection(section){
+    if(section===currentSection)return;currentSection=section;
+    navButtons.forEach(button=>button.classList.toggle('active',button.dataset.section===section.id));
+    sections.forEach(item=>item.classList.toggle('current',item===section));
+  }
+  function trackSection(){
+    sectionFrame=0;
+    const view=settingsScroll.getBoundingClientRect(),line=view.top+settings.querySelector('.settingsSearch').offsetHeight+view.height*.1;
+    const visible=sections.filter(section=>!section.hidden&&section.getClientRects().length);
+    const atEnd=settingsScroll.scrollTop+settingsScroll.clientHeight>=settingsScroll.scrollHeight-2;
+    const pick=atEnd?visible.at(-1):visible.filter(section=>section.getBoundingClientRect().top<=line).at(-1)||visible[0];
+    if(pick&&performance.now()>sectionLock)selectSection(pick);
+    settings.style.setProperty('--header-alpha',Math.min(1,settingsScroll.scrollTop/settings.querySelector('.settingsHeader').offsetHeight).toFixed(3));
+  }
+  settingsScroll.addEventListener('scroll',()=>{if(!sectionFrame)sectionFrame=requestAnimationFrame(trackSection);},{passive:true});
+  function scrollToSection(section){selectSection(section);sectionLock=performance.now()+800;window.osuSmoothScroll?.to(settingsScroll,section.offsetTop-settings.querySelector('.settingsSearch').offsetHeight);}
+  navButtons.forEach((button,index)=>button.onclick=()=>scrollToSection(sections[index]));
+  sections.forEach(section=>section.addEventListener('click',event=>{if(section!==currentSection){event.preventDefault();event.stopPropagation();scrollToSection(section);}},true));
+  selectSection(sections[0]);
   document.addEventListener('keydown',event=>{
     if(!active)return;
     if(binding){

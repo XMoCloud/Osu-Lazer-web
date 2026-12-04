@@ -51,7 +51,9 @@
     const combo = [];
     for (let n = 1; n <= 8; n++) { const colour = parseColour(raw.colours['combo' + n]); if (colour) combo.push(colour); }
     const g = raw.general, f = raw.fonts;
-    const prefix = String(f.hitcircleprefix || 'default').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase() || 'default';
+    const fontPrefix = (value, fallback) => String(value || fallback).replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase() || fallback;
+    const number = (value, fallback) => value != null && String(value).trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : fallback;
+    const prefix = fontPrefix(f.hitcircleprefix, 'default');
     return {
       name: g.name || '', author: g.author || '',
       combo,
@@ -64,7 +66,13 @@
       cursorExpand: truthy(g.cursorexpand, true),
       cursorCentre: truthy(g.cursorcentre, true),
       hitCirclePrefix: prefix,
-      hitCircleOverlap: Number.isFinite(Number(f.hitcircleoverlap)) ? Number(f.hitcircleoverlap) : -2
+      hitCircleOverlap: number(f.hitcircleoverlap, -2),
+      scorePrefix: fontPrefix(f.scoreprefix, 'score'),
+      scoreOverlap: number(f.scoreoverlap, 0),
+      comboPrefix: fontPrefix(f.comboprefix, 'score'),
+      comboOverlap: number(f.combooverlap, 0),
+      inputOverlayText: parseColour(raw.colours.inputoverlaytext) || [0, 0, 0],
+      animationFramerate: number(g.animationframerate, 0)
     };
   }
 
@@ -84,14 +92,14 @@
   const comboIndex = (combo, count) => ((Number(combo) || 0) % count + count) % count;
 
   /* Gameplay files worth keeping from an .osk (osu!standard only). */
-  const KEEP = /^((hitcircle|sliderstartcircle|sliderendcircle)(overlay)?|approachcircle|reversearrow|sliderb\d*(nd|spec)?|sliderfollowcircle(-\d+)?|sliderscorepoint|followpoint(-\d+)?|cursor(middle|trail)?|hit(0|50|100|300)(-\d+)?|lighting|spinner-[a-z0-9-]+)(@2x)?\.png$/i;
-  const OTHER_FONTS = /^(score|combo|taiko|mania|fruit|pippidon|play|menu|ranking|selection|section|inputoverlay|count|ready|go|lighting)/;
+  const KEEP = /^((hitcircle|sliderstartcircle|sliderendcircle)(overlay)?|approachcircle|reversearrow|sliderb\d*(nd|spec)?|sliderfollowcircle(-\d+)?|sliderscorepoint|followpoint(-\d+)?|cursor(middle|trail)?|hit(0|50|100|300)(-\d+)?|lighting|spinner-[a-z0-9-]+|scorebar-(bg|colour|marker|ki|kidanger|kidanger2)(-\d+)?|inputoverlay-(background|key))(@2x)?\.png$/i;
+  const OTHER_FONTS = /^(taiko|mania|fruit|pippidon|play|menu|ranking|selection|section|count|ready|go|lighting)/;
   function isGameplayFile(path) {
     const base = String(path).replace(/\\/g, '/').toLowerCase().split('/').pop();
     if (base === 'skin.ini' || KEEP.test(base)) return true;
     // Hit circle numbers ("<HitCirclePrefix>-N.png") may sit in a sub-folder; the
     // prefix is only known once skin.ini is read, so keep every other digit font.
-    return /-\d(@2x)?\.png$/.test(base) && !OTHER_FONTS.test(base);
+    return /-(\d|comma|dot|percent|x)(@2x)?\.png$/.test(base) && !OTHER_FONTS.test(base);
   }
 
   /* Skin hitsounds (used when a beatmap has no custom sample of its own). */
@@ -220,5 +228,11 @@
     return promise;
   }
 
-  root.osuSkin = { DEFAULT_COMBO, BUILTIN, parseIni, parseColour, pngSize, comboColours, comboIndex, isGameplayFile, isSampleFile, isSkinFile, readText, decode, use, ensure, Skin, get current() { return current; } };
+  async function reload() {
+    const id = root.osuSettings?.value?.skinId || 'default';
+    const record = id === 'default' ? null : await root.osuMapStore?.getSkin?.(id).catch(() => null);
+    return use(record || null);
+  }
+
+  root.osuSkin = { DEFAULT_COMBO, BUILTIN, parseIni, parseColour, pngSize, comboColours, comboIndex, isGameplayFile, isSampleFile, isSkinFile, readText, decode, use, ensure, reload, Skin, get current() { return current; } };
 })();

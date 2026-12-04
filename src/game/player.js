@@ -395,6 +395,7 @@ import AudioEngine from "./audio.js";
         const osuSkin = window.osuSkin;
         const skin = self.skin = forced || await osuSkin.ensure();
         const ini = skin.ini;
+        await self.scoreOverlay.useSkin(skin);
         self.skinUnit = (2 * self.circleRadius) / 128;
         self.fillAlpha = skin.builtin ? FILL_ALPHA_CIRCLE : 1;
         const colours = self.comboColours = osuSkin.comboColours(track.colours?.combo, ini.combo, self.game.beatmapColours !== false);
@@ -474,7 +475,7 @@ import AudioEngine from "./audio.js";
         await self.storyboard.load();
         if (self.destroyed) return;
         self.endTime = Math.max(self.endTime, self.storyboard.endTime);
-        self.scoreOverlay.totalDurationMs = self.endTime;
+        self.scoreOverlay.totalDurationMs = self.endTime; self.scoreOverlay.introEnd = self.hits[0]?.time || 0;
         self.loadingMenu.hide();
         self.audioReady = true;
         if(self.game.prepareGameplay)await self.game.prepareGameplay();
@@ -1373,8 +1374,7 @@ import AudioEngine from "./audio.js";
                 src.playbackRate.setValueAtTime(src.playbackRate.value, t); src.playbackRate.linearRampToValueAtTime(.05, t + 2.5);
               } catch (_) { track.pause?.(); }
             } else track?.pause?.();
-            if (fx) fx.play('gameplay/failsound');
-            else try { const sfx = new Audio('hitsounds/beatmapFail.mp3'); sfx.volume = self.game.effectVolume; sfx.play().catch(() => {}); } catch(_) {}
+            fx?.play('gameplay/failsound');
             if (animateFail && area) {
               fx.anim(area, [{ scale: 1, rotate: '0deg', filter: 'grayscale(0) brightness(1)' }, { scale: .85, rotate: '1deg', filter: 'grayscale(1) brightness(.6)' }], 2500, 'OutQuart');
               const red = document.createElement('div'); red.className = 'failFlash'; document.body.append(red);
@@ -1493,7 +1493,7 @@ import AudioEngine from "./audio.js";
         self.storyboard.load().then(() => {
           if (self.destroyed) return;
           self.endTime = Math.max(self.endTime, self.storyboard.endTime);
-          self.scoreOverlay.totalDurationMs = self.endTime;
+          self.scoreOverlay.totalDurationMs = self.endTime; self.scoreOverlay.introEnd = self.hits[0]?.time || 0;
           self.loadingMenu.hide();
           self.audioReady = true;
           self.start();
@@ -1518,7 +1518,7 @@ import AudioEngine from "./audio.js";
         window.removeEventListener('blur', onBlur);
         document.removeEventListener('pointerlockchange',onPointerLockChange);
         try { self.breakOverlay._root.remove(); } catch (e) {}
-        try { self.scoreOverlay._root.remove(); } catch (e) {}
+        try { self.scoreOverlay.destroy(); } catch (e) {}
         try { self.loadingMenu._root.remove(); } catch (e) {}
         try { svg.remove(); } catch (e) {}
         try { hud.remove(); } catch (e) {}

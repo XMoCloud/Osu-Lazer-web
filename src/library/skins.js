@@ -16,6 +16,7 @@
   const fileKey = entry => entry.x ? decodeURIComponent(entry.x.split('/').pop().replace(/\.osk$/i, '')) : entry.k;
   const preview = (entry, kind = 'grid') => `${DL}/skinpreview/${encodeURIComponent(fileKey(entry))}/${kind === 'high' ? 'high-res' : kind === 'low' ? 'low-res' : 'grid'}.webp`;
   const idFor = entry => 'ordr:' + entry.k;
+  const HUD_VERSION = 1;
 
   function catalog() {
     return catalogPromise ||= fetch('data/skins.json').then(response => {
@@ -66,7 +67,7 @@
     const promise = queue.catch(() => {}).then(async () => {
       if (controller.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
       await list();
-      if (installed.has(id)) return installed.get(id);
+      if (installed.get(id)?.hud >= HUD_VERSION) return installed.get(id);
       notify(id, entry.n, { state: 'downloading', loaded: 0, total: 0 }, background);
       const raw = await window.zip.extract.remote(oskUrl(entry), window.osuSkin.isSkinFile, {
         signal: controller.signal,
@@ -76,7 +77,7 @@
       notify(id, entry.n, { state: 'importing' }, background);
       const { files, size } = normalise(raw);
       if (!Object.keys(files).some(path => /\.png$/.test(path))) throw new Error('This skin has no osu!standard gameplay textures.');
-      const meta = await save({ id, name: entry.n, author: entry.a, source: 'ordr', key: entry.k, installedAt: Date.now(), size, files });
+      const meta = await save({ id, name: entry.n, author: entry.a, source: 'ordr', key: entry.k, hud: HUD_VERSION, installedAt: Date.now(), size, files });
       notify(id, entry.n, { state: 'installed' }, background);
       return meta;
     }).catch(error => {
@@ -98,7 +99,7 @@
     const ini = window.osuSkin.parseIni(iniBlob ? await window.osuSkin.readText(iniBlob) : '');
     const name = ini.name || file.name.replace(/\.(osk|zip)$/i, '') || 'Imported skin';
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'skin';
-    return save({ id: `local:${slug}-${Date.now().toString(36)}`, name, author: ini.author || '', source: 'local', installedAt: Date.now(), size, files });
+    return save({ id: `local:${slug}-${Date.now().toString(36)}`, name, author: ini.author || '', source: 'local', hud: HUD_VERSION, installedAt: Date.now(), size, files });
   }
 
   async function remove(id) {
@@ -113,6 +114,7 @@
     window.osuSettings.update({ skinId: id || 'default' });
     const skin = await window.osuSkin.ensure();
     document.dispatchEvent(new CustomEvent('osu:skins-changed'));
+    upgradeActive().catch(() => {});
     return skin;
   }
 
@@ -123,7 +125,7 @@
   async function ensureDefault() {
     await list();
     const active = window.osuSettings.value.skinId;
-    if (active !== DEFAULT_ID && installed.has(active)) return;
+    if (active !== DEFAULT_ID && installed.has(active)) return upgradeActive();
     if (active !== DEFAULT_ID) window.osuSettings.update({ skinId: DEFAULT_ID });
     if (!installed.has(DEFAULT_ID)) {
       const entry = (await catalog()).find(item => item.k === DEFAULT_KEY);
@@ -131,6 +133,23 @@
     }
     await window.osuSkin.ensure();
     document.dispatchEvent(new CustomEvent('osu:skins-changed'));
+    await upgradeActive();
+  }
+  async function upgradeActive() {
+    const meta = installed.get(window.osuSettings.value.skinId);
+    if (!meta || meta.source !== 'ordr' || meta.hud >= HUD_VERSION) return;
+    const entry = (await catalog()).find(item => item.k === meta.key);
+    if (!entry) return;
+    await install(entry, { background: true });
+    if (window.osuSettings.value.skinId === meta.id) await reloadWhenIdle();
+  }
+  function reloadWhenIdle() {
+    if (!window.osuApp?.busy) return window.osuSkin.reload();
+    return new Promise(resolve => document.addEventListener('osu:scene-changed', function wait(event) {
+      if (event.detail.scene !== 'menu') return;
+      document.removeEventListener('osu:scene-changed', wait);
+      resolve(window.osuSkin.reload());
+    }));
   }
   const startDefault = () => setTimeout(() => ensureDefault().catch(error => console.warn('Default skin download failed; it will retry next visit.', error)), 1500);
   if (document.readyState === 'complete') startDefault(); else window.addEventListener('load', startDefault, { once: true });

@@ -151,11 +151,12 @@
       const details = element('span', 'difficultyDetails');
       const stars=element('span','difficultyStars');
       for(let i=0;i<10;i++){
-        const star=element('span','miniStar','★');
+        const star=element('span','miniStar starGlyph');
         if((diff.stars||0)<i+1)star.classList.add('unfilled');
         stars.append(star);
       }
-      details.append(element('span', 'starTag', '★ ' + starsLabel(diff)),stars);
+      const tag = element('span', 'starTag'); tag.append(element('span', 'starGlyph'), starsLabel(diff));
+      details.append(tag, stars);
       box.append(name, details);
       box.onclick = () => {
         if (selectedId === String(map.id) && selectedBid === String(diff.bid || diff.name)) return launch(map, diff);
@@ -176,7 +177,7 @@
     if (!box) return;
     box.querySelector('.infoTitle').textContent = map.title;
     box.querySelector('.infoArtist').textContent = map.artist;
-    box.querySelector('.infoStarTag').textContent = '★ ' + starsLabel(diff);
+    box.querySelector('.infoStarTag').replaceChildren(element('span', 'starGlyph'), starsLabel(diff));
     box.querySelector('.infoStarTag').className = 'infoStarTag ' + getStarClass(diff.stars);
     window.osuDifficulty.apply(box.querySelector('.infoStarTag'),diff.stars);
     for (const [cls, value] of [['HP', diff.hp], ['OD', diff.od], ['AR', diff.ar], ['CS', diff.cs]]) box.querySelector('.info' + cls).textContent = Number(value ?? 0).toFixed(1);
@@ -242,7 +243,7 @@
       const row=list.querySelector('.mapSet.selected .difficultyBox.extended');if(!row)return;
       const bounds=list.getBoundingClientRect(),rect=row.getBoundingClientRect();
       const delta=rect.top<bounds.top+12?rect.top-bounds.top-12:rect.bottom>bounds.bottom-12?rect.bottom-bounds.bottom+12:0;
-      if(delta)list.scrollTo({top:list.scrollTop+delta,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      if(delta)window.osuSmoothScroll.to(list,list.scrollTop+delta);
     });
   }
   function selectDifficulty(map, diff) {
@@ -447,8 +448,11 @@
   list.addEventListener('scroll', positionCarousel, { passive: true });
   window.addEventListener('resize',()=>{positionCarousel();if(document.body.classList.contains('view-beatmaps'))document.documentElement.style.setProperty('--selection-info-bottom',document.getElementById('beatmapInfoBox').getBoundingClientRect().bottom+'px');});
   document.addEventListener('keydown', event => {
-    if (!document.body.classList.contains('view-beatmaps') || document.body.classList.contains('browse-open') || document.body.classList.contains('skins-open') || document.body.classList.contains('shell-open') || document.body.classList.contains('results-visible') || document.body.classList.contains('gaming') || window.osuApp?.busy || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
-    if (event.key === 'Enter') { event.preventDefault(); window.osuLibrary.playSelection(); return; }
+    if (!document.body.classList.contains('view-beatmaps') || document.body.classList.contains('browse-open') || document.body.classList.contains('skins-open') || document.body.classList.contains('shell-open') || document.body.classList.contains('results-visible') || document.body.classList.contains('gaming') || window.osuApp?.busy) return;
+    const search = document.querySelector('#beatmapBrowser .searchBox'), typing = /INPUT|TEXTAREA|SELECT/.test(event.target.tagName);
+    if (typing && event.target !== search) return;
+    if (!typing && search && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) { search.focus({ preventScroll: true }); return; }
+    if (event.key === 'Enter') { event.preventDefault(); window.osuFx?.play('select/confirm-selection'); window.osuLibrary.playSelection(); return; }
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
     const map = maps.get(selectedId);

@@ -24,14 +24,14 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 .menu-open .tutorialTile, .view-beatmaps .tutorialTile { opacity: 0; pointer-events: none; }
 #menuStrip { top: calc(50% + 28px); height: clamp(76px,12.4vh,134px); background: #323232; box-shadow: none; overflow: visible; z-index: 10; }
 #menuStrip .menuRight { left: var(--menu-start,50%); right: auto; width: auto; }
-#menuStrip .menuBtn { flex: none; min-width: 0; width: clamp(90px,9.75vw,187px); padding: 0 14px; margin: 0; box-shadow: 5px 0 8px #0004; transition: width .36s var(--ease), background-color .2s; }
+#menuStrip .menuBtn { flex: none; min-width: 0; width: clamp(90px,9.75vw,187px); padding: 0 14px; margin: 0; background: var(--button); box-shadow: 5px 0 8px #0004, -32px 0 0 var(--button); transition: width .36s var(--ease), background-color .2s; }
 #menuStrip .menuBtn:hover { width: clamp(108px,10.7vw,206px); filter: brightness(1.04); }
-#menuStrip .menuBtn.play { background: #6644cc; z-index: 4; }
-#menuStrip .menuBtn.import { background: #eeaa00; z-index: 3; }
-#menuStrip .menuBtn.browse { background: #a5cc00; z-index: 2; }
-#menuStrip .menuBtn.exit { background: #ee3399; z-index: 1; }
-#menuStrip .menuBtn.beatmaps { background: #a5cc00; z-index: 6; }
-#menuStrip .menuBtn.skins { background: #ee66aa; z-index: 5; }
+#menuStrip .menuBtn.play { --button: #6644cc; z-index: 4; }
+#menuStrip .menuBtn.import { --button: #eeaa00; z-index: 3; }
+#menuStrip .menuBtn.browse { --button: #a5cc00; z-index: 2; }
+#menuStrip .menuBtn.exit { --button: #ee3399; z-index: 1; }
+#menuStrip .menuBtn.beatmaps { --button: #a5cc00; z-index: 6; }
+#menuStrip .menuBtn.skins { --button: #ee66aa; z-index: 5; }
 /* ButtonSystem: content fades with the slab width (see main-menu.js). */
 #menuStrip .btnContent, #menuStrip .menuSettingsContent { opacity: var(--content-alpha, 1); }
 #menuStrip .menuBack { background: #333a5e; }
@@ -39,15 +39,9 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 @media (max-width: 850px) { #menuStrip .menuBtn { padding-inline: calc(8px * var(--slab-scale, 1)); } }
 #menuStrip .menuBtn .label { font: 500 clamp(12px,1.5vh,17px) Torus,Quicksand,sans-serif; text-transform: lowercase; letter-spacing: 0; text-shadow: 0 2px 2px #0005; }
 #menuStrip .menuIcon { width: clamp(24px,3.7vh,40px); height: clamp(24px,3.7vh,40px); filter: drop-shadow(0 2px 1px #0005); transition: transform .4s var(--ease); }
-#topBar { height: 56px; padding: 0 22px; background: #171717; border: 0; box-shadow: none; z-index: 130; }
-#topBar .left { flex: 1; min-width: 0; }
-#topBar .right { gap: 18px; }
-#topBar .songMeta { max-width: min(35vw,550px); font-family: Torus,Quicksand,sans-serif; }
-#topBar .ctrlBtn { width: 28px; height: 28px; }
-#topBar .left .progress { width: min(160px,12vw); }
 #progressFill { width: 100% !important; transform: scaleX(0); transform-origin: left; }
 #beatmapBrowser { z-index: 14; transition: opacity .36s var(--ease); transform: none; }
-.pageBackground { position: absolute; inset: 0; z-index: -2; background: #222e2c center/cover no-repeat; }
+.pageBackground { position: absolute; inset: 0; z-index: -2; background: #222e2c center/cover no-repeat; scale: 1.02; will-change: translate; }
 .pageBackground::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,#0a131bc7 0%,#0a131b60 48%,#0a131b40 100%); }
 #beatmapInfoBox { position: absolute; top: 67px; left: 0; width: 46%; max-height: 34vh; overflow-y: auto; padding: 8px 22px 18px; background: linear-gradient(100deg,#1e282de8,#1e282dbd); border-radius: 0 0 16px 0; }
 .statusTag { display: inline-flex; width: fit-content; align-items: center; border-radius: 9px; padding: 2px 7px; font: 800 11px/1 Torus,Quicksand,sans-serif; text-transform: uppercase; background: #b4fa70; color: #293c25; }
@@ -65,7 +59,7 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 .searchBox { width: 100%; height: 40px; color: white; font-size: 24px; background: transparent; border: 0; outline: 0; transform: skewX(10deg); }
 .searchBox::placeholder { color: #9eafb9; }
 #localMapCount { display: block; color: #f5d44b; font: 600 12px Torus,Quicksand,sans-serif; transform: skewX(10deg); }
-.beatmapListContainer { position: absolute; top: 156px; right: 0; bottom: 67px; width: 50%; overflow-y: auto; overflow-x: hidden; padding: 22vh 0; scrollbar-width: none; overscroll-behavior: contain; scroll-behavior: smooth; }
+.beatmapListContainer { position: absolute; top: 156px; right: 0; bottom: 67px; width: 50%; overflow-y: auto; overflow-x: hidden; padding: 22vh 0; scrollbar-width: none; overscroll-behavior: contain; }
 .beatmapListContainer::-webkit-scrollbar { display: none; }
 .mapSet { position: relative; margin: -2px 0 0 22px; }
 .beatmapItem { position: relative; display: block; width: calc(100% - 18px); height: clamp(65px,8.5vh,92px); min-height: 0; text-align: left; border: 1px solid transparent; border-radius: 12px 0 0 12px; background: #252e35; overflow: hidden; padding: 8px 22px; transform: translateX(calc(28px + var(--carousel-shift,0px))); transition: transform .36s var(--ease), border-color .2s, filter .2s; }
@@ -96,7 +90,7 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 .difficultyGroupInner { overflow: hidden; min-height: 0; padding-bottom: 0; }
 /* Collapsed sets skip layout/paint of their difficulty rows (kept until the 0.36 s collapse ends). */
 .mapSet:not(.selected) .difficultyGroupInner { content-visibility: hidden; transition: content-visibility 0s .4s allow-discrete; }
-.difficultyBox { --indent: clamp(65px,6vw,115px); display: flex; flex-direction: column; justify-content: center; gap: 3px; height: clamp(43px,5.5vh,59px); min-height: 0; width: calc(100% - var(--indent)); margin: 3px 0 3px var(--indent); padding: 5px 12px 5px 28px; text-align: left; border: 1px solid color-mix(in srgb,var(--difficulty) 65%,transparent); border-left: 1px solid var(--difficulty); box-shadow: inset 16px 0 var(--difficulty); background: linear-gradient(105deg,color-mix(in srgb,var(--difficulty) 26%,#30363b),#30363bd9 95%); color: white; border-radius: 14px 0 0 14px; transform: none; transition: margin-left .36s var(--ease), width .36s var(--ease), background .2s; position: relative; overflow: hidden; }
+.difficultyBox { --indent: clamp(65px,6vw,115px); display: flex; flex-direction: column; justify-content: center; gap: 3px; height: clamp(47px,6vh,64px); min-height: 0; width: calc(100% - var(--indent)); margin: 3px 0 3px var(--indent); padding: 5px 12px 5px 28px; text-align: left; border: 1px solid color-mix(in srgb,var(--difficulty) 65%,transparent); border-left: 1px solid var(--difficulty); box-shadow: inset 16px 0 var(--difficulty); background: linear-gradient(105deg,color-mix(in srgb,var(--difficulty) 26%,#30363b),#30363bd9 95%); color: white; border-radius: 14px 0 0 14px; transform: none; transition: margin-left .36s var(--ease), width .36s var(--ease), background .2s; position: relative; overflow: hidden; }
 .difficultyBox::before { content: ''; position: absolute; inset: 0; opacity: .13; border-radius: inherit; background: url('../assets/background.png') center/cover; mix-blend-mode: screen; pointer-events: none; }
 .difficultyBox.extended { margin-left: 20px; width: calc(100% - 20px); transform: none; filter: none; border-color: var(--difficulty); background: linear-gradient(105deg,color-mix(in srgb,var(--difficulty) 43%,#30363b),#30363bd9 95%); }
 .difficultyBox:hover { filter: none; box-shadow: inset 16px 0 var(--difficulty), inset 0 0 0 999px #66ccff1a; }
@@ -190,8 +184,8 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 .toast.error { background: #612f45f2; }
 @keyframes cardAppear { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1350px) { .browseGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } .browsePanel { left: 5%; right: 5%; } .browseFilters,.browseScroll { padding-left: 30px; padding-right: 30px; } .browseHeader { padding: 0 30px; } .controlHint { display: none; } }
-@media (max-width: 850px) { #menuStrip .menuRight { right: auto; } #menuStrip .menuBtn { padding: 0 8px; } #menuStrip .menuIcon { width: 25px; height: 25px; } #logoVisual { width: 70vmin; } .browsePanel { left: 2%; right: 2%; } .browseGrid { gap: 10px; } .cardCover { width: 65px; } .cardTitle { font-size: 15px; } .cardArtist { font-size: 12px; } .browseSource { display: none; } #beatmapInfoBox { width: 44%; padding: 10px 14px; } .infoSummary { font-size: 11px; } .infoStats { gap: 10px; } .leaderboardContainer { left: 12px; width: 41%; top: 42vh; } .scoreEntry { gap: 6px; padding: 8px; } .entryPfp { width: 32px; height: 32px; } .rankNum { font-size: 13px; width: 20px; } .playerName { font-size: 12px; } .entryRank { font-size: 20px; } .entryRight { gap: 5px; } .scorePill { font-size: 16px; } .mapperName { display: none; } .bottomBar { padding-left: 160px; gap: 7px; } .backButton { left: 12px; width: 135px; } .bottomBar button { min-width: 80px; padding: 8px 12px; } #topBar .right { gap: 10px; } #topBar .right .user .name { display: none; } .tutorialTile { min-height: 64px; gap: 4px; } .tutorialHint { font-size: 11px; } }
-@media (max-width: 600px) { .browseGrid { grid-template-columns: 1fr; } .browseFilters { padding: 18px; } .browseHeader { height: 62px; padding: 0 18px; } .browseHeader h1 { font-size: 23px; } .browseSort { gap: 3px; padding: 8px 12px; } .browseSort button { padding: 6px 8px; } .browseScroll { padding: 16px; } .filterRow { gap: 9px; font-size: 13px; } .filterRow > span:first-child { width: 80px; } .filterNote { max-width: 200px; } .browseFooter span:last-child { display: none; } #beatmapInfoBox { width: 100%; top: 52px; max-height: 150px; background: #1e282df0; } .infoTitle { font-size: 22px; margin-top: 5px; } .infoArtist,.infoSummary { display: none; } .infoVersion { margin: 5px 0; font-size: 13px; } .infoStats { gap: 15px; } .infoStat span { display: inline; padding-left: 4px; } .leaderboardContainer { display: none; } .searchContainer { width: calc(100% - 24px); top: 215px; height: 64px; } .searchBox { font-size: 20px; height: 31px; } .beatmapListContainer { top: 290px; width: 100%; padding: 8vh 0 25vh; } .beatmapItem { height: 73px; min-height: 0; } #topBar { padding: 0 10px; } #topBar .right .user { display: none; } #topBar .left .progress { display: none; } #topBar .songMeta { max-width: 42vw; font-size: 12px; } #clock { font-size: 11px !important; } #menuStrip .menuRight { left: 24%; right: auto; } #menuStrip { top: 63%; height: 80px; } #menuStrip .menuBtn { width: 18vw; min-width: 0; padding: 0 6px; } .tutorialTile { bottom: 12px; width: 78vw; padding: 10px; } .starterStatus { bottom: 118px; } }
+@media (max-width: 850px) { #menuStrip .menuRight { right: auto; } #menuStrip .menuBtn { padding: 0 8px; } #menuStrip .menuIcon { width: 25px; height: 25px; } #logoVisual { width: 70vmin; } .browsePanel { left: 2%; right: 2%; } .browseGrid { gap: 10px; } .cardCover { width: 65px; } .cardTitle { font-size: 15px; } .cardArtist { font-size: 12px; } .browseSource { display: none; } #beatmapInfoBox { width: 44%; padding: 10px 14px; } .infoSummary { font-size: 11px; } .infoStats { gap: 10px; } .leaderboardContainer { left: 12px; width: 41%; top: 42vh; } .scoreEntry { gap: 6px; padding: 8px; } .entryPfp { width: 32px; height: 32px; } .rankNum { font-size: 13px; width: 20px; } .playerName { font-size: 12px; } .entryRank { font-size: 20px; } .entryRight { gap: 5px; } .scorePill { font-size: 16px; } .mapperName { display: none; } .bottomBar { padding-left: 160px; gap: 7px; } .backButton { left: 12px; width: 135px; } .bottomBar button { min-width: 80px; padding: 8px 12px; } .tutorialTile { min-height: 64px; gap: 4px; } .tutorialHint { font-size: 11px; } }
+@media (max-width: 600px) { .browseGrid { grid-template-columns: 1fr; } .browseFilters { padding: 18px; } .browseHeader { height: 62px; padding: 0 18px; } .browseHeader h1 { font-size: 23px; } .browseSort { gap: 3px; padding: 8px 12px; } .browseSort button { padding: 6px 8px; } .browseScroll { padding: 16px; } .filterRow { gap: 9px; font-size: 13px; } .filterRow > span:first-child { width: 80px; } .filterNote { max-width: 200px; } .browseFooter span:last-child { display: none; } #beatmapInfoBox { width: 100%; top: 52px; max-height: 150px; background: #1e282df0; } .infoTitle { font-size: 22px; margin-top: 5px; } .infoArtist,.infoSummary { display: none; } .infoVersion { margin: 5px 0; font-size: 13px; } .infoStats { gap: 15px; } .infoStat span { display: inline; padding-left: 4px; } .leaderboardContainer { display: none; } .searchContainer { width: calc(100% - 24px); top: 215px; height: 64px; } .searchBox { font-size: 20px; height: 31px; } .beatmapListContainer { top: 290px; width: 100%; padding: 8vh 0 25vh; } .beatmapItem { height: 73px; min-height: 0; } #menuStrip .menuRight { left: 24%; right: auto; } #menuStrip { top: 63%; height: 80px; } #menuStrip .menuBtn { width: 18vw; min-width: 0; padding: 0 6px; } .tutorialTile { bottom: 12px; width: 78vw; padding: 10px; } .starterStatus { bottom: 118px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* A separately composited background changes hue without tinting the UI. */
@@ -207,11 +201,6 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 .menuSettings svg { width: 36px; height: 36px; transform: skewX(12deg); fill: none; stroke: white; stroke-width: 1.6; filter: drop-shadow(0 2px 1px #0006); }
 .menuSettings span { transform: skewX(12deg); font-size: clamp(12px,1.5vh,17px); text-shadow: 0 2px 2px #0005; }
 .menuSettings:hover { background: #626262; }
-#topBar .toolbarButton { display: grid; place-items: center; width: 48px; height: 48px; padding: 10px; color: #fff; border: 0; border-radius: 7px; background: transparent; }
-.toolbarButton svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-#topBar .toolbarButton:hover { background: #ffffff12; }
-#topBar #musicToggle[aria-expanded=true] { background: #cf1852; }
-#topBar .user { flex-direction: row; }
 #musicPopover { position: fixed; z-index: 300; right: clamp(18px,4vw,80px); top: 70px; width: min(560px,calc(100vw - 32px)); border-radius: 5px; overflow: hidden; background: #170f19f2; box-shadow: 0 10px 30px #0007; animation: musicPanelIn .25s var(--ease); }
 .musicArtwork { height: 107px; padding: 20px 28px; background-position: center; background-size: cover; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-shadow: 0 2px 5px #0009; }
 #songTitle { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 26px; font-weight: 400; line-height: 1.2; }
@@ -248,17 +237,19 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 .volumeLabel { min-width: 155px; padding: 6px 24px; background: #111e; border-radius: 20px; font: 800 17px/1 Torus,Quicksand,sans-serif; text-align: center; }
 .mapSet.selected { z-index: 3; }
 .mapSet:first-child { margin-top: 0; }
-.difficultyBox::after { content: ''; position: absolute; width: 8px; height: 8px; border: 1px solid #1b262d; border-radius: 50%; left: 3px; top: calc(50% - 5px); }
-.difficultyBox.extended::after { background: #29333d; box-shadow: inset 0 0 0 2px var(--difficulty); }
-.miniStar { font-size: 12px; line-height: 14px; }
-.miniStar.unfilled { font-size: 6px; opacity: .5; }
+.difficultyBox { --icon: #1b262d; }
+.difficultyBox.darkDifficulty { --icon: #ffdf61; }
+.difficultyBox::after { content: ''; position: absolute; left: 2px; top: calc(50% - 5.5px); width: 11px; height: 11px; box-sizing: border-box; border: 1.5px solid var(--icon); border-radius: 50%; background: radial-gradient(circle, var(--icon) 0 2.4px, transparent 2.9px); }
+.starGlyph { display: inline-block; width: .95em; height: .95em; margin-right: .3em; vertical-align: -.1em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.8l-5.3 2.9 1.1-6-4.4-4.2 6-.8z' stroke='%23000' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.8l-5.3 2.9 1.1-6-4.4-4.2 6-.8z' stroke='%23000' stroke-width='2.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.miniStar.starGlyph { width: 12px; height: 12px; margin: 0 1px; vertical-align: middle; }
+.miniStar.unfilled { width: 5px; height: 5px; margin: 0 3.5px; opacity: .5; }
 .darkDifficulty .starTag, .infoStarTag.darkDifficulty { color: #ffdf61; }
 @media (max-width:850px) { .menuSettings { width: 100px; left: max(10px,var(--settings-start)); } #musicPopover { right: 14px; } #songTitle { font-size: 22px; } }
 @media (max-width:600px) { .menuSettings { display: none; } #menuStrip .menuBtn:hover { width: 20vw; } .musicArtwork { height: 90px; } #musicPopover { top: 64px; } .volumeLabel { min-width: 112px; font-size: 14px; padding: 6px 16px; } #volumeOverlay { gap: 10px; left: 8px; } }
 @media (prefers-reduced-motion:reduce) { #menuBackground { animation: none; } }
 
 /* Keep overlaps at the card edge; metadata always has its own safe area. */
-.beatmapItem { width:calc(100% + 110px); min-height:82px; height:clamp(82px,8.5vh,92px); padding:7px 150px 7px 22px; }
+.beatmapItem { width:calc(100% + 110px); min-height:88px; height:clamp(88px,9.2vh,100px); padding:7px 150px 7px 22px; }
 .beatmapContent { gap:2px; }
 .artistName { line-height:1.2; }
 .mapTags { margin-top:3px; min-height:16px; flex-shrink:0; }
@@ -267,7 +258,7 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 #menuStrip .menuSettingsContent { display:flex; width:var(--settings-content-width,150px); height:100%; align-items:center; justify-content:center; flex-direction:column; gap:18px; transform:skewX(12deg); }
 #menuStrip .menuSettingsContent svg { width:38px; height:38px; transform:none; stroke-width:1.7; }
 #menuStrip .menuSettingsContent span { transform:none; }
-#beatmapInfoBox { top:56px; width:48%; max-height:none; padding:0 34px 17px 22px; border-radius:0 0 18px 0; background:linear-gradient(110deg,#202a2de8,#192025c9); clip-path:polygon(0 0,100% 0,95.5% 100%,0 100%); overflow:visible; }
+#beatmapInfoBox { top:56px; width:48%; max-height:none; padding:0 34px 0 22px; overflow:visible; }
 .infoOverview { padding:16px 0 0; }
 .infoTitle { margin-top:12px; font-size:clamp(24px,1.8vw,34px); }
 .infoArtist { font-size:18px; }
@@ -286,16 +277,16 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
  * rank label strip on Background3, foreground Background5, score area fading into the rank
  * colour, solid grade block. The list itself is sheared, so every row sits 0.2 x (row + 4)
  * further left than the one above. */
-.leaderboardList { gap:4px; padding-left:calc(var(--rows,8) * 11.4px + 14px); }
+.leaderboardList { gap:4px; padding-left:calc(round(var(--rows,8) * 11.4px, 1px) + 14px); }
 .scoreEntry { --rank:#02b5c3; --row-h:53px; position:relative; left:0; height:var(--row-h); min-height:var(--row-h); padding:0 60px 0 0; gap:12px; border-radius:10px;
-  background:hsl(200 10% 25%); transform:skewX(-11.31deg); overflow:hidden; translate:calc(var(--i,0) * -11.4px) 0; transition:background-color .2s var(--ease); }
-.scoreEntry:hover { background:hsl(200 10% 33%); }
-.scoreEntry > * { transform:skewX(11.31deg); }
+  --row-bg:hsl(200 10% 25% / .4); --panel-bg:hsl(200 10% 15% / .4); background:none; isolation:isolate; translate:round(var(--i,0) * -11.4px, 1px) 0; }
+.scoreEntry::after { content:''; position:absolute; inset:0; z-index:-2; border-radius:10px; background:var(--row-bg); transform:skewX(-11.31deg); transition:background-color .2s var(--ease); }
+.scoreEntry:hover { --row-bg:hsl(200 10% 35% / .5); --panel-bg:hsl(200 10% 22% / .5); }
+.scoreEntry.placeholder::after { content:none; }
 .scoreEntry.placeholder { transform:none; translate:none; height:auto; min-height:120px; padding:20px; background:none; display:flex; align-items:center; justify-content:center; gap:10px; font-size:17px; color:#fff; }
 .scoreEntry.placeholder::before { content:'!'; display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#fff; color:hsl(200 10% 15%); font-weight:800; font-size:15px; transform:none; }
 .rankNum { width:40px; flex:none; align-self:stretch; display:grid; place-items:center; font-weight:700; font-size:17px; color:hsl(200 40% 90%); }
-.scoreEntry::before { content:''; position:absolute; left:40px; top:0; bottom:0; right:0; border-radius:10px; background:hsl(200 10% 15%); transform:none; transition:background-color .2s var(--ease); }
-.scoreEntry:hover::before { background:hsl(200 10% 21%); }
+.scoreEntry::before { content:''; position:absolute; left:40px; top:0; bottom:0; right:0; z-index:-1; border-radius:10px; background:var(--panel-bg); transform:skewX(-11.31deg); transition:background-color .2s var(--ease); }
 .scoreEntry > :not(.entryRank) { position:relative; }
 .entryPfp { width:var(--row-h); height:var(--row-h); flex:none; object-fit:cover; border-radius:10px; }
 .entryMiddle { flex:1 1 auto; min-width:120px; gap:3px; overflow:hidden; } .entryMiddle > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -308,8 +299,8 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 .scorePill { font-weight:300; font-size:clamp(21px,1.65vw,30px); font-variant-numeric:tabular-nums; letter-spacing:.02em; }
 .scoreEntry > .entryRank { position:absolute; right:0; top:0; bottom:0; width:48px; padding:0; display:grid; place-items:center; transform:none;
   background:linear-gradient(90deg, color-mix(in srgb, var(--rank) 80%, #000), var(--rank)); }
-.entryRank span { transform:skewX(11.31deg); font-size:22px; font-weight:600; }
-.entryGrade { position:relative; width:30px; max-height:20px; object-fit:contain; transform:skewX(11.31deg); filter:drop-shadow(0 1px 1px #0000004d); }
+.entryRank span { font-size:22px; font-weight:600; }
+.entryGrade { position:relative; width:30px; max-height:20px; object-fit:contain; filter:drop-shadow(0 1px 1px #0000004d); }
 .entryRank::before { content:none; }
 .scoreEntry:has(.grade-SS) { --rank:#de31ae; } .scoreEntry:has(.grade-S) { --rank:#02b5c3; } .scoreEntry:has(.grade-A) { --rank:#88da20; }
 .scoreEntry:has(.grade-B) { --rank:#e3b130; } .scoreEntry:has(.grade-C) { --rank:#ff8e5d; } .scoreEntry:has(.grade-D) { --rank:#ff5a5a; } .scoreEntry:has(.grade-F) { --rank:#3f3f3f; }
@@ -329,4 +320,4 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 @media(max-width:1350px) { .entryMetric { width:60px; font-size:14px; } .entryMetric small { font-size:8px; } .entryPfp { width:50px; } .scoreEntry { gap:8px; padding-left:10px; } .leaderboardContainer { left:20px; width:44%; } .leaderboardHeader { gap:10px; } .infoStat { font-size:10px; } .infoVersion { font-size:15px; } }
 @media(max-width:1000px) { .entryMetric { display:none; } .infoStats { gap:7px; } .infoStat { font-size:9px; } .bottomBar .selectionAction { width:110px; } .bottomBar .playAction { margin-right:95px; } }
 @media(max-width:850px) { #menuStrip .menuSettingsContent { width:120px; } #menuStrip .menuSettings { left:var(--settings-start); } .infoStats { grid-template-columns:repeat(4,1fr); } .infoStat:nth-child(-n+3) { display:none; } .infoVersion { font-size:13px; } .leaderboardContainer { top:360px; } .bottomBar .selectionAction { min-width:80px; width:95px; } .bottomBar .selectionAction > span:last-child { font-size:13px; } }
-@media(max-width:600px) { .beatmapItem { height:82px; } #beatmapInfoBox { top:56px; width:100%; max-height:153px; padding:0 18px 10px; clip-path:none; } .infoOverview { padding-top:8px; } .infoTitle { margin-top:6px; font-size:22px; } .infoArtist,.infoSummary { display:none; } .infoDifficulty { padding:7px 0; } .infoVersion { max-height:30px; overflow:hidden; font-size:12px; } .infoStat { font-size:9px; padding-top:3px; } .infoStat span { margin-top:2px; font-size:12px; } .bottomBar { padding-left:135px; gap:7px; } .backButton { width:115px; left:10px; height:56px; } .backButtonContent { gap:10px; font-size:15px; } .bottomBar .selectionAction { min-width:72px; width:72px; padding:7px; } .bottomBar .playAction { display:none; } .view-beatmaps #logoVisual { display:none; } .searchContainer { top:218px; } .beatmapListContainer { top:295px; } }
+@media(max-width:600px) { .beatmapItem { height:88px; } #beatmapInfoBox { top:56px; width:100%; max-height:153px; padding:0 18px 10px; clip-path:none; } .infoOverview { padding-top:8px; } .infoTitle { margin-top:6px; font-size:22px; } .infoArtist,.infoSummary { display:none; } .infoDifficulty { padding:7px 0; } .infoVersion { max-height:30px; overflow:hidden; font-size:12px; } .infoStat { font-size:9px; padding-top:3px; } .infoStat span { margin-top:2px; font-size:12px; } .bottomBar { padding-left:135px; gap:7px; } .backButton { width:115px; left:10px; height:56px; } .backButtonContent { gap:10px; font-size:15px; } .bottomBar .selectionAction { min-width:72px; width:72px; padding:7px; } .bottomBar .playAction { display:none; } .view-beatmaps #logoVisual { display:none; } .searchContainer { top:218px; } .beatmapListContainer { top:295px; } }

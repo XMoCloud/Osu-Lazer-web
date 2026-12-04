@@ -1,10 +1,7 @@
 import { showResultsOverlay } from "../../ui/results.js";
+import LegacyHud from "./legacy-hud.js";
 
 export default (function () {
-  
-
-  
-  
   function grade(acc) {
     if (acc >= 1) return 'SS';
     if (acc >= 0.95) return 'S';
@@ -14,38 +11,14 @@ export default (function () {
     return 'D';
   }
 
-  class LazyNumber {
-    constructor(value = 0) {
-      this.value = value;
-      this.target = value;
-      this.lasttime = -1000000;
-    }
-    static get lag() { return 200; }
-    update(time) {
-      this.value += (this.target - this.value) * (1 - Math.exp((this.lasttime - time) / LazyNumber.lag));
-      this.lasttime = time;
-    }
-    set(time, value) {
-      this.update(time);
-      this.target = value;
-    }
-    valueAt(time) {
-      this.update(time);
-      return this.value;
-    }
-  }
-
-  
   class ScoreOverlay {
-    
     constructor(windowfield, HPdrain, scoreMultiplier, totalDurationMs) {
       this.field = windowfield || { width: innerWidth, height: innerHeight };
       this.HPdrain = HPdrain;
-  this.scoreMultiplier = scoreMultiplier;
-  this.scaleMul = this.field.height / 800;
-  this.totalDurationMs = (typeof totalDurationMs === 'number' && totalDurationMs > 0) ? totalDurationMs : null;
-
-      
+      this.scoreMultiplier = scoreMultiplier;
+      this.totalDurationMs = typeof totalDurationMs === 'number' && totalDurationMs > 0 ? totalDurationMs : null;
+      this.introEnd = 0;
+      this.time = 0;
       this.score = 0;
       this.combo = 0;
       this.maxcombo = 0;
@@ -55,107 +28,27 @@ export default (function () {
       this.fullcombo = true;
       this.onfail = null;
       this.judgecnt = { great: 0, good: 0, meh: 0, miss: 0 };
-      this.sliderTicks = { hit:0,total:0 };
-      this.sliderEnds = { hit:0,total:0 };
-
-      this.score4display = new LazyNumber(this.score);
-      this.combo4display = new LazyNumber(this.combo);
-      this.accuracy4display = new LazyNumber(1);
-      this.HP4display = new LazyNumber(this.HP);
-
-      
-      this._root = document.createElement('div');
-      this._root.className = 'score-overlay-root';
-
-      
-      this._hp = document.createElement('div');
-      this._hp.className = 'hpbar';
-      this._hpFill = document.createElement('div');
-      this._hpFill.className = 'hpbar-fill';
-      this._hp.appendChild(this._hpFill);
-      this._root.appendChild(this._hp);
-
-  
-  this._topRight = document.createElement('div');
-  this._topRight.className = 'score-top-right';
-  this._bottomLeft = document.createElement('div');
-  this._bottomLeft.className = 'score-bottom-left';
-
-  
-      this._accChip = document.createElement('div');
-      this._accChip.className = 'score-chip acc';
-      this._accLabel = document.createElement('span');
-      this._accLabel.className = 'label';
-      this._accLabel.textContent = 'ACC';
-      this._accVal = document.createElement('span');
-      this._accVal.className = 'value';
-      this._accVal.textContent = '100.00%';
-      this._accChip.appendChild(this._accLabel);
-      this._accChip.appendChild(this._accVal);
-
-  
-      this._scoreChip = document.createElement('div');
-      this._scoreChip.className = 'score-chip score';
-      this._scoreLabel = document.createElement('span');
-      this._scoreLabel.className = 'label';
-      this._scoreLabel.textContent = 'SCORE';
-      this._scoreVal = document.createElement('span');
-      this._scoreVal.className = 'value';
-      this._scoreVal.textContent = '000000';
-      this._scoreChip.appendChild(this._scoreLabel);
-      this._scoreChip.appendChild(this._scoreVal);
-
-    
-      this._comboChip = document.createElement('div');
-      this._comboChip.className = 'score-chip combo';
-      this._comboLabel = document.createElement('span');
-      this._comboLabel.className = 'label';
-      this._comboLabel.textContent = 'COMBO';
-      this._comboVal = document.createElement('span');
-      this._comboVal.className = 'value';
-      this._comboVal.textContent = '0x';
-      this._comboChip.appendChild(this._comboLabel);
-      this._comboChip.appendChild(this._comboVal);
-    
-    this._progressCircle = document.createElement('div');
-    this._progressCircle.className = 'progress-circle';
-
-    
-    this._midRow = document.createElement('div');
-    this._midRow.className = 'score-mid-row';
-    this._midRow.appendChild(this._progressCircle);
-    this._midRow.appendChild(this._accChip);
-
-    
-    this._topRight.appendChild(this._scoreChip);
-    this._topRight.appendChild(this._midRow);
-  
-  this._bottomLeft.appendChild(this._comboChip);
-  this._root.appendChild(this._topRight);
-  this._root.appendChild(this._bottomLeft);
-
-      
+      this.sliderTicks = { hit: 0, total: 0 };
+      this.sliderEnds = { hit: 0, total: 0 };
+      this.hud = new LegacyHud(this);
+      this._root = this.hud.root;
+      this._root.classList.add('score-overlay-root');
       this.resize(this.field);
+      if (window.osuSkin?.current) this.useSkin(window.osuSkin.current);
     }
 
-    
+    async useSkin(skin) {
+      try { await this.hud.load(skin); this.hud.start(); }
+      catch (error) { console.warn('HUD textures could not be loaded.', error); }
+    }
+
     mount(parent) {
-      const host = parent || document.getElementById('game-area') || document.body;
-      const cs = getComputedStyle(host);
-      if (cs.position === 'static') host.style.position = 'relative';
-      host.appendChild(this._root);
+      (parent || document.getElementById('game-area') || document.body).appendChild(this._root);
     }
 
-    
     resize(windowfield) {
       this.field = windowfield || { width: innerWidth, height: innerHeight };
-      this.scaleMul = this.field.height / 800;
-
-  
-
-      
-      
-      this._hp.style.width = this.field.width + 'px';
+      this.hud.resize(this.field);
     }
 
     HPincreasefor(result) {
@@ -182,9 +75,7 @@ export default (function () {
       }
       this.maxcombo = Math.max(this.maxcombo, this.combo);
       if (this.HP >= 0 && (points > 0 || breaks)) this.HP = Math.min(1, this.HP + this.HPincreasefor(points > 0 ? 300 : 0) * .1);
-      this.score4display.set(time, this.score);
-      this.combo4display.set(time, this.combo);
-      this.HP4display.set(time, Math.max(0, this.HP));
+      this.hud.hit(points);
     }
 
     hit(result, maxresult, time, { noCombo = false } = {}) {
@@ -213,40 +104,11 @@ export default (function () {
       this.maxcombo = Math.max(this.maxcombo, this.combo);
       if (this.HP >= 0) this.HP += maxresult === 10 ? this.HPincreasefor(result ? 300 : 0) * .1 : this.HPincreasefor(result);
       this.HP = Math.min(1, this.HP);
-
-      this.score4display.set(time, this.score);
-      this.combo4display.set(time, this.combo);
-      this.accuracy4display.set(time, this.maxJudgeTotal ? (this.judgeTotal / this.maxJudgeTotal) : 1);
-      this.HP4display.set(time, Math.max(0, this.HP));
+      this.hud.hit(result);
     }
 
-    
-    newSpriteArray() { return []; }
-    setSpriteArrayText() {}
-    setSpriteArrayPos() {}
-
     update(time) {
-      if (Number.isNaN(time)) return;
-
-      
-      const scoreDisp = Math.round(this.score4display.valueAt(time)).toString().padStart(6, '0');
-      const comboDisp = Math.round(this.combo4display.valueAt(time)).toString() + 'x';
-      const accDisp   = (this.accuracy4display.valueAt(time) * 100).toFixed(2) + '%';
-
-      this._scoreVal.textContent = scoreDisp;
-      this._comboVal.textContent = comboDisp;
-      this._accVal.textContent   = accDisp;
-
-      
-      const hpRatio = Math.max(0, Math.min(1, this.HP4display.valueAt(time)));
-      this._hpFill.style.width = (hpRatio * 100).toFixed(2) + '%';
-
-      
-      if (this.totalDurationMs && this._progressCircle) {
-        const progress = Math.max(0, Math.min(1, time / this.totalDurationMs));
-        const deg = (progress * 360).toFixed(1);
-        this._progressCircle.style.background = `conic-gradient(#ffffff ${deg}deg, rgba(255,255,255,0.15) 0deg)`;
-      }
+      if (!Number.isNaN(time)) this.time = time;
     }
 
   async showSummary(metadata, hiterrors, retryCallback, quitCallback) {
@@ -348,14 +210,7 @@ export default (function () {
     }
 
     destroy() {
-      if (this._root && this._root.parentNode) this._root.parentNode.removeChild(this._root);
-      this._root = null;
-      this._hp = this._hpFill = null;
-      this._topRight = null;
-      this._bottomLeft = null;
-      this._accChip = this._accLabel = this._accVal = null;
-      this._scoreChip = this._scoreLabel = this._scoreVal = null;
-      this._comboChip = this._comboLabel = this._comboVal = null;
+      this.hud.destroy();
     }
   }
 

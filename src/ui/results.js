@@ -100,7 +100,7 @@ export async function showResultsOverlay(summary,opts={}){
     body.append(dial);
     body.append(text('div','resultScore',format(entry.score)));
     const badge=text('div','resultDifficultyBadge');const stars=difficulty?.stars??summary.stars;
-    if(stars!=null){badge.textContent='★ '+Number(stars).toFixed(2);window.osuDifficulty?.apply(badge,stars);}else badge.textContent='osu!';body.append(badge);
+    if(stars!=null){badge.replaceChildren(text('span','starGlyph'),Number(stars).toFixed(2));window.osuDifficulty?.apply(badge,stars);}else badge.textContent='osu!';body.append(badge);
     body.append(text('div','resultDifficultyName',summary.diffName||''),(()=>{const node=text('div','resultMapper','mapped by ');node.append(text('strong','',summary.mapper||map?.creator||'Unknown'));return node;})());
     // ExpandedPanelMiddleContent statistics: accuracy | max combo (/max + PERFECT) | pp, judgements,
     // then slider tick / slider end as "hit /total" when the play recorded them.

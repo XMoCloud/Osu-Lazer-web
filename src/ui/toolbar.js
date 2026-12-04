@@ -10,15 +10,15 @@
 
   const TIPS = {
     '#menuHome': ['home', 'return to the main menu'],
-    '#toolbarSettings': ['settings', 'change the way osu! behaves', 'Ctrl+O'],
+    '#toolbarSettings': ['settings', 'change the way lazer! behaves', 'Ctrl+O'],
     '#toolbarListing': ['beatmap listing', 'browse for new beatmaps', 'Ctrl+B'],
     '#toolbarSkins': ['skin listing', 'browse for new skins'],
     '#musicToggle': ['now playing', 'manage the currently playing track', 'F6'],
     '#notificationToggle': ['notifications', "waiting for 'ya"],
-    '.rulesetTab[data-ruleset=osu]': ['osu!', 'play some osu!', 'Ctrl+1'],
-    '.rulesetTab[data-ruleset=taiko]': ['osu!taiko', 'play some osu!taiko', 'Ctrl+2'],
-    '.rulesetTab[data-ruleset=fruits]': ['osu!catch', 'play some osu!catch', 'Ctrl+3'],
-    '.rulesetTab[data-ruleset=mania]': ['osu!mania', 'play some osu!mania', 'Ctrl+4']
+    '.rulesetTab[data-ruleset=osu]': ['lazer!', 'play some lazer!', 'Ctrl+1'],
+    '.rulesetTab[data-ruleset=taiko]': ['lazer!taiko', 'play some lazer!taiko', 'Ctrl+2'],
+    '.rulesetTab[data-ruleset=fruits]': ['lazer!catch', 'play some lazer!catch', 'Ctrl+3'],
+    '.rulesetTab[data-ruleset=mania]': ['lazer!mania', 'play some lazer!mania', 'Ctrl+4']
   };
   const tip = document.createElement('div');
   tip.id = 'toolbarTooltip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
@@ -73,12 +73,15 @@
   /* Ruleset selector. */
   const selector = bar.querySelector('.rulesetSelector'); if (!selector) return;
   const host = selector.querySelector('.rulesetTriangles');
-  if (fx && host) new fx.Triangles(host, { colours: ['#262626', '#1c1c1c'], velocity: .4, units: 56, scale: .9, spawn: 1.3, thickness: 1 });
-  const names = { osu: 'osu!', taiko: 'osu!taiko', fruits: 'osu!catch', mania: 'osu!mania' };
+  if (fx && host) new fx.Triangles(host, { colours: ['#282828', '#141414'], velocity: .4, units: 56, scale: .9, spawn: 1.3, thickness: 1 });
+  const line = document.createElement('span'); line.className = 'rulesetLine'; selector.append(line);
+  const placeLine = () => { const tab = selector.querySelector('.rulesetTab.selected'); if (tab) line.style.translate = tab.offsetLeft + 'px 0'; };
+  placeLine();
+  const names = { osu: 'lazer!', taiko: 'lazer!taiko', fruits: 'lazer!catch', mania: 'lazer!mania' };
   function pick(ruleset) {
     fx?.play('ui/ruleset-select-' + ruleset);
     if (ruleset === 'osu') return;
-    window.osuToast?.(`${names[ruleset]} is coming soon! Only osu! can be played for now.`);
+    window.osuToast?.(`${names[ruleset]} is coming soon! Only lazer! can be played for now.`);
   }
   selector.addEventListener('click', event => {
     const tab = event.target.closest('.rulesetTab'); if (tab) pick(tab.dataset.ruleset);
@@ -90,4 +93,48 @@
     if (!ruleset) return;
     event.preventDefault(); pick(ruleset);
   });
+
+  const volumeBar = bar.querySelector('.volumeBar');
+  if (volumeBar) {
+    let contract = 0;
+    const show = value => volumeBar.style.setProperty('--volume', value);
+    show(window.osuVolume?.value ?? .15);
+    window.addEventListener('osu:volume-changed', event => {
+      show(event.detail.value);
+      volumeBar.classList.add('expanded');
+      clearTimeout(contract); contract = setTimeout(() => volumeBar.classList.remove('expanded'), 1000);
+    });
+  }
+
+  const clock = document.getElementById('toolbarClock');
+  if (clock) {
+    const MODES = ['analog', 'full', 'runtime', 'digital'];
+    const launched = Date.now(), pad = n => String(n).padStart(2, '0');
+    const hands = Object.fromEntries([...clock.querySelectorAll('.clockHand')].map(hand => [hand.dataset.hand, { node: hand, angle: null }]));
+    const elastic = fx ? fx.ease('OutElastic') : 'ease-out';
+    const time = clock.querySelector('#clock'), running = clock.querySelector('#clockRunning');
+    let mode = 'full';
+    try { mode = MODES.includes(localStorage.getItem('osu:clock-mode')) ? localStorage.getItem('osu:clock-mode') : 'full'; } catch {}
+    clock.dataset.mode = mode;
+    const turn = (hand, fraction) => {
+      const target = fraction * 360 - 90;
+      if (hand.angle === null) hand.angle = target;
+      else { let delta = (target - hand.angle) % 360; if (delta < -180) delta += 360; hand.angle += delta; }
+      hand.node.style.transform = `translate(11px, 11px) rotate(${hand.angle}deg)`;
+    };
+    const update = () => {
+      const now = new Date(), seconds = now.getSeconds(), minutes = now.getMinutes() + seconds / 60, hours = (now.getHours() % 12 + minutes / 60) / 12;
+      turn(hands.second, seconds / 60); turn(hands.minute, minutes / 60); turn(hands.hour, hours);
+      time.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+      const up = Math.floor((Date.now() - launched) / 1000);
+      running.textContent = `running ${pad(Math.floor(up / 3600))}:${pad(Math.floor(up / 60) % 60)}:${pad(up % 60)}`;
+    };
+    update();
+    requestAnimationFrame(() => { for (const hand of Object.values(hands)) hand.node.style.transition = `transform 320ms ${elastic}`; });
+    setTimeout(() => { update(); setInterval(update, 1000); }, 1000 - Date.now() % 1000);
+    clock.addEventListener('click', () => {
+      mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length]; clock.dataset.mode = mode;
+      try { localStorage.setItem('osu:clock-mode', mode); } catch {}
+    });
+  }
 })();

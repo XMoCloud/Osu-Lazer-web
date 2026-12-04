@@ -39,7 +39,7 @@
   document.documentElement.style.setProperty('--elastic-half', ease('OutElasticHalf'));
 
   /* ---------- Sound ---------- */
-  const mp3 = new Set(['gameplay/pause-loop', 'gameplay/sectionpass', 'gameplay/sectionfail']);
+  const mp3 = new Set(['gameplay/pause-loop', 'gameplay/sectionpass', 'gameplay/sectionfail', 'menu/seeya']);
   const buffers = new Map();
   let ctx = null, bus = null;
   function audio() {
@@ -416,19 +416,6 @@
     if (records.some(r => r.type === 'childList' || (r.target.classList?.contains('mapSet') && r.attributeName === 'class'))) queueSync();
   }).observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   new MutationObserver(queueSync).observe(body, { attributes: true, attributeFilter: ['class'] });
-
-  /* Settings: mark the section nearest the top of the scroll area as current (SettingsSection dim). */
-  let markQueued = false;
-  function markSettings() {
-    markQueued = false; const scroll = document.querySelector('.settingsScroll'); if (!scroll) return;
-    const top = scroll.getBoundingClientRect().top; let current = null;
-    for (const section of scroll.querySelectorAll('.settingsSection')) if (!current || section.getBoundingClientRect().top - top <= 80) current = section;
-    scroll.classList.add('tracking');
-    scroll.querySelectorAll('.settingsSection').forEach(section => section.classList.toggle('current', section === current));
-  }
-  const queueMark = () => { if (!markQueued) { markQueued = true; requestAnimationFrame(markSettings); } };
-  document.addEventListener('scroll', e => { if (e.target.classList?.contains('settingsScroll')) queueMark(); }, { capture: true, passive: true });
-  new MutationObserver(queueMark).observe(body, { attributes: true, attributeFilter: ['class'] });
 
   window.osuFx = { withAlpha, ease, anim, play, load, damp, Triangles, E, reduced };
 })();

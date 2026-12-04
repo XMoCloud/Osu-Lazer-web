@@ -122,7 +122,7 @@ src/audio/            menu/preview music and the logo visualizer
 src/library/          IndexedDB store, .osz unzip/parse, beatmap mirrors, starter maps, skins library
 src/ui/               main menu, toolbar, overlays, song select filters, listing, results, shared effects
 src/game/             gameplay engine: beatmap parser, player, input, audio, slider renderer, storyboard, HUD
-assets/, sfx/, hitsounds/, fonts/   images, interface sounds, hit sounds, Quicksand
+assets/, sfx/, hitsounds/, music/, fonts/   images, interface sounds, hit sounds, menu music, Quicksand
 tests/                regression and browser tests
 data/skins.json       skin catalogue snapshot from o!rdr
 ```

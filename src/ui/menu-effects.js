@@ -11,7 +11,6 @@
   const face = document.createElement('div'); face.className = 'logoFace'; face.setAttribute('aria-hidden', 'true');
   face.innerHTML = '<span class="triHost"></span><div class="logoFlash"></div>';
   visual.insertBefore(face, logo);
-  for (const img of [logo, document.getElementById('logoRipple'), document.getElementById('logoBeatRipple')]) if (img) img.src = 'assets/lazer/logo.png';
   const flash = face.querySelector('.logoFlash');
   // OsuLogo: TrianglesV2 { Thickness 0.009, ScaleAdjust 3, SpawnRatio 1.4 } on the 512-unit logo (texture loaded at half scale).
   const triangles = new fx.Triangles(face.querySelector('.triHost'), { thickness: .009, scale: 3, spawn: 1.4, units: 512, colours: ['#ff66ab', '#b6346f'], velocity: .5 });

@@ -339,7 +339,7 @@ test('intro music never re-enters the library playlist and menu tracks start at 
   const {music,audio}=musicFixture();await music.playTrack(music.defaultTrack,{seek:false});
   await music.next(1);assert.equal(music.current.mapId,'a');assert.equal(audio.currentTime,0);assert.equal(music.introRetired,true);
   await music.playTrack(music.defaultTrack,{seek:false});assert.equal(music.current.mapId,'a');
-  await music.next(1);await music.next(1);await music.next(1);assert.equal(music.current.mapId,'a');assert.equal(audio.played.filter(src=>src.includes('Trinagles')).length,1);
+  await music.next(1);await music.next(1);await music.next(1);assert.equal(music.current.mapId,'a');assert.equal(audio.played.filter(src=>src.includes('triangles.mp3')).length,1);
 });
 test('selection controls announce the matching map and selection looping uses its preview',async()=>{
   const {music,audio,changes}=musicFixture();music.setMode('selection');await music.playMap('b');
@@ -400,14 +400,14 @@ test('combo colours: beatmap (when allowed) > skin > defaults, with wrap-around'
   assert.equal(skin.comboColours([], [], true), skin.DEFAULT_COMBO);
   assert.equal(skin.comboIndex(5, 4), 1); assert.equal(skin.comboIndex(-1, 4), 3);
 });
-test('PNG size is read from the header and skin files are filtered to gameplay assets', () => {
+test('PNG size is read from the header and skin files are filtered to gameplay and HUD assets', () => {
   const skin = loadSkinEngine();
   const header = new Uint8Array(24); const view = new DataView(header.buffer);
   view.setUint32(0, 0x89504e47); view.setUint32(12, 0x49484452); view.setUint32(16, 256); view.setUint32(20, 128);
   assert.deepEqual({ ...skin.pngSize(header) }, { w: 256, h: 128 });
   assert.equal(skin.pngSize(new Uint8Array(24)), null);
-  for (const keep of ['skin.ini','Folder/Skin.ini','hitcircle@2x.png','sliderb0.png','followpoint-3.png','spinner-top.png','default-4.png','fonts/num-3@2x.png','normal-hitclap.wav','combobreak.ogg']) assert.equal(skin.isSkinFile(keep), true, keep);
-  for (const drop of ['mania-key1.png','score-1.png','taiko-drum-inner.png','menu-back.png','ranking-panel.png','readme.txt']) assert.equal(skin.isSkinFile(drop), false, drop);
+  for (const keep of ['skin.ini','Folder/Skin.ini','hitcircle@2x.png','sliderb0.png','followpoint-3.png','spinner-top.png','default-4.png','fonts/num-3@2x.png','normal-hitclap.wav','combobreak.ogg','score-1.png','score-percent@2x.png','scorebar-bg.png','scorebar-colour-2@2x.png','inputoverlay-key.png','scoreentry-7.png']) assert.equal(skin.isSkinFile(keep), true, keep);
+  for (const drop of ['mania-key1.png','taiko-drum-inner.png','menu-back.png','ranking-panel.png','readme.txt']) assert.equal(skin.isSkinFile(drop), false, drop);
 });
 function storedZip(files) {
   const enc = new TextEncoder(), locals = [], central = []; let offset = 0;
@@ -467,5 +467,5 @@ test('every file the service worker precaches exists in the repo', () => {
   const paths = [...source.matchAll(/^\s+"([^"]+)",?$/gm)].map(match => match[1]);
   assert.ok(paths.length > 50, 'precache list was parsed');
   for (const path of paths) assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), path);
-  assert.ok(paths.includes('assets/intro.mp4') && paths.includes('hitsounds/Trinagles.mp3'));
+  assert.ok(paths.includes('assets/lazer/intro-logo.svg') && paths.includes('music/triangles.mp3'));
 });

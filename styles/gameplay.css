@@ -7,176 +7,44 @@
 .beatmap-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 1; }
 #game-area svg, #game-area svg *, #cursor, .storyboard-sprite { outline: none !important; }
 
-/* ===== Score Overlay (In-Game HUD) ===== */
-.score-overlay-root {
-  position: absolute;
-  inset: 0 0 auto 0;
-  z-index: 10000;
-  pointer-events: none;
-  font-family: Torus, 'Quicksand', system-ui, sans-serif;
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-/* Legacy centered row (no longer used) */
-.score-overlay-wrap {
-  display: none;
-}
-
-/* Top-right stack: score (top) then accuracy */
-.score-top-right {
-  position: absolute;
-  right: 14px;
-  top: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  pointer-events: none;
-}
-
-/* Row that holds progress circle + accuracy */
-.score-mid-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-}
-
-/* Circular duration clock */
-.progress-circle {
-  --size: clamp(44px, 5vmin, 65px);
-  width: var(--size);
-  height: var(--size);
-  position: relative;
-  border-radius: 50%;
-  background: conic-gradient(#ffffff 0deg, rgba(255, 255, 255, 0.15) 0deg);
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
-}
-
-.progress-circle::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 50%;
-}
-
-.progress-circle::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: 0 0 4px rgba(255, 255, 255, 0.4) inset;
-}
-
-/* Bottom-left: combo only */
-.score-bottom-left {
-  position: fixed;
-  left: 14px;
-  bottom: 14px;
-  z-index: 10001;
-  pointer-events: none;
-}
-
-.score-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 4px 10px;
-  background: rgba(20, 20, 20, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  backdrop-filter: blur(2px);
-}
-
-.score-chip .label {
-  font-weight: 600;
-  font-size: 12px;
-  opacity: 0.8;
-}
-
-.score-chip .value {
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-/* Bigger text sizes */
-.score-chip.score .value {
-  font-size: clamp(24px, 3.6vmin, 36px);
-}
-
-.score-chip.acc .value {
-  font-size: clamp(20px, 2.8vmin, 28px);
-}
-
-.score-chip.combo .value {
-  font-size: clamp(60px, 7.5vmin, 110px);
-}
-
-/* Remove background + border for score & acc */
-.score-chip.score,
-.score-chip.acc {
-  background: none;
-  border: none;
-  backdrop-filter: none;
-  padding: 0;
-}
-
-.score-chip.score {
-  align-items: flex-end;
-}
-
-.score-chip.score .label {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-
-/* Combo vertical layout: label above, left-aligned */
-.score-chip.combo {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.score-chip.combo .label {
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-
-.score-chip.combo .value {
-  line-height: 0.9;
-}
-
-/* Remove background/border from combo chip - just the number */
-.score-chip.combo {
-  background: none;
-  border: none;
-  padding: 0;
-  backdrop-filter: none;
-}
-
-/* HP bar across very top */
-.hpbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 6px;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.hpbar-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 0%;
-  background: #ffffff;
-  box-shadow: 0 0 8px rgba(77, 208, 225, 0.8), 0 0 12px rgba(0, 188, 212, 0.6);
-  transition: width 0.12s linear;
-}
+.legacyHud { position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; }
+.legacyHud img { position: absolute; display: block; max-width: none; }
+.legacyHud img[hidden], .legacyHud [hidden] { display: none; }
+.hudFilters { position: absolute; width: 0; height: 0; }
+.hudHealth { position: absolute; left: 0; top: 0; }
+.hudHealthBg { left: 0; top: 0; }
+.hudOverlay { position: absolute; left: 0; right: 0; top: 0; }
+.hudOverlayPart { position: absolute; top: 0; height: 100%; overflow: hidden; }
+.hudOverlayPart.left { left: 0; }
+.hudOverlayPart.right { right: 0; }
+.hudOverlayImage { top: 0; }
+.hudOverlayImage.withoutLeaderboard { clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 0 calc(var(--u) * 280), calc(var(--u) * 200) calc(var(--u) * 280), calc(var(--u) * 200) calc(var(--u) * 690), 0 calc(var(--u) * 690), 0 calc(var(--u) * 280)); }
+.hudHealthFill { position: absolute; overflow: hidden; width: 0; }
+.hudHealthColour { left: 0; top: 0; }
+.hudHealthMarker { translate: -50% -50%; scale: .8; }
+.hudHealthMarker.explode { opacity: 0; scale: 1; }
+.hudHealthMarker.additive { mix-blend-mode: plus-lighter; }
+.hudText { position: absolute; display: flex; align-items: flex-start; white-space: nowrap; }
+.hudText img { position: static; flex: none; }
+.hudScore { top: 0; right: calc(var(--u) * 10); scale: .96; transform-origin: top right; }
+.hudAccuracy { right: calc(var(--u) * 17); scale: .576; transform-origin: top right; }
+.hudPie { position: absolute; width: calc(var(--u) * 33); height: calc(var(--u) * 33); translate: 0 -50%; border: calc(var(--u) * 2) solid #fff; border-radius: 50%; }
+.hudPieFill { position: absolute; inset: 4%; border-radius: 50%; background: conic-gradient(#ffffff99 var(--progress, 0deg), transparent 0); }
+.hudPie.intro .hudPieFill { background: conic-gradient(from calc(-1 * var(--progress, 0deg)), #c7ff2f99 var(--progress, 0deg), transparent 0); }
+.hudPieDot { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 4); height: calc(var(--u) * 4); translate: -50% -50%; border-radius: 50%; background: #fff; }
+.hudCombo { position: absolute; left: calc(var(--u) * 10); bottom: calc(var(--u) * 10); scale: 1.28; transform-origin: bottom left; }
+.hudCombo .hudText { position: absolute; left: 0; bottom: 0; }
+.hudComboPop { opacity: 0; mix-blend-mode: plus-lighter; }
+.hudKeys { position: absolute; right: 0; top: calc(50% - var(--u) * 64); width: 0; }
+.hudKeysBackground { left: var(--u); top: 0; transform-origin: 0 0; transform: rotate(90deg) scale(1.05, 1); }
+.hudKey { position: absolute; right: 0; width: calc(var(--u) * 46); height: calc(var(--u) * 46); display: grid; place-items: center; transition: scale .16s cubic-bezier(.33, 1, .68, 1); }
+.hudKey.active { scale: .8; }
+.hudKey > * { grid-area: 1 / 1; }
+.hudKeySprite { position: static !important; }
+.hudKeyName { position: relative; font: 600 calc(var(--u) * 11) Torus, Quicksand, sans-serif; transition: opacity .16s; }
+.hudKeyName.used { opacity: 0; }
+.hudKeyCount { position: relative !important; opacity: 0; filter: url(#hudKeyText); transition: opacity .16s; }
+.hudKeyCount.used { opacity: 1; }
 
 /* ===== Results Overlay ===== */
 .results-overlay-root {

@@ -3,32 +3,34 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>lazer-web</title>
+		<title>lazer! web</title>
 		<link rel="stylesheet" href="styles/base.css" />
 	<link rel="stylesheet" href="styles/beatmap-list.css" />
 	<link rel="stylesheet" href="styles/gameplay.css" />
 	<link rel="stylesheet" href="styles/interface.css" />
 	<link rel="stylesheet" href="styles/overlays.css" />
+	<link rel="stylesheet" href="styles/settings.css" />
 		<link rel="stylesheet" href="styles/results.css" />
 		<link rel="stylesheet" href="styles/transitions.css" />
+		<link rel="stylesheet" href="styles/intro.css" />
 		<link rel="stylesheet" href="styles/effects.css" />
+		<link rel="stylesheet" href="styles/toolbar.css" />
 		<link rel="stylesheet" href="styles/skins.css" />
-		<link rel="icon" href="assets/Osu-Logo.png" type="image/png" />
+		<link rel="icon" href="assets/logo.png" type="image/png" />
 	
 </head>
 	<body>
 		
-		<audio id="bgm" src="hitsounds/Trinagles.mp3" preload="auto"></audio>
+		<audio id="bgm" src="music/triangles.mp3" preload="auto"></audio>
 
 		
-		<section id="intro" aria-label="Intro video">
-			<video id="introVideo" src="assets/intro.mp4" preload="auto" playsinline></video>
+		<section id="intro" aria-label="Intro">
 
-			<div id="startOverlay" role="button" tabindex="0" aria-label="Start lazer-web">
+			<div id="startOverlay" role="button" tabindex="0" aria-label="Start lazer! web">
 				<div class="disclaimer">
 					<svg class="disclaimerIcon" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 64c-17 0-32 9-41 24L42 388c-18 31 5 70 41 70h346c36 0 59-39 41-70L297 88c-9-15-24-24-41-24z" fill="none" stroke="currentColor" stroke-width="34" stroke-linejoin="round"/><path d="M256 168c-16 0-27 12-26 28l8 128c1 10 8 17 18 17s17-7 18-17l8-128c1-16-10-28-26-28z" fill="currentColor"/><circle cx="256" cy="388" r="26" fill="currentColor"/></svg>
 					<h1 class="disclaimerTitle">a fan-made tribute</h1>
-					<p class="disclaimerBody"><b>lazer-web</b> is a free, non-commercial recreation of osu!lazer, made with appreciation for <b>ppy and the osu! team</b>.</p>
+					<p class="disclaimerBody"><b>lazer! web</b> is a free, non-commercial recreation of osu!lazer, made with appreciation for <b>ppy and the osu! team</b>.</p>
 					<p class="disclaimerBody">Not affiliated with or endorsed by ppy Pty Ltd. Sounds and textures from <a href="https://github.com/ppy/osu-resources" target="_blank" rel="noopener" onclick="event.stopPropagation()">osu-resources</a> (CC BY-NC 4.0). See the full <a href="https://github.com/XMoCloud/Osu-Lazer-web#credits-and-licences" target="_blank" rel="noopener" onclick="event.stopPropagation()">credits</a>.</p>
 					<p class="disclaimerBody">Out of respect for ppy's work, please see this as a tribute, not a replacement, and support the real osu!</p>
 					<div class="disclaimerLinks">
@@ -51,13 +53,13 @@
 			<div id="selectionFade" aria-hidden="true"></div>
 			
             <div id="topBar">
-                <div class="left"><button id="menuHome" class="toolbarButton" type="button" aria-label="Main menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg></button><div class="rulesetSelector" role="radiogroup" aria-label="Ruleset"><span class="rulesetTriangles" aria-hidden="true"></span><button class="rulesetTab selected" type="button" role="radio" aria-checked="true" data-ruleset="osu" aria-label="osu!"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2" class="filledIcon"/></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="taiko" aria-label="osu!taiko"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10"/></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="fruits" aria-label="osu!catch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><g class="filledIcon"><circle cx="12.6" cy="8.1" r="1.55"/><circle cx="9.2" cy="12.6" r="1.55"/><circle cx="13.9" cy="15.4" r="1.55"/></g></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="mania" aria-label="osu!mania"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><g class="filledIcon"><rect x="7.6" y="9.4" width="2" height="5.2" rx="1"/><rect x="11" y="6.8" width="2" height="10.4" rx="1"/><rect x="14.4" y="9.4" width="2" height="5.2" rx="1"/></g></svg></button></div></div>
+                <div class="left"><button id="menuHome" class="toolbarButton wide" type="button" aria-label="Main menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3.2l9 7.3M5.2 9v10.3c0 .9.7 1.6 1.6 1.6h10.4c.9 0 1.6-.7 1.6-1.6V9"/></svg></button><div class="rulesetSelector" role="radiogroup" aria-label="Ruleset"><span class="rulesetTriangles" aria-hidden="true"></span><button class="rulesetTab selected" type="button" role="radio" aria-checked="true" data-ruleset="osu" aria-label="lazer!"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.2" class="filledIcon"/></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="taiko" aria-label="lazer!taiko"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 7v10"/></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="fruits" aria-label="lazer!catch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><g class="filledIcon"><circle cx="12.6" cy="8.1" r="1.55"/><circle cx="9.2" cy="12.6" r="1.55"/><circle cx="13.9" cy="15.4" r="1.55"/></g></svg></button><button class="rulesetTab" type="button" role="radio" aria-checked="false" data-ruleset="mania" aria-label="lazer!mania"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><g class="filledIcon"><rect x="7.6" y="9.4" width="2" height="5.2" rx="1"/><rect x="11" y="6.8" width="2" height="10.4" rx="1"/><rect x="14.4" y="9.4" width="2" height="5.2" rx="1"/></g></svg></button></div></div>
                 <div class="right">
                     <button id="toolbarSkins" class="toolbarButton" type="button" aria-label="Skin listing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5 20.5 9.5 11 19H5v-6zM12.5 5.5l6 6M5 19l-2 2"/></svg></button>
                     <button id="toolbarListing" class="toolbarButton" type="button" aria-label="Beatmap listing"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="14" height="14" rx="1.6"/><path d="M7.5 20.5h12.5a.5.5 0 0 0 .5-.5V7.5"/><path d="M12.2 12.8V7.2l2.8 1"/><circle cx="10.6" cy="12.8" r="1.6"/></svg></button>
-                    <button id="musicToggle" class="toolbarButton" type="button" aria-label="Music player" aria-controls="musicPopover" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="5.5" cy="18.5" rx="3.5" ry="2.5"/><ellipse cx="17.5" cy="16.5" rx="3.5" ry="2.5"/></svg></button>
-                    <div class="user" aria-label="Current player"><span class="name">osuPlayer1</span><img class="pfp" src="assets/pfp.png" alt="" /></div>
-                    <div class="toolbarClock"><svg class="clockFace" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path id="clockHour" d="M12 12V8"/><path id="clockMinute" d="M12 12h4.5"/></svg><div class="clockText"><div id="clock" class="clock"></div><div id="clockRunning" class="clockRunning"></div></div></div>
+                    <button id="musicToggle" class="toolbarButton" type="button" aria-label="Music player" aria-controls="musicPopover" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 18V5.5l11-2.5v13M8.5 9l11-2.5"/><circle cx="5.7" cy="18" r="2.8"/><circle cx="16.7" cy="16" r="2.8"/></svg><span class="volumeBar" aria-hidden="true"><span></span></span></button>
+                    <div class="toolbarUser" aria-label="Current player"><span class="name">osuPlayer1</span><img class="pfp" src="assets/pfp.png" alt="" /></div>
+                    <button class="toolbarClock" id="toolbarClock" type="button" aria-label="Clock"><svg class="clockFace" viewBox="0 0 22 22" aria-hidden="true"><circle class="clockRim" cx="11" cy="11" r="10"/><g class="clockHand" data-hand="hour"><rect x="-1.2" y="-1.2" width="7.48" height="2.4" rx="1.2"/></g><g class="clockHand" data-hand="minute"><rect x="-1.2" y="-1.2" width="10.56" height="2.4" rx="1.2"/></g><g class="clockHand second" data-hand="second"><rect x="-3.36" y="-.84" width="14.52" height="1.68" rx=".84"/></g><circle cx="11" cy="11" r="1.2" fill="#fff"/><circle cx="11" cy="11" r=".84" class="clockPin"/></svg><span class="clockText"><span id="clock" class="clock"></span><span id="clockRunning" class="clockRunning"></span></span></button>
                 </div>
             </div>
             <section id="musicPopover" aria-label="Music player" hidden>
@@ -73,11 +75,12 @@
                 </div>
                 <div class="musicProgress"><div id="progressFill"></div><input id="musicSeek" type="range" min="0" max="1000" value="0" aria-label="Song position"/><span id="timeLeft"></span></div>
             </section>
+			<div id="exitShade" aria-hidden="true"></div>
 			<div id="logoVisual">
 				<svg id="logoSpectrum" viewBox="-1000 -1000 2000 2000" aria-hidden="true"></svg>
-				<img id="logoBeatRipple" src="assets/Osu-Logo.png" alt="" aria-hidden="true" />
-				<img id="logoRipple" src="assets/Osu-Logo.png" alt="" aria-hidden="true" />
-				<img id="logo" src="assets/Osu-Logo.png" alt="osu! logo — open menu" role="button" tabindex="0" />
+				<img id="logoBeatRipple" src="assets/lazer/logo.png" alt="" aria-hidden="true" />
+				<img id="logoRipple" src="assets/lazer/logo.png" alt="" aria-hidden="true" />
+				<img id="logo" src="assets/lazer/logo.png" alt="lazer! logo, open menu" role="button" tabindex="0" />
 			</div>
 			<button id="tutorialTile" class="tutorialTile" type="button">
 				<span class="tutorialHeading">New to osu!?</span>
@@ -97,7 +100,7 @@
 					</button>
 					<button class="menuBtn play" type="button">
 						<span class="btnContent">
-							<img class="menuIcon" src="assets/transLogo.png" alt="" aria-hidden="true" />
+							<svg class="menuIcon" viewBox="0 0 24 24" aria-hidden="true"></svg>
 							<span class="label">Play</span>
 						</span>
 					</button>
@@ -173,10 +176,6 @@
 			</section>
 
 			
-			<div id="blackFade" aria-hidden="true"></div>
-			<section id="outro" aria-label="Outro video" hidden>
-				<video id="outroVideo" src="assets/outro.mp4" preload="auto" playsinline></video>
-			</section>
 		</main>
 		<section id="onlineBrowser" class="onlineBrowser" role="dialog" aria-modal="true" aria-labelledby="browseTitle" hidden>
 			<div class="browseScrim" data-close-browser></div>
@@ -251,12 +250,14 @@
 		<script src="src/app/volume.js" defer></script>
 		<script src="src/app/settings.js" defer></script>
 		<script src="src/ui/overlays.js" defer></script>
+		<script src="src/ui/smooth-scroll.js" defer></script>
 		<script src="src/audio/music.js" defer></script>
 		<script src="src/ui/now-playing.js" defer></script>
 		<script src="src/audio/visualizer.js" defer></script>
 		<script src="src/ui/fx.js" defer></script>
 		<script src="src/ui/motion.js" defer></script>
 		<script src="src/ui/transitions.js" defer></script>
+		<script src="src/ui/intro.js" defer></script>
 		<script src="src/ui/main-menu.js" defer></script>
 		<script src="src/ui/menu-effects.js" defer></script>
 		<script src="src/game/pause-menu.js" defer></script>
@@ -265,6 +266,7 @@
 		<script src="src/ui/difficulty-colours.js" defer></script>
 		<script src="src/library/library.js" defer></script>
 		<script src="src/ui/beatmap-listing.js" defer></script>
+		<script src="src/ui/parallax.js" defer></script>
 		<script src="src/ui/skin-listing.js" defer></script>
 		<script src="src/ui/skin-settings.js" defer></script>
 		<script src="src/library/starter-maps.js" defer></script>

@@ -22,7 +22,7 @@ img,svg { -webkit-user-drag:none; -webkit-touch-callout:none; }
 #menuStrip .menuSettings { transition:none; }
 .leaderboardContainer { padding:5px 15px 8px 14px; overflow-x:hidden; }
 .leaderboardList { padding:3px 7px 5px; overflow:visible; }
-.scoreEntry { overflow:hidden; flex:none; }
+.scoreEntry { flex:none; }
 .scoreEntry .entryPfp { height:55px; width:55px; flex-shrink:0; }
 .scoreEntry .entryRank { right:0; }
 @media(max-width:600px) { .loaderCover { height:65px; margin-bottom:20px; }#menuStrip .menuBtn .menuIcon,#menuStrip .menuSettings svg,.menuGlyph { width:32px; height:32px; } }

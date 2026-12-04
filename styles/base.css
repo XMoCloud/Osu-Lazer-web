@@ -41,14 +41,6 @@ body {
   z-index: 10;
   font-family: Torus, 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
 }
-#intro video {
-  max-width: 100vw;
-  max-height: 100vh;
-  width: 100%;
-  height: 100%;
-  object-fit: cover; /* fill nicely regardless of video aspect */
-  display: block;
-}
 
 #startOverlay {
   position: fixed;
@@ -169,32 +161,6 @@ body {
   overflow: hidden; /* keep colored buttons inside */
 }
 
-#topBar {
-  position: fixed;
-  left: 0; right: 0; top: 0;
-  height: 46px;
-  background: #1b1b1b; /* darker gray */
-  color: #eee;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 28px; /* shift content slightly toward center (more inner padding) */
-  gap: 10px;
-  z-index: 25;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
-  box-shadow: 0 10px 22px rgba(0,0,0,0.35), 0 2px 6px rgba(0,0,0,0.28); /* elevated above bg */
-  transform: translateY(-100%);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 200ms ease, opacity 180ms ease;
-  will-change: transform, opacity;
-}
-#topBar.active {
-  transform: translateY(0);
-  opacity: 1;
-  pointer-events: auto;
-}
-
 /* Beatmap browser view visibility/transition */
 #beatmapBrowser {
   position: fixed;
@@ -239,12 +205,7 @@ body.view-beatmaps #beatmapBrowser {
   animation: selectionFadeAnim 700ms ease-out forwards;
 }
 
-/* Keep top bar visible in beatmaps view */
-body.view-beatmaps #topBar {
-  transform: translateY(0);
-  opacity: 1;
-  pointer-events: auto;
-}
+
 
 /* Soften/hide menu while in beatmaps view */
 body.view-beatmaps #menuStrip {
@@ -265,61 +226,11 @@ body.view-beatmaps #logo,
 body.view-beatmaps #logo-stable-sibling {
   display: none !important;
 }
-#topBar .left { display: flex; align-items: center; gap: 10px; min-width: 0; position: relative; }
-#topBar .right { display: flex; align-items: center; gap: 70px; }
-#topBar .right .user { display: inline-flex; align-items: center; gap: 8px; }
-#topBar .right .user .pfp { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
-#topBar .right .user .name { font-family: Torus, 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial; font-weight: 700; font-size: 13px; letter-spacing: 0.02em; color: #fff; }
-#topBar .clock { font-family: Torus, 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial; font-weight: 700; font-size: 13px; letter-spacing: 0.02em; }
-#topBar .songMeta {
-  font-family: Torus, 'Quicksand', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#topBar .controls { display: flex; align-items: center; gap: 10px; }
-#topBar .ctrlBtn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: #eee;
-  width: 32px;
-  height: 32px;
-  display: grid; place-items: center;
-  cursor: pointer;
-}
-#topBar .ctrlBtn:hover { color: #fff; }
 /* Only toggle visibility for the Stop/Play button */
 #ctrlToggle .icon { display: none; }
 #ctrlToggle .icon-stop { display: inline-block; }
 #ctrlToggle.paused .icon-stop { display: none; }
 #ctrlToggle.paused .icon-play { display: inline-block; }
-
-/* Thin progress bar under the left group (title+controls) */
-#topBar .left .progress {
-  position: absolute;
-  left: 0; right: 0; bottom: -1px;
-  height: 3px;
-  background: rgba(255, 212, 90, 0.16); /* faint track */
-  border-radius: 2px;
-  overflow: hidden;
-}
-#topBar .left .progress .progressFill,
-#topBar .left .progress #progressFill {
-  height: 100%;
-  width: 0%;
-  background: #ffd45a; /* yellow */
-}
-#topBar .left .progress .progressTime,
-#topBar .left .progress #timeLeft {
-  position: absolute;
-  right: 0; bottom: 4px;
-  font-size: 11px;
-  color: #ffd45a;
-}
 
 /* Button flash on click (box-shadow based to avoid text/logo blur) */
 .menuBtn.flash { animation: btnFlash 180ms ease-out both; }
@@ -457,35 +368,6 @@ body.view-beatmaps #logo-stable-sibling {
 #menuStrip.hover-exit .menuBtn.play,
 #menuStrip.hover-exit .menuBtn.import { width: clamp(140px, 16vmin, 240px); }
 
-/* Black fade overlay and outro video */
-#blackFade {
-  position: fixed;
-  inset: 0;
-  background: #000;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease;
-  z-index: 21;
-}
-#blackFade.active { opacity: 1; }
-
-#outro {
-  position: fixed;
-  inset: 0;
-  display: none;
-  place-items: center;
-  background: #000;
-  z-index: 30;
-}
-#outro.active { display: grid; }
-#outro video {
-  max-width: 100vw;
-  max-height: 100vh;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
 
 /* Gameplay overlay */
 body.gaming {
