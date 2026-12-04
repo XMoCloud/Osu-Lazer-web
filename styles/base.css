@@ -395,7 +395,7 @@ body.gaming:not(.results-visible) {
 
 #game-area,
 #game-area * {
-  cursor: none !important;
+  cursor: var(--game-cursor, none) !important;
 }
 
 /* Pause / fail overlay: osu!lazer GameplayMenuOverlay + DialogButton.

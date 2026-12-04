@@ -90,7 +90,7 @@ import AudioEngine from "./audio.js";
         const el = document.createElement('div');
         el.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;opacity:0;z-index:1;background:${background}`;
         cursorPortal.insertBefore(el, cursorNode);
-        trail.pool.push({ el, born: -1e9, alive: false });
+        trail.pool.push({ el, born: -1e9, alive: false, opacity: '0' });
       }
       trail.sized = false;
     }
@@ -107,7 +107,54 @@ import AudioEngine from "./audio.js";
       };
     }
 
-    let cursorScale = 1;
+    const MAX_CURSOR = 128, CURSOR_EXPAND = 1.3;
+    const hardware = { key: '', normal: '', pressed: '', value: '', sources: new Map() };
+
+    function readDataUrl(url) {
+      if (!hardware.sources.has(url)) hardware.sources.set(url, fetch(url).then(response => response.blob()).then(blob => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      })));
+      return hardware.sources.get(url);
+    }
+    function cursorImage(art, middle, w, h, scale) {
+      const sw = w * scale, sh = h * scale;
+      const bw = Math.min(MAX_CURSOR, Math.ceil(sw)), bh = Math.min(MAX_CURSOR, Math.ceil(sh));
+      const hx = cursorLook.centre ? Math.round(bw / 2) : 0, hy = cursorLook.centre ? Math.round(bh / 2) : 0;
+      const place = (href, iw, ih, x, y) => `<image href="${href}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${iw.toFixed(2)}" height="${ih.toFixed(2)}" preserveAspectRatio="none"/>`;
+      let body = cursorLook.centre ? place(art, sw, sh, hx - sw / 2, hy - sh / 2) : place(art, sw, sh, 0, 0);
+      if (middle) body += place(middle.href, middle.w, middle.h, hx - middle.w / 2, hy - middle.h / 2);
+      if (sw > bw || sh > bh) {
+        const r = Math.min(bw, bh) / (cursorLook.centre ? 2 : 1);
+        body = `<defs><radialGradient id="f" gradientUnits="userSpaceOnUse" cx="${hx}" cy="${hy}" r="${r}"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
+          + `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${bw}" height="${bh}"><rect width="${bw}" height="${bh}" fill="url(#f)"/></mask></defs><g mask="url(#m)">${body}</g>`;
+      }
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${bw}" height="${bh}" viewBox="0 0 ${bw} ${bh}">${body}</svg>`;
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${hx} ${hy}, auto`;
+    }
+    function prepareHardwareCursor(w, h, mw, mh) {
+      const key = `${cursorLook.url}|${cursorLook.middle?.url || ''}|${w.toFixed(1)}x${h.toFixed(1)}|${cursorLook.centre}|${cursorLook.expand}`;
+      if (hardware.key === key) return;
+      hardware.key = key; hardware.normal = hardware.pressed = '';
+      Promise.all([readDataUrl(cursorLook.url), cursorLook.middle ? readDataUrl(cursorLook.middle.url) : null]).then(([art, middleArt]) => {
+        if (hardware.key !== key) return;
+        const middle = middleArt && { href: middleArt, w: mw, h: mh };
+        hardware.normal = cursorImage(art, middle, w, h, 1);
+        hardware.pressed = cursorLook.expand ? cursorImage(art, middle, w, h, CURSOR_EXPAND) : hardware.normal;
+      }).catch(() => {});
+    }
+    function setHardwareCursor(value) {
+      if (hardware.value === value) return;
+      hardware.value = value;
+      const area = document.getElementById('game-area');
+      if (value) area?.style.setProperty('--game-cursor', value); else area?.style.removeProperty('--game-cursor');
+      cursorNode.style.visibility = cursorMiddleNode.style.visibility = value ? 'hidden' : '';
+    }
+    const usesHardwareCursor = game => game.hardwareCursor !== false && !cursorLook.rotate && (cursorLook.centre || !cursorLook.middle)
+      && !document.pointerLockElement && !window.osuTouch?.();
+
+    let cursorScale = 1, cursorOrigin = '';
     function updateCursorPortal(game, gfx) {
       if (!cursorPortal || !cursorNode) return;
       const mul = Math.max(.5, Math.min(2, game.cursorSize || 1));
@@ -124,12 +171,17 @@ import AudioEngine from "./audio.js";
       }
       const p = osuToViewportPx(game.mouseX, game.mouseY, gfx);
       const now = performance.now();
-      const target = cursorLook.expand && game.down ? 1.3 : 1;
+      if (usesHardwareCursor(game)) prepareHardwareCursor(w, h, cursorLook.middle ? cursorLook.middle.w * ui * mul : 0, cursorLook.middle ? cursorLook.middle.h * ui * mul : 0);
+      const hardwareCursor = usesHardwareCursor(game) && hardware.normal ? (cursorLook.expand && game.down ? hardware.pressed : hardware.normal) : '';
+      setHardwareCursor(hardwareCursor);
+      if (hardwareCursor) { updateTrail(p.x, p.y, now); return; }
+      const target = cursorLook.expand && game.down ? CURSOR_EXPAND : 1;
       cursorScale += (target - cursorScale) * 0.35;
       if (Math.abs(target - cursorScale) < 0.002) cursorScale = target;
       const rot = cursorLook.rotate ? ` rotate(${((now / 10000) % 1 * 360).toFixed(1)}deg)` : '';
       const ox = cursorLook.centre ? w / 2 : 0, oy = cursorLook.centre ? h / 2 : 0;
-      cursorNode.style.transformOrigin = `${ox}px ${oy}px`;
+      const origin = `${ox}px ${oy}px`;
+      if (cursorOrigin !== origin) { cursorNode.style.transformOrigin = origin; cursorOrigin = origin; }
       cursorNode.style.transform = `translate3d(${(p.x - ox).toFixed(1)}px, ${(p.y - oy).toFixed(1)}px, 0)${rot} scale(${cursorScale.toFixed(3)})`;
       if (cursorLook.middle) {
         const mw = parseFloat(cursorMiddleNode.style.width) || 0, mh = parseFloat(cursorMiddleNode.style.height) || 0;
@@ -167,8 +219,9 @@ import AudioEngine from "./audio.js";
       for (const node of pool) {
         if (!node.alive) continue;
         const a = 1 - (now - node.born) / life;
-        if (a <= 0) { node.alive = false; node.el.style.opacity = '0'; continue; }
-        node.el.style.opacity = (a * (cursorLook.continuous ? 0.8 : 1)).toFixed(2);
+        const opacity = a <= 0 ? '0' : (a * (cursorLook.continuous ? 0.8 : 1)).toFixed(2);
+        if (a <= 0) node.alive = false;
+        if (node.opacity !== opacity) { node.el.style.opacity = opacity; node.opacity = opacity; }
       }
     }
 
@@ -1544,6 +1597,7 @@ import AudioEngine from "./audio.js";
         window.onresize = null;
         self.game.cleanupPlayerActions();
         if (cursorPortal) cursorPortal.style.display = 'none';
+        if (cursorNode) setHardwareCursor('');
         self.render = function () {};
       };
 

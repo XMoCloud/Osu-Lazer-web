@@ -1,6 +1,7 @@
 export default (function () {
   const TRACKING_LOCK_IN = 100;
   const TOUCH_ACTIONS = ['T1down', 'T2down'];
+  const MOVE_EVENT = 'onpointerrawupdate' in globalThis ? 'pointerrawupdate' : 'mousemove';
   let playback;
 
   function safeNowMs(pb) {
@@ -64,7 +65,7 @@ export default (function () {
   function updateMousePosition(e, pb, movehistory) {
     if(globalThis.document?.pointerLockElement && !pb.game.paused && pb.started){
       const sensitivity=pb.game.cursorSensitivity||1;
-      if(e.type==='mousemove'){
+      if(e.type===MOVE_EVENT){
         pb.game.mouseX=Math.max(0,Math.min(512,pb.game.mouseX+(e.movementX||0)*sensitivity*512/gfx.width));
         pb.game.mouseY=Math.max(0,Math.min(384,pb.game.mouseY+(e.movementY||0)*sensitivity*384/gfx.height));
       }
@@ -112,7 +113,7 @@ export default (function () {
     const fromTouch = e => e.sourceCapabilities?.firesTouchEvents || performance.now() - lastTouch < 1000;
 
     const mousemoveCallback = (e) => {
-      if (pb.autopilot || fromTouch(e)) return;
+      if (pb.autopilot || (e.pointerType && e.pointerType !== 'mouse') || fromTouch(e)) return;
       updateMousePosition(e, pb, movehistory);
     };
 
@@ -254,7 +255,7 @@ export default (function () {
     const listen = (type, callback, options) => { win.addEventListener(type, callback, options); listeners.push([type, callback, options]); };
 
     if (!pb.autoplay) {
-      listen("mousemove", mousemoveCallback);
+      listen(MOVE_EVENT, mousemoveCallback);
       listen("pointerdown", touchdownCallback, { passive: false });
       listen("pointermove", touchmoveCallback);
       listen("pointerup", touchupCallback);
