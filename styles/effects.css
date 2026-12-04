@@ -244,7 +244,7 @@ button.scoreEntry { width: 100%; border: 0; color: #fff; font: inherit; text-ali
 
 /* Main menu beatmap background (src/ui/menu-effects.js showCover): two cross-fading cover layers above the
  * default triangles background, lightly dimmed so the logo and buttons stay readable. */
-#menuCover { position: absolute; inset: 0; z-index: -1; pointer-events: none; isolation: isolate; }
+#menuCover { position: absolute; inset: 0; z-index: -1; pointer-events: none; isolation: isolate; scale: 1.02; will-change: translate; }
 #menuCover > span { position: absolute; inset: -1%; background: #000 center / cover no-repeat; opacity: 0; }
 #menuCover::after { content: ''; position: absolute; inset: 0; z-index: 2; background: #00000040; opacity: 0; transition: opacity .8s var(--ease); }
 #menuCover.active::after { opacity: 1; }

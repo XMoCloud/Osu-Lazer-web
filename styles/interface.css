@@ -189,7 +189,7 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* A separately composited background changes hue without tinting the UI. */
-#menuBackground { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 48% 20%,#e4a2c7,#bb6b9c 65%,#af6093); animation: menuHue 110s linear infinite; will-change: filter; pointer-events: none; }
+#menuBackground { position: absolute; inset: 0; z-index: -1; scale: 1.02; background: radial-gradient(ellipse at 48% 20%,#e4a2c7,#bb6b9c 65%,#af6093); animation: menuHue 110s linear infinite; will-change: filter; pointer-events: none; }
 #menuBackground::before { content: ''; position: absolute; inset: 0; background: url('../assets/background.png') center/cover; mix-blend-mode: soft-light; opacity: .72; }
 @keyframes menuHue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
 .page-hidden #menuBackground { animation-play-state: paused; }
