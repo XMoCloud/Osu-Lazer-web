@@ -289,8 +289,9 @@
   const offsets = new WeakMap();
   function offsetScreen(shell) {
     const units = shell === 'settings' ? 28.5 : shell === 'notifications' ? -16 : 0, px = units * innerHeight / 768;
+    window.osuParallax?.offset(px);
     for (const child of document.getElementById('main')?.children || []) {
-      if (child.id === 'topBar') continue;
+      if (child.id === 'topBar' || 'parallax' in child.dataset) continue;
       const from = getComputedStyle(child).translate, previous = offsets.get(child);
       previous?.cancel();
       const a = child.animate([{ translate: from === 'none' ? '0px 0px' : from }, { translate: `${px}px 0px` }], { duration: reduced.matches ? 1 : 350, easing: ease('OutQuint'), fill: 'forwards' });
