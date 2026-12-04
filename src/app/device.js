@@ -24,12 +24,6 @@
 
   window.osuTouch = () => root.classList.contains('touch-active');
   window.osuFocus = (element, options = { preventScroll: true }) => { if (element && !window.osuTouch()) element.focus(options); };
-  window.osuLandscape = async () => {
-    if (!coarse.matches) return;
-    try {
-      if (!document.fullscreenElement) await root.requestFullscreen?.({ navigationUI: 'hide' });
-      await screen.orientation?.lock?.('landscape');
-    } catch {}
-  };
+  window.osuLandscape = () => { if (coarse.matches) screen.orientation?.lock?.('landscape')?.catch(() => {}); };
   addEventListener('DOMContentLoaded', () => document.getElementById('rotateScreen')?.addEventListener('click', window.osuLandscape));
 })();

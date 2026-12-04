@@ -103,7 +103,7 @@
   // Decode the main-menu sounds as soon as audio is allowed, so the first hover/click is instant.
   const warmSounds=()=>['menu/button-hover','menu/button-default-select','menu/button-play-select','menu/osu-logo-select','menu/osu-logo-swoosh','menu/back-to-logo','ui/wave-pop-in','ui/default-hover','ui/default-select','ui/toolbar-hover','ui/toolbar-select','ui/screen-back','menu/seeya'].forEach(name=>window.osuFx?.load(name));
   function prewarm(){if(revealed)return;main.classList.add('active');measure();for(const img of main.querySelectorAll('img'))img.decode?.().catch(()=>{});}
-  async function begin(){if(starting)return;starting=true;void window.osuLandscape();audio.connect();warmSounds();await audio.playTrack(audio.defaultTrack,{seek:false,reason:'intro'});start.classList.remove('active');if(!revealed)window.osuIntro.play({onPrewarm:prewarm,onEnd:reveal});}
+  async function begin(){if(starting)return;starting=true;window.osuLandscape();audio.connect();warmSounds();await audio.playTrack(audio.defaultTrack,{seek:false,reason:'intro'});start.classList.remove('active');if(!revealed)window.osuIntro.play({onPrewarm:prewarm,onEnd:reveal});}
   window.osuMenu={openSelection,leaveSelection,reveal,get selecting(){return selecting;},
     suspend(){suspended=true;cancelAnimationFrame(frameId);frameId=0;fx.hover=fx.press=1;motion.finish(fx);fx.hover=fx.press=1;for(const button of buttons){button.hovered=false;++button.token;}},
     resume(){suspended=false;window.osuVisualizer.reset();measure();loop();}
