@@ -427,3 +427,12 @@ button.selected .dialogLabel { letter-spacing: calc(var(--u) * 3.5); transform: 
 .pause-menu-content .playInfo { margin-top: calc(var(--u) * 112); font-size: calc(var(--u) * 18); line-height: 1.3; white-space: pre-line; }
 .pause-menu-content .playInfo b { font-weight: 700; }
 #pause-menu, #pause-menu *, #fail-menu, #fail-menu * { cursor: auto !important; }
+
+#rotateScreen { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotateScreen { position: fixed; inset: 0; z-index: 2147483647; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: #000; color: #fff; font: 400 15px Torus, Quicksand, sans-serif; text-align: center; touch-action: none; }
+  #rotateScreen b { margin-top: 14px; font-size: 22px; font-weight: 700; }
+  #rotateScreen span { opacity: .6; }
+  #rotateScreen svg { width: 72px; height: 72px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; animation: rotateDevice 2.4s cubic-bezier(.65, 0, .35, 1) infinite; }
+}
+@keyframes rotateDevice { 0%, 25% { rotate: 0deg; } 60%, 100% { rotate: -90deg; } }

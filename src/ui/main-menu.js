@@ -96,21 +96,22 @@
   }
   async function openSelection(){
     reveal();audio.setMode('selection');window.osuBrowse?.close();selecting=true;setMenu(false);document.getElementById('beatmapBrowser').hidden=false;document.body.classList.add('view-beatmaps');top.classList.add('active');
-    await window.osuLibrary.ready;await window.osuLibrary.restore();void window.osuTransitions.selection(true);document.querySelector('#beatmapBrowser .searchBox')?.focus({preventScroll:true});loop();
+    await window.osuLibrary.ready;await window.osuLibrary.restore();void window.osuTransitions.selection(true);window.osuFocus(document.querySelector('#beatmapBrowser .searchBox'));loop();
   }
   function leaveSelection(){audio.setMode('menu');selecting=false;document.body.classList.remove('view-beatmaps');document.getElementById('beatmapBrowser').hidden=true;window.osuTransitions.clear();setMenu(true);window.osuFx?.play('ui/screen-back');}
   let starting=false;
   // Decode the main-menu sounds as soon as audio is allowed, so the first hover/click is instant.
   const warmSounds=()=>['menu/button-hover','menu/button-default-select','menu/button-play-select','menu/osu-logo-select','menu/osu-logo-swoosh','menu/back-to-logo','ui/wave-pop-in','ui/default-hover','ui/default-select','ui/toolbar-hover','ui/toolbar-select','ui/screen-back','menu/seeya'].forEach(name=>window.osuFx?.load(name));
   function prewarm(){if(revealed)return;main.classList.add('active');measure();for(const img of main.querySelectorAll('img'))img.decode?.().catch(()=>{});}
-  async function begin(){if(starting)return;starting=true;audio.connect();warmSounds();await audio.playTrack(audio.defaultTrack,{seek:false,reason:'intro'});start.classList.remove('active');if(!revealed)window.osuIntro.play({onPrewarm:prewarm,onEnd:reveal});}
+  async function begin(){if(starting)return;starting=true;void window.osuLandscape();audio.connect();warmSounds();await audio.playTrack(audio.defaultTrack,{seek:false,reason:'intro'});start.classList.remove('active');if(!revealed)window.osuIntro.play({onPrewarm:prewarm,onEnd:reveal});}
   window.osuMenu={openSelection,leaveSelection,reveal,get selecting(){return selecting;},
     suspend(){suspended=true;cancelAnimationFrame(frameId);frameId=0;fx.hover=fx.press=1;motion.finish(fx);fx.hover=fx.press=1;for(const button of buttons){button.hovered=false;++button.token;}},
     resume(){suspended=false;window.osuVisualizer.reset();measure();loop();}
   };
+  if(window.osuTouch())start.querySelector('.startText').textContent='tap anywhere to start';
   start.classList.add('active');start.addEventListener('click',begin,{once:true});start.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')begin();});
-  logo.addEventListener('mouseenter',()=>{if(!selecting)tween(fx,{hover:1.1},500,'OutElastic');});
-  logo.addEventListener('mouseleave',()=>{tween(fx,{hover:1},500,'OutElastic');tween(fx,{press:1},500,'OutElastic');});
+  logo.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'&&!selecting)tween(fx,{hover:1.1},500,'OutElastic');});
+  logo.addEventListener('pointerleave',()=>{tween(fx,{hover:1},500,'OutElastic');tween(fx,{press:1},500,'OutElastic');});
   logo.addEventListener('pointerdown',event=>{event.preventDefault();tween(fx,{press:.9},1000,'Out');});
   window.addEventListener('pointerup',()=>tween(fx,{press:1},500,'OutElastic'));
   logo.addEventListener('click',()=>{
@@ -122,12 +123,12 @@
   });
   logo.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();logo.click();}});
   for(const button of buttons){
-    button.node.addEventListener('mouseenter',()=>{
-      if(!menuOpen||button.state!=='expanded')return;button.hovered=true;++button.token;sfx('sfxHover',{variance:.02});
+    button.node.addEventListener('pointerenter',event=>{
+      if(event.pointerType!=='mouse'||!menuOpen||button.state!=='expanded')return;button.hovered=true;++button.token;sfx('sfxHover',{variance:.02});
       const beat=window.osuVisualizer.beatAt(audio.current?.timingPoints||[],audio.clock*1000);const until=beat?beat.length-(audio.clock*1000-beat.time):300;
       tween(button,{width:1.5},500,'OutElastic');tween(button,{rotation:button.rightward?-8:8},until,'InOutSine');tween(button,{scaleX:1.2,scaleY:1.08},until,'Out');
     });
-    button.node.addEventListener('mouseleave',()=>{button.hovered=false;++button.token;tween(button,{rotation:0,y:0},500,'Out');tween(button,{scaleX:1,scaleY:1},200,'Out');if(menuOpen&&button.state==='expanded')tween(button,{width:1},500,'OutElastic');});
+    button.node.addEventListener('pointerleave',()=>{if(!button.hovered)return;button.hovered=false;++button.token;tween(button,{rotation:0,y:0},500,'Out');tween(button,{scaleX:1,scaleY:1},200,'Out');if(menuOpen&&button.state==='expanded')tween(button,{width:1},500,'OutElastic');});
     button.node.addEventListener('pointerdown',()=>tween(button,{flash:.1},1000));
     button.node.addEventListener('click',()=>{if(!button.node.classList.contains('play')&&button.node.id!=='menuBack')window.osuFx?.play(button.settings||button.node.classList.contains('exit')?'ui/button-select':'menu/button-default-select');button.flash=.9;tween(button,{flash:0},800,'OutExpo');});
   }

@@ -351,7 +351,7 @@ export default class LegacyHud {
     const game = window.game, visible = game?.keyOverlay !== false;
     this.keysNode.hidden = !visible;
     if (!visible || !game) return;
-    const pressed = [game.K1down, game.K2down, game.M1down, game.M2down].map(Boolean);
+    const pressed = [game.K1down || game.T1down, game.K2down || game.T2down, game.M1down, game.M2down].map(Boolean);
     pressed.forEach((down, index) => {
       if (down === this.keys.down[index]) return;
       this.keys.down[index] = down;

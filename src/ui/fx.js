@@ -221,6 +221,7 @@
     return 'default';
   }
   document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
     const el = e.target.closest?.(interactive);
     if (!el || el.contains(e.relatedTarget) || quiet(el)) return;
     const set = sampleSet(el);

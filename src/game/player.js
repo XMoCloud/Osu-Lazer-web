@@ -286,6 +286,8 @@ import AudioEngine from "./audio.js";
 
       
       const gfx = (window.gfx = {});
+      const touchOnly = matchMedia('(pointer: coarse)');
+      const capturesMouse = () => self.game.cursorSensitivity !== 1 && !self.pointerLockDeclined && !touchOnly.matches;
       self.calcSize = function () {
         const W = game.window.innerWidth, H = game.window.innerHeight;
         let gw = W, gh = H;
@@ -550,6 +552,7 @@ import AudioEngine from "./audio.js";
           if(document.pointerLockElement===host)document.exitPointerLock();
           self.storyboard.pause();
           self.game.K1down = self.game.K2down = self.game.M1down = self.game.M2down = self.game.down = false;
+          self.game.releaseTouches?.();
           const menu = document.getElementById("pause-menu");
           if (menu) {
             menu.removeAttribute("hidden");
@@ -566,7 +569,7 @@ import AudioEngine from "./audio.js";
         if (self.failed || self.ended || !self.audioReady || self.destroyed) return;
         self.osu.audio.play();
         self.game.paused = false;
-        if(self.game.cursorSensitivity!==1 && !self.pointerLockDeclined)host.requestPointerLock?.()?.catch?.(()=>{});
+        if(capturesMouse())host.requestPointerLock?.()?.catch?.(()=>{});
         try { document.getElementById("pause-menu").setAttribute("hidden",""); } catch (e) {}
         ensureCursorPortal();
         updateCursorPortal(self.game, gfx);
@@ -1440,13 +1443,15 @@ import AudioEngine from "./audio.js";
       
       this.start = function () {
         if (self.destroyed) return;
-        const needsCapture=self.game.cursorSensitivity!==1 && !self.pointerLockDeclined && document.pointerLockElement!==host;
+        const needsCapture=capturesMouse() && document.pointerLockElement!==host;
         if (self.osu.audio.audio.state === 'suspended' || needsCapture) {
           if (!host.querySelector('.game-start-prompt')) {
             const prompt = document.createElement('button');
             prompt.className = 'game-start-prompt';
             const keys=[self.game.K1code||'KeyZ',self.game.K2code||'KeyX'].map(code=>code.replace(/^Key|^Digit/g,'')).join(' / ');
-            prompt.textContent = `${self.tutorial?'Click to start the tutorial':'Click to start'} · Aim with your mouse, tap ${keys}${self.game.allowMouseButton?' or click':''}`;
+            prompt.textContent = touchOnly.matches
+              ? `${self.tutorial?'Tap to start the tutorial':'Tap to start'} · Tap the circles, hold on sliders and spin with your finger`
+              : `${self.tutorial?'Click to start the tutorial':'Click to start'} · Aim with your mouse, tap ${keys}${self.game.allowMouseButton?' or click':''}`;
             host.appendChild(prompt);
             prompt.onclick = async () => {
               if(needsCapture){try{if(!host.requestPointerLock)throw new Error('Mouse capture unavailable');await host.requestPointerLock();}catch{self.pointerLockDeclined=true;self.game.cursorSensitivity=1;window.osuToast?.('Mouse capture is unavailable. Normal cursor movement is active.',true);}}
@@ -1543,8 +1548,11 @@ import AudioEngine from "./audio.js";
       };
 
       
+      let landscape = innerWidth > innerHeight;
       window.onresize = function () {
-        if (self.audioReady) self.pause();
+        const rotated = landscape !== innerWidth > innerHeight;
+        landscape = innerWidth > innerHeight;
+        if (self.audioReady && (rotated || !touchOnly.matches)) self.pause();
         self.calcSize();
         self.scoreOverlay.resize({ width: window.innerWidth, height: window.innerHeight });
         self.loadingMenu.resize({ width: window.innerWidth, height: window.innerHeight });
@@ -1554,7 +1562,7 @@ import AudioEngine from "./audio.js";
         updateCursorPortal(self.game, gfx);
       };
       const onBlur = () => { if (self.audioReady) self.pause(); };
-      const onPointerLockChange=()=>{if(!document.pointerLockElement&&self.started&&!self.game.paused&&!self.ended&&!self.failed&&!self.destroyed&&self.game.cursorSensitivity!==1)self.pause();};
+      const onPointerLockChange=()=>{if(!document.pointerLockElement&&self.started&&!self.game.paused&&!self.ended&&!self.failed&&!self.destroyed&&capturesMouse())self.pause();};
       document.addEventListener('pointerlockchange',onPointerLockChange);
       window.addEventListener('blur', onBlur);
   }

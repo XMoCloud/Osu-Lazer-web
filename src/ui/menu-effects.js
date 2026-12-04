@@ -73,8 +73,8 @@
 
   /* Beat handling: heartbeat samples, logo flash in kiai, side flashes, triangle kicks, fountains. */
   let hovered = false, wasKiai = false;
-  logo.addEventListener('mouseenter', () => { hovered = true; });
-  logo.addEventListener('mouseleave', () => { hovered = false; });
+  logo.addEventListener('pointerenter', event => { hovered = event.pointerType === 'mouse'; });
+  logo.addEventListener('pointerleave', () => { hovered = false; });
   document.addEventListener('osu:beat', e => {
     const { length, amplitude: amp = .5, kiai, index = 0 } = e.detail, beatLength = Math.max(1, length || 500);
     const downbeat = index % 4 === 0;

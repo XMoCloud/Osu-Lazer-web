@@ -112,7 +112,7 @@
     document.body.classList.add('browse-open');
     document.getElementById('main').inert = true;
     requestAnimationFrame(() => root.classList.add('open'));
-    input.focus({ preventScroll: true });
+    window.osuFocus(input);
     if (!populated) search();
   }
   function close() {

@@ -2,7 +2,14 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<script src="src/app/device.js"></script>
+		<link rel="manifest" href="manifest.webmanifest" />
+		<meta name="theme-color" content="#000000" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<link rel="apple-touch-icon" href="assets/logo.png" />
 		<title>lazer! web</title>
 		<link rel="stylesheet" href="styles/base.css" />
 	<link rel="stylesheet" href="styles/beatmap-list.css" />
@@ -21,6 +28,7 @@
 </head>
 	<body>
 		
+		<div id="rotateScreen" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your device</b><span>lazer! web plays in landscape</span></div>
 		<audio id="bgm" src="music/triangles.mp3" preload="auto"></audio>
 
 		
@@ -261,6 +269,7 @@
 		<script src="src/ui/main-menu.js" defer></script>
 		<script src="src/ui/menu-effects.js" defer></script>
 		<script src="src/game/pause-menu.js" defer></script>
+		<script src="src/game/hold-for-menu.js" defer></script>
 		<script src="src/ui/song-select-filters.js" defer></script>
 		<script src="src/ui/toolbar.js" defer></script>
 		<script src="src/ui/difficulty-colours.js" defer></script>

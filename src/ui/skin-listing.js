@@ -132,7 +132,7 @@
     document.body.classList.add('skins-open');
     document.getElementById('main').inert = true;
     requestAnimationFrame(() => root.classList.add('open'));
-    input.focus({ preventScroll: true });
+    window.osuFocus(input);
     render();
   }
   function close() {

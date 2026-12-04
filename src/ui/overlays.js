@@ -67,7 +67,7 @@
     document.body.classList.add('shell-open');
     for(const [key,button] of Object.entries(toggles))button.setAttribute('aria-expanded',String(key===name));
     if(name==='notifications'){history.forEach(note=>note.read=true);saveHistory();renderNotifications();document.getElementById('notificationToasts').replaceChildren();}
-    requestAnimationFrame(()=>{panel.classList.add('open');scrim.classList.add('open');(name==='settings'?document.getElementById('settingsSearch'):panel.querySelector('.panelClose')).focus({preventScroll:true});if(name==='settings')trackSection();});
+    requestAnimationFrame(()=>{panel.classList.add('open');scrim.classList.add('open');window.osuFocus(name==='settings'?document.getElementById('settingsSearch'):panel.querySelector('.panelClose'));if(name==='settings')trackSection();});
   }
   window.osuShell={openSettings:source=>open('settings',source),openNotifications:source=>open('notifications',source),close,get active(){return active;}};
   toggles.settings.onclick=()=>open('settings',toggles.settings);toggles.notifications.onclick=()=>open('notifications',toggles.notifications);
@@ -199,7 +199,7 @@
     if(quiet||active==='notifications')return;
     const tray=document.getElementById('notificationToasts'),node=card(note);node.querySelector('button').onclick=event=>{event.stopPropagation();note.read=true;saveHistory();renderNotifications();node.remove();};
     tray.prepend(node);while(tray.children.length>3)tray.lastElementChild.remove();
-    const hide=()=>{if(node.matches(':hover')||node.contains(document.activeElement)){setTimeout(hide,2000);return;}node.classList.add('leaving');setTimeout(()=>node.remove(),400);};
+    const hide=()=>{if((node.matches(':hover')&&!window.osuTouch())||node.contains(document.activeElement)){setTimeout(hide,2000);return;}node.classList.add('leaving');setTimeout(()=>node.remove(),400);};
     setTimeout(hide,error?12000:5000);
   }
   window.osuToast=post;
