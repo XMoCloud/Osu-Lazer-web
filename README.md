@@ -1,127 +1,148 @@
-# lazer-web
+# lazer! web
+
+![lazer! web, a browser rhythm game](docs/images/showcase/banner.jpg)
 
 **[Play online](https://xmocloud.github.io/Osu-Lazer-web/)** | [Source code on GitHub](https://github.com/XMoCloud/Osu-Lazer-web)
 
-**osu!** is a rhythm game where you click circles to the beat of songs you like. Its standard mode also includes sliders that you hold and follow, and spinners that you move around. Community-made levels, called **beatmaps**, determine the patterns and timing for each song, with different difficulties to choose from.
+**lazer! web** is a fan-made recreation of **osu!standard** that runs in the browser, with an interface modelled on **osu!lazer**. You play real community beatmaps, download more songs in-game, change skins and keep your scores, all without installing anything. It works on desktop and on phones and tablets.
 
-This project recreates **osu!standard in the browser**, with an interface inspired by **osu!lazer**. You can play real community beatmaps, download more songs in-game, and keep track of your scores.
+> [!IMPORTANT]
+> **This is an unofficial project. It is not related to, affiliated with or endorsed by osu! or ppy Pty Ltd.** osu! and the osu! logo are trademarks of ppy Pty Ltd. lazer! web is free, non-commercial and made as a tribute, not a replacement.
 
-> **lazer-web is an unofficial fan project.** It is not affiliated with or endorsed by ppy Pty Ltd. osu! and the osu! logo are trademarks of ppy Pty Ltd. If you enjoy this, please play the real game at **[osu.ppy.sh](https://osu.ppy.sh)**.
+## Play the real osu!
 
-I originally built this for **Reboot01's Make Your Game project in Bahrain**. About a year later, I returned to improve it for **The Reboot Showroom**, from helping new players get started to making the menus move with the music.
+If you enjoy this, the real game is far better: it's free, with a huge library of beatmaps, online rankings, multiplayer and four game modes.
 
-The game runs on **HTML, CSS and vanilla JavaScript**, with a custom **DOM/SVG renderer**. No JavaScript framework or Canvas is used.
+- **[Download osu!](https://osu.ppy.sh/home/download)** for desktop and mobile
+- **[Support osu!](https://osu.ppy.sh/home/support)** with osu!supporter to help the developers keep it running
+- Visit **[osu.ppy.sh](https://osu.ppy.sh)** and see the open-source client at **[ppy/osu](https://github.com/ppy/osu)**
 
-![The main menu with its pink osu! logo, radial music visualizer and tutorial shortcut](docs/images/showcase/main-menu.png)
+## About the project
 
-**31 starter mapsets | In-game downloads | Real .osz imports | Saved local scores**
+lazer! web started as a **learning project for Reboot01 in Bahrain**, built for the *make-your-game* assignment. The brief was to make a game in the browser with **HTML, CSS and vanilla JavaScript only**: no frameworks and no Canvas. Everything you see, including gameplay, is drawn with **DOM elements and SVG**. I later came back to it to polish it for **The Reboot Showroom**, and kept going.
 
-[Get started](#get-started) | [Controls](#controls) | [Under the hood](#under-the-hood) | [Credits](#credits)
+**31 starter mapsets | In-game beatmap and skin downloads | .osz and .osk imports | Touch controls | Saved local scores**
+
+[Get started](#get-started) | [What's new](#whats-new) | [Phones and tablets](#phones-and-tablets) | [Controls](#controls) | [Under the hood](#under-the-hood) | [Credits](#credits-and-licences)
+
+![The main menu with the lazer! logo, the menu buttons and a beatmap background](docs/images/showcase/main-menu.jpg)
 
 ## Get started
 
-Open **[lazer-web](https://xmocloud.github.io/Osu-Lazer-web/)** and click to start. The game is hosted on **GitHub Pages**; there is nothing to install or build to play. Use a current desktop browser with Web Audio, IndexedDB, SVG and `DecompressionStream('deflate-raw')` support.
+Open **[lazer! web](https://xmocloud.github.io/Osu-Lazer-web/)** and click (or tap) anywhere to start. The game is hosted on **GitHub Pages**, so there is nothing to install or build. Use a current browser with Web Audio, IndexedDB, SVG and `DecompressionStream('deflate-raw')` support.
 
-New to osu!? Click **Play the osu! tutorial** on the main menu. It opens **new beginnings**, the original tutorial map, with storyboard instructions and voice samples. The 31 starter mapsets download in the background, with the tutorial first; you can play installed maps while the rest arrive. A persistent box at the top right shows how many maps have downloaded and confirms when the full pack is ready. You can pause downloads or retry missing maps directly from this box. Existing players also receive any new default maps they haven't installed yet.
+New to osu!? Choose **Play the osu! tutorial** on the main menu. It opens **new beginnings**, the original tutorial map, with its storyboard instructions and voice samples. The 31 starter mapsets download in the background, tutorial first, and you can play installed maps while the rest arrive. A notification shows the download progress and lets you pause or retry missing maps.
 
-The project is available at **[XMoCloud/Osu-Lazer-web](https://github.com/XMoCloud/Osu-Lazer-web)**.
+## What's new
+
+- **lazer! branding.** A new logo in lazer's style, with a matching favicon and icons.
+- **Triangles intro and outro.** The *welcome to lazer!* intro is rebuilt in HTML, CSS and SVG instead of a video, and stays in sync with the intro music. Exiting plays the *see ya* outro.
+- **Toolbar.** Ruleset tabs, a clock that switches between modes when clicked, a volume bar on the music button and the player card, laid out like lazer's toolbar.
+- **Settings.** A lazer-style settings panel with a section sidebar, search and a skin preview.
+- **Mouse parallax.** The main menu and song selection backgrounds drift slightly against the cursor, including while side panels are open.
+- **Smooth scrolling** in song selection, settings, notifications and the listings.
+- **Skinned HUD.** Skins now change the score, accuracy and combo numbers, the health bar and the key overlay. The key overlay can be turned off in settings.
+- **Touch support.** Tap circles, hold sliders, spin spinners with your finger and pause with a *hold for menu* button. See [Phones and tablets](#phones-and-tablets).
+- **Safari support** for hit sounds, which now ship as `.wav` as well as `.ogg`.
 
 ## Gameplay
 
-Hit circles as their approach rings meet them, hold and follow sliders, and spin through spinners. Your timing determines the judgment for each hit, while consecutive successful hits build your combo.
+Hit circles as their approach rings close in, hold and follow sliders, and spin spinners. Your timing decides each judgement, and consecutive hits build your combo. Score, accuracy, combo and health update as you play, with hit sounds and judgements for feedback. Breaks, pausing, retrying and failing all work as in osu!, and beatmap backgrounds, videos and storyboards give each song its atmosphere.
 
-Score, accuracy, combo and health update as you play, with hit sounds and judgments giving immediate feedback. Pause, resume, retry, breaks and fail states are all part of the game loop. Beatmap artwork and supported background videos give each song its own atmosphere.
+![Gameplay with approach circles, a slider and a 489 combo](docs/images/showcase/gameplay.jpg)
 
-![Gameplay showing a 431 combo, hit judgments, sliders, approach circles and live accuracy](docs/images/showcase/gameplay.png)
-
-## Beatmap browser and imports
-
-Open **Browse** to search by song or artist, preview the music, and download a map straight into your library. Artwork, mapper names, map status and difficulty indicators help you choose. Category filters and sorting let you explore further, and downloads show progress, support cancellation, and can be retried.
-
-Already have maps? **Import** reads original **.osz archives** and adds their playable osu!standard difficulties. The browser extracts the map data, audio and backgrounds for you. No osu! account or separate game installation is required.
-
-![The in-game browser showing a BABYMETAL search with artwork, previews and download buttons](docs/images/showcase/beatmap-browser.png)
-
-Installed maps are saved in **IndexedDB**, so you don't have to import them on every visit. Ordinary starter maps skip video to reduce download time; the tutorial keeps its full archive. Browse downloads request full archives. Public mirrors supply the files, with fallbacks when a provider fails.
+Press `Esc` (or hold the button in the bottom-right corner on touch screens) to pause. The pause menu shows your retry count, song progress and accuracy.
 
 ## Song selection
 
-Song selection brings together cover art, coloured difficulty rows, star ratings, BPM and map statistics. Search your library, switch difficulties, or choose **Random** when you can't decide.
+Song selection shows the cover art, coloured difficulty rows, star ratings, BPM and map statistics, with your local scores on the left. Search your library, filter by star rating, sort by artist, title, date and more, or press **Random** when you can't decide. The arrow keys move between songs and difficulties.
 
-Arrow-key navigation keeps the selected difficulty in view, including in long mapsets. Switching songs uses short audio fades, and the music player's previous/next controls follow the map selection.
+![Song selection with a mapset's difficulties expanded and a saved local score](docs/images/showcase/song-selection.jpg)
 
-![Song selection with coloured difficulties, beatmap statistics and a saved local score](docs/images/showcase/song-selection.png)
+## Beatmap listing and imports
 
-## Results and local scores
+Open the **beatmap listing** from the toolbar or the **Browse** menu to search for songs, preview them and download them straight into your library. Filters cover map status and whether to include video, and downloads show their progress and can be cancelled or retried. Public mirrors supply the files, with fallbacks when one fails.
 
-Finish a map to see your grade, score, accuracy, maximum combo and hit breakdown on an artwork-backed results card. The accuracy ring fills according to your performance, and earlier local plays appear alongside it, ordered by score.
+Already have maps? **Import** reads **.osz** archives and adds their osu!standard difficulties. Installed maps are saved in **IndexedDB**, so they are still there on your next visit.
 
-You can compare previous attempts, retry the map, or return to the library for another song. Scores stay in your browser between visits.
-
-![An S-grade result for Battle Against a True Hero with an accuracy ring and hit counts](docs/images/showcase/results.png)
+![The beatmap listing showing search results for Camellia](docs/images/showcase/beatmap-listing.jpg)
 
 ## Skins
 
-Open the **skin listing** from the toolbar brush icon, or from **Settings → Skin**, to browse about 450 community osu! skins with in-game previews. Search by name or author, sort by popularity, name, author or newest, and preview any skin full size. **Download** fetches only the parts the game uses, so a 70 MB skin usually arrives as a few megabytes. **Use** switches to it straight away. You can also **Import .osk** files from your computer. The default skin is **FREEDOM DiVE (BTMC)**: it downloads in the background on your first visit and can't be deleted.
+The **skin listing** has about 450 community osu! skins with previews. Search by name or author, sort by popularity, name, author or newest, and download one with a click. Only the gameplay files are fetched, so a 70 MB skin usually arrives as a few megabytes. You can also **import .osk** files. The default skin is **FREEDOM DiVE (BTMC)**.
 
-Like osu!lazer, a skin changes the gameplay elements and leaves the interface alone. That covers hit circles, approach circles, the number font, slider bodies, borders, balls and follow circles, reverse arrows, spinners (both osu! spinner styles), follow points, hit judgements, the cursor and its trail, and the skin's hitsounds. Combo colours come from the beatmap or from the skin's `skin.ini`, depending on **Settings → Gameplay → Beatmap colours**. Skins are tinted without Canvas: each texture is pre-coloured once while the map loads, so gameplay only draws cached images.
+As in osu!lazer, a skin changes gameplay and leaves the interface alone. That covers hit circles, approach circles, numbers, sliders, spinners, follow points, judgements, the cursor and its trail, the HUD (score, accuracy, combo, health bar and key overlay) and the skin's hit sounds. Combo colours come from the beatmap or from the skin, depending on **Settings → Gameplay → Beatmap colours**.
 
-**Settings → Gameplay** also holds **Beatmap colours** (off by default, so skins keep their own colours), the background dim (85% by default), storyboard and background-video toggles (both off by default; the tutorial always shows its own), snaking sliders, and the cursor trail quality (High, Low or Off for slower devices).
+![The skin listing with previews of community skins](docs/images/showcase/skin-listing.jpg)
 
-## Main menu and music
+## Settings
 
-The logo pulses with the music, the radial visualizer reacts to the audio, and the triangle background shifts through colours. Buttons stretch, tilt and bounce on hover, with animated transitions into song selection and gameplay.
+Settings are grouped into **Input**, **Cursor**, **Gameplay**, **Skin** and **Audio**, with a search box at the top. You can change your hit keys, disable mouse buttons, adjust cursor size, sensitivity and trail, set background dim, toggle storyboards, video, snaking sliders and the key overlay, and pick or import skins.
 
-The toolbar music player offers playback, seeking and shuffle. Scrolling on the main menu opens the master volume dial, which controls music only and defaults to 15%. Your setting is remembered for menu music, previews and gameplay tracks; hit sounds default to 30%, while menu sounds and other effects default to 30%.
+**Settings → Audio** sets music, hit sounds and other effects separately from 0 to 100%. Music defaults to 15%, hit sounds and effects to 30%. **Restore defaults** resets everything.
 
-**Settings ? Audio** lets you adjust music, hit sounds and other effects independently from 0?100%. Changes take effect immediately and are saved between visits. The music slider stays linked to the main-menu volume dial. **Restore defaults** returns audio to 15% music, 30% hit sounds and 30% effects, along with the other settings. Settings also save your hit keys, mouse-button preference, cursor size and sensitivity. The notification bell collects messages and running downloads, with new notifications appearing below the toolbar.
+## Results and local scores
 
-![The expanded main menu with settings, play, import, browse and exit controls around the logo](docs/images/showcase/menu-controls.png)
+Finishing a map shows your grade, score, accuracy, maximum combo and hit breakdown on a results card, and the accuracy ring fills in as it appears. Earlier plays are listed by score, and every score stays in your browser between visits.
+
+## Phones and tablets
+
+lazer! web plays on touch screens. The touch controls follow osu!lazer's own:
+
+- **Tap** a circle to hit it.
+- **Hold** a slider and follow the ball with your finger.
+- **Spin** by holding anywhere and moving your finger around the spinner.
+- **Two-finger tapping**: once your first finger has moved, it keeps control of the cursor, and taps with a second finger count as alternate hits without moving it.
+- **Hold for menu**: hold the round button in the bottom-right corner to pause.
+
+The game plays in **landscape**. On a phone held upright it asks you to rotate the device, and the interface scales down so the full layout fits a phone screen. For a fullscreen, landscape-locked experience, use **Add to Home screen** (or **Install app**) from your browser's menu.
 
 ## Controls
 
-| Action | Default control |
-| --- | --- |
-| Aim | Move the mouse or pen |
-| Hit a circle / hold a slider | `Z` or `X`, or left/right mouse button |
-| Spin | Hold a hit key or mouse button and move around the spinner |
-| Pause / resume | `Esc` |
-| Switch mapsets | Left / right arrow in song selection |
-| Switch difficulties | Up / down arrow in song selection |
-| Start the selected difficulty | `Enter` |
-| Master volume | Scroll up / down on the main menu |
+| Action | Mouse and keyboard | Touch |
+| --- | --- | --- |
+| Aim | Move the mouse or pen | Touch the screen |
+| Hit a circle / hold a slider | `Z` or `X`, or left/right mouse button | Tap / hold |
+| Spin | Hold a hit key or mouse button and move around the spinner | Hold and move your finger around |
+| Pause / resume | `Esc` | Hold the button in the bottom-right corner |
+| Switch mapsets | Left / right arrow in song selection | Tap a mapset |
+| Switch difficulties | Up / down arrow in song selection | Tap a difficulty |
+| Start the selected difficulty | `Enter` | Tap the selected difficulty again, or **Play** |
+| Master volume | Scroll up / down on the main menu | **Settings → Audio** |
 
-Open **Settings** from the gear button to change hit keys or disable mouse-button input. Custom cursor sensitivity uses Pointer Lock after a start click; `Esc` releases capture and pauses the game.
+Hit keys and mouse-button input can be changed in **Settings → Input**. Custom cursor sensitivity uses Pointer Lock after a start click; `Esc` releases it and pauses the game.
 
 ## Under the hood
 
-A rhythm game makes small timing errors obvious. Music, input judgments, hit sounds and object animations need to agree on where the song is, even after a pause or retry. Gameplay timing follows the audio clock to keep those pieces aligned.
+A rhythm game makes small timing errors obvious. Music, input, hit sounds and animations all need to agree on where the song is, even after a pause or retry, so gameplay timing follows the audio clock.
 
-Rendering through page elements also makes performance a practical challenge. The engine keeps a moving window of active hit objects, rather than creating every object in a map at once. Sliders use SVG paths, including linear, Bezier and perfect-circle curves.
+Drawing with page elements instead of Canvas also makes performance a real challenge. The engine keeps only a moving window of hit objects on the page rather than creating a whole map at once, and sliders are SVG paths covering linear, Bézier and perfect-circle curves.
 
 | Part | How it works |
 | --- | --- |
-| Gameplay rendering | DOM elements and SVG for circles, sliders, spinners and feedback; skin tints are pre-baked SVG images, slider bodies are masked SVG strokes |
-| Skins | A bundled catalogue snapshot, HTTP Range downloads of only the gameplay files from each .osk, stored in IndexedDB |
-| Audio | Native Web Audio for playback, gain fades, hit sounds and spectrum analysis |
+| Gameplay rendering | DOM elements and SVG for circles, sliders, spinners and feedback; skin tints are pre-baked once while a map loads, and slider bodies are masked SVG strokes |
+| Intro | The triangles intro is DOM and SVG animation timed against the intro track, with audio latency compensation |
+| Skins | A bundled catalogue snapshot and HTTP Range downloads of only the gameplay files from each .osk, stored in IndexedDB |
+| Audio | Web Audio for playback, fades, hit sounds and the spectrum analyser behind the menu visualizer |
 | Beatmap imports | Client-side ZIP extraction and parsing of `.osu` data, music and artwork |
 | Local library | IndexedDB stores maps, metadata and scores |
-| Menu visualizer | An SVG path reused across five radial passes, driven by an audio analyser |
-| Loading | A service worker (`sw.js`) preloads videos, music, sounds and textures in the background on the first visit, then serves them from cache; code stays network-first so deploys show up immediately |
-| Navigation | Menu, loading, gameplay and results share `index.html`; the engine loads on demand |
+| Touch input | Pointer events mapped the way osu!lazer's touch input mapper does it, with a position-tracking finger and extra fingers for alternate hits |
+| Loading | A service worker (`sw.js`) caches videos, music, sounds and textures after the first visit; code stays network-first so updates show up immediately |
+| Navigation | The menus, loading screen, gameplay and results all live in `index.html`, and the engine loads on demand |
 
-The project supports **osu!standard**. Gameplay video depends on the archive and browser codec support; the tutorial's storyboard and voice samples are supported, while arbitrary third-party storyboards have partial support. Maps and scores are stored per browser and site origin.
+Only **osu!standard** is playable; the other ruleset tabs are part of the recreated toolbar. Video playback depends on the archive and your browser's codecs. The tutorial's storyboard is fully supported, other storyboards partly. Maps and scores are stored per browser.
 
 ## Project structure
 
 ```
 index.html            single page: menus, song select, gameplay and results
-styles/               base, interface, effects, song select list, gameplay, results, overlays, transitions
-src/app/              session flow (menu ↔ song select ↔ gameplay), settings, volume
-src/audio/            menu/preview music and the logo visualizer
-src/library/          IndexedDB store, .osz unzip/parse, beatmap mirrors, starter maps, skins library
-src/ui/               main menu, toolbar, overlays, song select filters, listing, results, shared effects
-src/game/             gameplay engine: beatmap parser, player, input, audio, slider renderer, storyboard, HUD
+manifest.webmanifest  home-screen install: fullscreen, landscape
+styles/               base, interface, effects, song select, settings, toolbar, gameplay, results, overlays, intro, transitions
+src/app/              session flow, settings, volume, device scaling and touch detection
+src/audio/            menu and preview music, the logo visualizer
+src/library/          IndexedDB store, .osz unzip and parsing, beatmap mirrors, starter maps, skins library
+src/ui/               intro, main menu, toolbar, overlays, song select filters, listings, results, parallax, smooth scroll
+src/game/             gameplay engine: beatmap parser, player, input, audio, slider renderer, storyboard, HUD, pause menus
 assets/, sfx/, hitsounds/, music/, fonts/   images, interface sounds, hit sounds, menu music, Quicksand
 tests/                regression and browser tests
 data/skins.json       skin catalogue snapshot from o!rdr
@@ -135,15 +156,15 @@ node --test tests/regressions.mjs
 
 ## Credits and licences
 
-**This project would not exist without [osu!](https://osu.ppy.sh) by [ppy](https://github.com/ppy).** lazer-web is a love letter to **osu!lazer**: its look, motion and sounds are recreated from the open-source client. It's free and made for fun. Go [download the real game](https://osu.ppy.sh/home/download), support the developers with [osu!supporter](https://osu.ppy.sh/home/support), and check out [ppy/osu](https://github.com/ppy/osu) on GitHub.
+**This project would not exist without [osu!](https://osu.ppy.sh) by [ppy](https://github.com/ppy).** lazer! web is a love letter to **osu!lazer**: its look, motion and sounds are recreated from the open-source client. It's free and made for fun, so please [download the real game](https://osu.ppy.sh/home/download) and [support the developers](https://osu.ppy.sh/home/support).
 
-- **Interface sounds and textures** (`sfx/`, `assets/lazer/`): from [ppy/osu-resources](https://github.com/ppy/osu-resources), © ppy Pty Ltd, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Used unmodified, non-commercially.
-- **Animations, easings and layout values**: ported to vanilla JS from [ppy/osu](https://github.com/ppy/osu) (MIT, © ppy Pty Ltd).
+- **Interface sounds and textures** (`sfx/`, `assets/lazer/`, `assets/legacy/`): from [ppy/osu-resources](https://github.com/ppy/osu-resources), © ppy Pty Ltd, licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Used unmodified, non-commercially.
+- **Animations, easings, layout values and touch input logic**: ported to vanilla JS from [ppy/osu](https://github.com/ppy/osu) (MIT, © ppy Pty Ltd).
 - **Grade badges** (`assets/grades/`): from [ppy/osu-web](https://github.com/ppy/osu-web) (GNU AGPL v3, © ppy Pty Ltd and contributors). `GradeWhite-*` keep only the white letter shape. Licence text: [LICENSES/osu-web-AGPL-3.0.txt](LICENSES/osu-web-AGPL-3.0.txt).
 - **Skin catalogue, previews and downloads**: courtesy of [o!rdr](https://ordr.issou.best). Skins belong to their authors and are downloaded on request; this repository only stores the catalogue list.
 - **Some parsing, curve maths and audio foundations**: adapted from [webosu](https://github.com/111116/webosu) by 111116.
 - **Some menu motion timings**: adapted from [wosu](https://github.com/Mostlime12195/wosu) (MIT, © 2015 Drew DeVault, [LICENSES/wosu-MIT.txt](LICENSES/wosu-MIT.txt)).
-- **Font**: [Quicksand](https://fonts.google.com/specimen/Quicksand) (SIL OFL). Torus, lazer's font, is used only if you have it installed.
+- **Font**: [Quicksand](https://fonts.google.com/specimen/Quicksand) (SIL OFL). Torus, lazer's font, is used only if it's installed on your device; it is not included here.
 - **Beatmaps, music and backgrounds** belong to their mappers and artists and are downloaded from community mirrors; nothing is redistributed by this repository.
 
-osu! and the osu! logo are trademarks of ppy Pty Ltd. This project is not affiliated with or endorsed by ppy.
+osu! and the osu! logo are trademarks of ppy Pty Ltd. lazer! web is an unofficial fan project, made as a Reboot01 learning project, and is not affiliated with or endorsed by ppy.
