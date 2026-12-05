@@ -14,6 +14,7 @@
     '#toolbarListing': ['beatmap listing', 'browse for new beatmaps', 'Ctrl+B'],
     '#toolbarSkins': ['skin listing', 'browse for new skins'],
     '#musicToggle': ['now playing', 'manage the currently playing track', 'F6'],
+    '#toolbarUser': ['profile', 'change the name other players see'],
     '#notificationToggle': ['notifications', "waiting for 'ya"],
     '.rulesetTab[data-ruleset=osu]': ['lazer!', 'play some lazer!', 'Ctrl+1'],
     '.rulesetTab[data-ruleset=taiko]': ['lazer!taiko', 'play some lazer!taiko', 'Ctrl+2'],

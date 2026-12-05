@@ -52,9 +52,24 @@ export async function showResultsOverlay(summary,opts={}){
   try{if(summary.mapId)map=await window.osuMapStore?.getMap(summary.mapId);}catch{}
   if(owner&&(owner.destroyed||window.playback!==owner))return;
   const difficulty=map?.difficulties?.find(diff=>summary.diffBid?String(diff.bid)===String(summary.diffBid):diff.name===summary.diffName);
-  const current={...summary,player:summary.player||window.game?.playerName||'osuPlayer1',pfp:summary.pfp||'assets/pfp.png',current:true};
-  const entries=(map?.leaderboard||[]).filter(score=>String(score.player||'osuPlayer1').toLowerCase()===current.player.toLowerCase() && (summary.diffBid&&score.diffBid?String(score.diffBid)===String(summary.diffBid):score.diffName===summary.diffName) && !(score.resultId&&score.resultId===summary.resultId) && !(score.timestamp===summary.timestamp&&number(score.score)===number(summary.score))).map(score=>({...score,current:false}));
-  entries.push(current);entries.sort((a,b)=>number(b.score)-number(a.score)||number(b.accuracy)-number(a.accuracy)||number(b.timestamp)-number(a.timestamp));
+  const current={...summary,player:summary.player||window.osuProfile?.name||'osuPlayer1',pfp:summary.pfp||'assets/pfp.png',current:true};
+  const room=opts.multiplayer;
+  const entries=room?[]:(map?.leaderboard||[]).filter(score=>String(score.player||'osuPlayer1').toLowerCase()===current.player.toLowerCase() && (summary.diffBid&&score.diffBid?String(score.diffBid)===String(summary.diffBid):score.diffName===summary.diffName) && !(score.resultId&&score.resultId===summary.resultId) && !(score.timestamp===summary.timestamp&&number(score.score)===number(summary.score))).map(score=>({...score,current:false}));
+  if(room?.spectating)Object.assign(current,{player:room.spectating.name,uid:room.spectating.uid,approx:true});
+  entries.push(current);
+  const merge=list=>{
+    let changed=false;
+    for(const entry of list){
+      if(entry.self)continue;
+      const same=entries.find(existing=>existing.uid===entry.uid);
+      if(!same){entries.push({...entry,current:false});changed=true;}
+      else if(same.approx){Object.assign(same,entry,{approx:false});changed=true;}
+    }
+    return changed;
+  };
+  if(room)merge(room.results());
+  const order=(a,b)=>number(b.score)-number(a.score)||number(b.accuracy)-number(a.accuracy)||number(b.timestamp)-number(a.timestamp);
+  entries.sort(order);
   let cover=document.body.dataset.bgUrl||'',ownedCover=false;
   if(!cover&&map?.coverBlob){cover=URL.createObjectURL(map.coverBlob);ownedCover=true;}
   document.body.classList.add('results-visible');
@@ -138,9 +153,30 @@ export async function showResultsOverlay(summary,opts={}){
   // ResultsScreen buttons: RetryButton (colours.Green, 300 units, redo icon).
   const retry=text('button','resultsRetry');retry.type='button';retry.setAttribute('aria-label','Retry this beatmap');retry.title='Retry';
   retry.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>';
-  footer.append(back,retry,text('span','resultsOrder','Local scores · highest score first'));root.append(footer);
+  footer.append(back,retry,text('span','resultsOrder',room?'Room scores · highest score first':'Local scores · highest score first'));root.append(footer);
+  if(room){
+    retry.remove();
+    const banner=text('div','resultsTeams');banner.hidden=true;root.append(banner);
+    const showTeams=()=>{
+      const teams=room.teams?.();
+      banner.hidden=!teams;if(!teams)return;
+      const winner=teams.red===teams.blue?'Teams are tied!':teams.red>teams.blue?'Red team wins!':'Blue team wins!';
+      banner.replaceChildren(text('span','teamRed',format(teams.red)),text('strong','',winner),text('span','teamBlue',format(teams.blue)));
+    };
+    showTeams();
+    room.onResults(list=>{
+      if(disposed)return;
+      showTeams();
+      const active=entries[activeIndex];
+      if(!merge(list))return;
+      entries.sort(order);
+      cards.forEach(card=>card.remove());cards.length=0;
+      entries.forEach((entry,index)=>{const card=renderCard(entry,index,entry===active);cards.push(card);rail.append(card);});
+      activeIndex=entries.indexOf(active);fit();
+    });
+  }
   let disposed=false;
-  function dispose(){if(disposed)return;disposed=true;root.remove();document.body.classList.remove('results-visible');window.osuShell?.close();window.removeEventListener('keydown',keydown);window.removeEventListener('resize',resize);if(ownedCover)URL.revokeObjectURL(cover);}
+  function dispose(){if(disposed)return;disposed=true;room?.offResults?.();root.remove();document.body.classList.remove('results-visible');window.osuShell?.close();window.removeEventListener('keydown',keydown);window.removeEventListener('resize',resize);if(ownedCover)URL.revokeObjectURL(cover);}
   root.addEventListener('osu:dispose',dispose,{once:true});
   back.onclick=async()=>{if(opts.onQuit)await opts.onQuit();dispose();};retry.onclick=()=>{dispose();opts.onRetry?.();};
   function keydown(event){if(window.osuShell?.active||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;if(event.key==='Escape'){event.preventDefault();back.click();}else if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();select(Math.max(0,Math.min(entries.length-1,activeIndex+(event.key==='ArrowRight'?1:-1))));}}

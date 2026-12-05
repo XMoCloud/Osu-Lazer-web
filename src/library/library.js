@@ -169,6 +169,7 @@
     return wrapper;
   }
   function launch(map, diff) {
+    if (window.osuMenu?.picking) return window.osuMenu.finishPick({ map, diff });
     window.osuMenuAudio?.stopPreview(false);
     return window.osuApp.play(map,diff);
   }

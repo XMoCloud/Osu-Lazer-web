@@ -152,7 +152,7 @@ import AudioEngine from "./audio.js";
       cursorNode.style.visibility = cursorMiddleNode.style.visibility = value ? 'hidden' : '';
     }
     const usesHardwareCursor = game => game.hardwareCursor !== false && !cursorLook.rotate && (cursorLook.centre || !cursorLook.middle)
-      && !document.pointerLockElement && !window.osuTouch?.();
+      && !document.pointerLockElement && !window.osuTouch?.() && !game.replay;
 
     let cursorScale = 1, cursorOrigin = '';
     function updateCursorPortal(game, gfx) {
@@ -340,7 +340,7 @@ import AudioEngine from "./audio.js";
       
       const gfx = (window.gfx = {});
       const touchOnly = matchMedia('(pointer: coarse)');
-      const capturesMouse = () => self.game.cursorSensitivity !== 1 && !self.pointerLockDeclined && !touchOnly.matches;
+      const capturesMouse = () => self.game.cursorSensitivity !== 1 && !self.pointerLockDeclined && !touchOnly.matches && !self.game.replay;
       self.calcSize = function () {
         const W = game.window.innerWidth, H = game.window.innerHeight;
         let gw = W, gh = H;
@@ -598,6 +598,7 @@ import AudioEngine from "./audio.js";
       
       self.game.paused = false;
       this.pause = function () {
+        if (self.game.multiplayer) return self.showQuitMenu();
         self.stopSliderLoops?.();
         if (self.failed || self.ended || !self.audioReady || !self.started) return;
         if (self.osu.audio.pause()) {
@@ -618,7 +619,20 @@ import AudioEngine from "./audio.js";
           }
         }
       };
+      this.showQuitMenu = function () {
+        const menu = document.getElementById("pause-menu");
+        if (!menu || self.ended || self.destroyed) return;
+        const btnc = document.getElementById("pausebtn-continue"), btnr = document.getElementById("pausebtn-retry"), btnq = document.getElementById("pausebtn-quit");
+        if (!menu.hidden) return btnc.click();
+        if(document.pointerLockElement===host)document.exitPointerLock();
+        btnr.hidden = true;
+        menu.removeAttribute("hidden");
+        const close = () => { menu.setAttribute("hidden", ""); btnr.hidden = false; btnc.onclick = btnq.onclick = null; };
+        btnc.onclick = () => { close(); if(capturesMouse())host.requestPointerLock?.()?.catch?.(()=>{}); };
+        btnq.onclick = () => { close(); self.quit(); };
+      };
       this.resume = function () {
+        if (self.game.multiplayer) return;
         if (self.failed || self.ended || !self.audioReady || self.destroyed) return;
         self.osu.audio.play();
         self.game.paused = false;
@@ -1408,7 +1422,14 @@ import AudioEngine from "./audio.js";
           self.game.updatePlayerActions(time);
 
           
-          if (!self.noFail && !self.game.paused &&
+          if (self.game.multiplayer && !self.noFail && self.scoreOverlay?.HP <= 0) {
+            self.scoreOverlay.HP = 0;
+            if (!self.multiplayerFailed) {
+              self.multiplayerFailed = true;
+              window.osuFx?.play('gameplay/failsound', { volume: .6 });
+              document.dispatchEvent(new CustomEvent('osu:multiplayer-failed'));
+            }
+          } else if (!self.noFail && !self.game.paused &&
               self.scoreOverlay &&
               typeof self.scoreOverlay.HP !== "undefined" &&
               self.scoreOverlay.HP <= 0) {
@@ -1497,7 +1518,14 @@ import AudioEngine from "./audio.js";
       this.start = function () {
         if (self.destroyed) return;
         const needsCapture=capturesMouse() && document.pointerLockElement!==host;
-        if (self.osu.audio.audio.state === 'suspended' || needsCapture) {
+        if (self.game.multiplayer) {
+          const context = self.osu.audio.audio;
+          if (context.state === 'suspended') {
+            context.resume().catch(() => {});
+            host.addEventListener('pointerdown', () => context.resume().catch(() => {}), { once: true });
+          }
+          if (needsCapture) host.addEventListener('pointerdown', () => { if (!self.destroyed && capturesMouse()) host.requestPointerLock?.()?.catch?.(() => {}); }, { once: true });
+        } else if (self.osu.audio.audio.state === 'suspended' || needsCapture) {
           if (!host.querySelector('.game-start-prompt')) {
             const prompt = document.createElement('button');
             prompt.className = 'game-start-prompt';
@@ -1516,12 +1544,17 @@ import AudioEngine from "./audio.js";
         self.started = true;
         self.osu.audio.gain.gain.value = self.game.musicVolume;
         self.osu.audio.playbackRate = self.playbackRate;
-        
-        
+        const replayStart = self.game.replay?.seekTo?.();
+        if (replayStart != null) {
+          const posoffsetMs = self.osu.audio.posoffset || 0;
+          self.osu.audio.position = (replayStart + posoffsetMs) / 1000;
+          self.osu.audio.play(0);
+          return;
+        }
         try {
           if (self.hits && self.hits.length > 0) {
             const firstHitMs = Number(self.hits[0].time) || 0;
-            if (!self.tutorial && firstHitMs > 5000) {
+            if (!self.tutorial && firstHitMs > 5000 && self.game.autoSkip !== false) {
               const desiredStartMs = Math.max(0, firstHitMs - 5000);
               
               
@@ -1606,7 +1639,7 @@ import AudioEngine from "./audio.js";
       window.onresize = function () {
         const rotated = landscape !== innerWidth > innerHeight;
         landscape = innerWidth > innerHeight;
-        if (self.audioReady && (rotated || !touchOnly.matches)) self.pause();
+        if (self.audioReady && !self.game.multiplayer && (rotated || !touchOnly.matches)) self.pause();
         self.calcSize();
         self.scoreOverlay.resize({ width: window.innerWidth, height: window.innerHeight });
         self.loadingMenu.resize({ width: window.innerWidth, height: window.innerHeight });
@@ -1615,8 +1648,8 @@ import AudioEngine from "./audio.js";
         ensureCursorPortal();
         updateCursorPortal(self.game, gfx);
       };
-      const onBlur = () => { if (self.audioReady) self.pause(); };
-      const onPointerLockChange=()=>{if(!document.pointerLockElement&&self.started&&!self.game.paused&&!self.ended&&!self.failed&&!self.destroyed&&capturesMouse())self.pause();};
+      const onBlur = () => { if (self.audioReady && !self.game.multiplayer) self.pause(); };
+      const onPointerLockChange=()=>{if(!document.pointerLockElement&&self.started&&!self.game.paused&&!self.ended&&!self.failed&&!self.destroyed&&!self.game.multiplayer&&capturesMouse())self.pause();};
       document.addEventListener('pointerlockchange',onPointerLockChange);
       window.addEventListener('blur', onBlur);
   }

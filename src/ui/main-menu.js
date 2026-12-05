@@ -13,18 +13,17 @@
     browse:'<rect x="4" y="3" width="14" height="14" rx="1.6"/><path d="M7.5 20.5h12.5a.5.5 0 0 0 .5-.5V7.5"/><path d="M12.2 12.8V7.2l2.8 1"/><circle cx="10.6" cy="12.8" r="1.6"/>',
     exit:'<circle cx="12" cy="12" r="9"/><path d="m8 8 8 8m-8 0 8-8"/>',
     beatmaps:'<rect x="4" y="3" width="14" height="14" rx="1.6"/><path d="M7.5 20.5h12.5a.5.5 0 0 0 .5-.5V7.5"/><path d="M12.2 12.8V7.2l2.8 1"/><circle cx="10.6" cy="12.8" r="1.6"/>',
-    skins:'<path d="M14.5 3.5 20.5 9.5 11 19H5v-6zM12.5 5.5l6 6M5 19l-2 2"/>'
+    skins:'<path d="M14.5 3.5 20.5 9.5 11 19H5v-6zM12.5 5.5l6 6M5 19l-2 2"/>',
+    solo:'<circle cx="12" cy="7.5" r="3.6"/><path d="M5 20.5c0-4 3.1-7 7-7s7 3 7 7"/>',
+    multi:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9M12 3C9.4 5.6 8.2 8.6 8.2 12s1.2 6.4 3.8 9"/>'
   };
-  /* ButtonSystem states (lazer / wosu): a button is expanded while the menu state is within
-   * its [min, max] range, contracted below it and "exploded" above it. */
-  const STATES={initial:1,top:2,browse:3};
-  const SUB=new Set(['beatmaps','skins']);
+  const SUB={solo:'play',multi:'play',beatmaps:'browse',skins:'browse'};
   const buttons=[...document.querySelectorAll('.menuBtn'),document.getElementById('menuSettings'),document.getElementById('menuBack')].map(node=>{
     const role=[...node.classList].find(name=>iconSVG[name]);
     if(role){const old=node.querySelector('.menuIcon');old.outerHTML='<svg class="menuIcon" viewBox="0 0 24 24" aria-hidden="true">'+iconSVG[role]+'</svg>';}
     const glyph=node.querySelector('svg'),holder=document.createElement('span');holder.className='menuGlyph';glyph.replaceWith(holder);holder.append(glyph);
-    const sub=node.id==='menuBack'||SUB.has(role);
-    return{node,holder,settings:node.classList.contains('menuSettings'),min:sub?'browse':'top',max:sub?'browse':'top',state:'contracted',width:0,alpha:0,scaleX:1,scaleY:1,y:0,rotation:0,flash:0,hovered:false,rightward:false,token:0};
+    const sub=node.id==='menuBack'?'any':SUB[role]||null;
+    return{node,holder,settings:node.classList.contains('menuSettings'),sub,state:'contracted',width:0,alpha:0,scaleX:1,scaleY:1,y:0,rotation:0,flash:0,hovered:false,rightward:false,token:0};
   });
   let menuState='initial';
   const tween=(target,props,duration,ease='OutQuint',delay=0)=>motion.tween(target,props,reduced.matches?1:duration,ease,reduced.matches?0:delay);
@@ -61,10 +60,11 @@
     frameId=requestAnimationFrame(frame);
   }
   function loop(){if(!frameId&&revealed&&!suspended&&!document.hidden){previous=0;frameId=requestAnimationFrame(frame);}}
+  const inSubMenu=()=>menuState==='play'||menuState==='browse';
   function stateFor(button,state){
     if(state==='initial')return'contracted';
-    const n=STATES[state];
-    return n>=STATES[button.min]&&n<=STATES[button.max]?'expanded':n<STATES[button.min]?'contracted':'exploded';
+    if(button.sub)return button.sub===state||(button.sub==='any'&&state!=='top')?'expanded':'contracted';
+    return state==='top'?'expanded':'exploded';
   }
   /* MenuButton.SetState (wosu/lazer): expand 500 ms OutExpo; contract 500 ms OutExpo + fade;
    * explode to double width in 200 ms OutExpo while fading out in 150 ms. */
@@ -84,7 +84,7 @@
     strip.classList.toggle('open',open);strip.inert=!open;document.body.classList.toggle('menu-open',open);top.classList.toggle('active',open||selecting);
     const delay=from==='initial'?150:0;
     for(const button of buttons)setButtonState(button,stateFor(button,state),delay);
-    if(from==='browse'&&state==='top')sfx('sfxBack');
+    if(from!=='top'&&from!=='initial'&&state==='top')sfx('sfxBack');
     position();loop();
   }
   const setMenu=open=>setState(open?'top':'initial');
@@ -98,13 +98,27 @@
     reveal();audio.setMode('selection');window.osuBrowse?.close();selecting=true;setMenu(false);document.getElementById('beatmapBrowser').hidden=false;document.body.classList.add('view-beatmaps');top.classList.add('active');
     await window.osuLibrary.ready;await window.osuLibrary.restore();void window.osuTransitions.selection(true);window.osuFocus(document.querySelector('#beatmapBrowser .searchBox'));loop();
   }
-  function leaveSelection(){audio.setMode('menu');selecting=false;document.body.classList.remove('view-beatmaps');document.getElementById('beatmapBrowser').hidden=true;window.osuTransitions.clear();setMenu(true);window.osuFx?.play('ui/screen-back');}
+  let pickResolve=null;
+  const playLabel=document.querySelector('#localPlay > span:last-child');
+  function pickBeatmap(){
+    return new Promise(resolve=>{
+      pickResolve=resolve;playLabel.innerHTML='Select <kbd>Enter</kbd>';document.body.classList.add('picking-beatmap');
+      void openSelection();
+    });
+  }
+  function finishPick(result){
+    const done=pickResolve;if(!done)return;pickResolve=null;
+    playLabel.innerHTML='Play <kbd>Enter</kbd>';document.body.classList.remove('picking-beatmap');
+    selecting=false;document.body.classList.remove('view-beatmaps');document.getElementById('beatmapBrowser').hidden=true;window.osuTransitions.clear();top.classList.remove('active');
+    done(result);
+  }
+  function leaveSelection(){if(pickResolve){window.osuFx?.play('ui/screen-back');finishPick(null);return;}audio.setMode('menu');selecting=false;document.body.classList.remove('view-beatmaps');document.getElementById('beatmapBrowser').hidden=true;window.osuTransitions.clear();setState('play');window.osuFx?.play('ui/screen-back');}
   let starting=false;
   // Decode the main-menu sounds as soon as audio is allowed, so the first hover/click is instant.
   const warmSounds=()=>['menu/button-hover','menu/button-default-select','menu/button-play-select','menu/osu-logo-select','menu/osu-logo-swoosh','menu/back-to-logo','ui/wave-pop-in','ui/default-hover','ui/default-select','ui/toolbar-hover','ui/toolbar-select','ui/screen-back','menu/seeya'].forEach(name=>window.osuFx?.load(name));
   function prewarm(){if(revealed)return;main.classList.add('active');measure();for(const img of main.querySelectorAll('img'))img.decode?.().catch(()=>{});}
   async function begin(){if(starting)return;starting=true;window.osuLandscape();audio.connect();warmSounds();await audio.playTrack(audio.defaultTrack,{seek:false,reason:'intro'});start.classList.remove('active');if(!revealed)window.osuIntro.play({onPrewarm:prewarm,onEnd:reveal});}
-  window.osuMenu={openSelection,leaveSelection,reveal,get selecting(){return selecting;},
+  window.osuMenu={openSelection,leaveSelection,reveal,setState,pickBeatmap,finishPick,get picking(){return Boolean(pickResolve);},get selecting(){return selecting;},
     suspend(){suspended=true;cancelAnimationFrame(frameId);frameId=0;fx.hover=fx.press=1;motion.finish(fx);fx.hover=fx.press=1;for(const button of buttons){button.hovered=false;++button.token;}},
     resume(){suspended=false;window.osuVisualizer.reset();measure();loop();}
   };
@@ -119,6 +133,7 @@
     // OsuLogo action per state: Initial -> TopLevel, TopLevel -> Play.
     if(!menuOpen){setMenu(true);sfx('sfxOpen');window.osuFx?.play('menu/osu-logo-swoosh');}
     else if(menuState==='browse')document.querySelector('.menuBtn.beatmaps').click();
+    else if(menuState==='play')document.querySelector('.menuBtn.solo').click();
     else document.querySelector('.menuBtn.play').click();
   });
   logo.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();logo.click();}});
@@ -142,10 +157,10 @@
       setTimeout(()=>{if(button.token===token&&button.hovered)tween(button,{y:0,scaleX:1.2,scaleY:1.08},duration,'In');},duration);
     }
   });
-  // Play goes straight to song select (no solo step: this project has no multiplayer modes).
-  document.querySelector('.menuBtn.play').onclick=()=>{sfx('sfxPlayClick');void openSelection();};
+  document.querySelector('.menuBtn.play').onclick=()=>{sfx('sfxPlayClick');setState('play');};
+  document.querySelector('.menuBtn.solo').onclick=()=>void openSelection();
+  document.querySelector('.menuBtn.multi').onclick=()=>window.osuMultiplayerScreen.open();
   const picker=document.getElementById('importPicker');document.querySelector('.menuBtn.import').onclick=()=>picker.click();picker.onchange=()=>{if(picker.files.length)window.importFiles(picker.files);picker.value='';};
-  // Browse opens a sub-menu (like Play -> Solo in osu!): beatmaps or skins.
   document.querySelector('.menuBtn.browse').onclick=()=>setState('browse');
   document.querySelector('.menuBtn.beatmaps').onclick=()=>window.osuBrowse.open();
   document.querySelector('.menuBtn.skins').onclick=()=>window.osuSkinBrowser?.open();
@@ -174,8 +189,8 @@
   document.getElementById('localRandom').onclick=()=>window.osuLibrary.random();document.getElementById('localBrowse').onclick=()=>window.osuBrowse.open();document.getElementById('localPlay').onclick=()=>window.osuLibrary.playSelection();
   for(const[id,icon]of[['localRandom','shuffle'],['localBrowse','folder'],['localPlay','play']])document.getElementById(id).querySelector('.actionIcon').innerHTML=window.osuIcons[icon];
   document.getElementById('ctrlPrev').onclick=()=>audio.next(-1);document.getElementById('ctrlNext').onclick=()=>audio.next(1);document.getElementById('ctrlToggle').onclick=()=>audio.toggle();
-  document.getElementById('menuHome').onclick=()=>{window.osuMusicPlayer.close();window.osuShell?.close();window.osuBrowse?.close();if(window.osuApp?.busy){void window.osuApp.quit();return;}if(selecting)leaveSelection();else if(menuState==='browse')setState('top');else setMenu(!menuOpen);};
-  document.addEventListener('keydown',event=>{if(event.key!=='Escape'||exiting||window.osuApp?.busy||document.body.classList.contains('browse-open')||document.body.classList.contains('skins-open')||document.body.classList.contains('shell-open')||document.body.classList.contains('gaming'))return;if(!revealed){if(starting)reveal();return;}if(selecting)leaveSelection();else if(menuState==='browse')setState('top');else setMenu(!menuOpen);});
+  document.getElementById('menuHome').onclick=()=>{window.osuMusicPlayer.close();window.osuShell?.close();window.osuBrowse?.close();if(window.osuApp?.busy){void window.osuApp.quit();return;}if(window.osuMultiplayerScreen?.visible){window.osuMultiplayerScreen.home();return;}if(selecting)leaveSelection();else if(inSubMenu())setState('top');else setMenu(!menuOpen);};
+  document.addEventListener('keydown',event=>{if(event.key!=='Escape'||exiting||window.osuApp?.busy||document.body.classList.contains('browse-open')||document.body.classList.contains('skins-open')||document.body.classList.contains('shell-open')||document.body.classList.contains('gaming')||document.body.classList.contains('view-multiplayer'))return;if(!revealed){if(starting)reveal();return;}if(selecting)leaveSelection();else if(inSubMenu())setState('top');else setMenu(!menuOpen);});
   document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('page-hidden',document.hidden);if(document.hidden){cancelAnimationFrame(frameId);frameId=0;}else loop();});
   window.addEventListener('pageshow',()=>{frameId=0;loop();});window.addEventListener('resize',measure);
   document.getElementById('toolbarListing')?.addEventListener('click',()=>window.osuBrowse.open());

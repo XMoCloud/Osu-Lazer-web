@@ -114,6 +114,10 @@
       if(wantPlaying)audio.play().then(()=>ramp(mainGain,1)).catch(()=>{});
       else{const token=generation;ramp(mainGain,0,.08);setTimeout(()=>{if(token===generation&&!wantPlaying)audio.pause();},85);}
     },
+    stop(){
+      stopPreview(false);requested=null;wantPlaying=false;
+      const token=++generation;ramp(mainGain,0,.08);setTimeout(()=>{if(token===generation&&!wantPlaying)audio.pause();},85);
+    },
     get shuffle(){return shuffle;},set shuffle(value){shuffle=Boolean(value);},
     get mode(){return mode;},get introRetired(){return introRetired;},get analyser(){return analyser;},get context(){return context;},
     get current(){return previewId?previewTrack:current;},get clock(){return previewId?previewMedia.currentTime:audio.currentTime;},get playing(){return mode!=='gameplay'&&(previewId?!previewMedia.paused:!audio.paused);}

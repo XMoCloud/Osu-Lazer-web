@@ -3,15 +3,15 @@
   const main=document.getElementById('main'),area=document.getElementById('game-area'),top=document.getElementById('topBar');
   // The persistent toolbar is shared by song selection and results, outside the hidden menu.
   document.body.append(top,document.getElementById('musicPopover'));
-  let phase='menu',generation=0,frame=0,enginePromise=null,contextmenu=null,quitPromise=null,cancelReady=null;
+  let phase='menu',generation=0,frame=0,enginePromise=null,contextmenu=null,quitPromise=null,cancelReady=null,online=null;
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function loadEngine(){return enginePromise ||= import('../game/index.js').catch(error=>{enginePromise=null;throw error;});}
   function setPhase(next){phase=next;document.body.dataset.scene=next;document.dispatchEvent(new CustomEvent('osu:scene-changed',{detail:{scene:next}}));}
   window.showGameError=message=>{window.osuToast(String(message),true);void quit();};
-  async function play(map,diff){
+  async function play(map,diff,{multiplayer=null,replay=null}={}){
     if(phase!=='menu')return;
-    const token=++generation;setPhase('loading');
+    const token=++generation;online=multiplayer;setPhase('loading');
     window.osuShell.close();window.osuMusicPlayer.close();window.osuBrowse.close();
     window.osuLibrary.selectSet(map.id,diff.bid,{silent:true});
     window.osuMenuAudio.suspend();window.osuMenu.suspend();main.inert=true;
@@ -21,11 +21,13 @@
       main.hidden=true;top.hidden=true;window.osuTransitions.clear();
       window.osuTransitions.showLoader(map,diff);const shownAt=performance.now();
       await loadEngine();if(token!==generation)return;
-      window.osuSettings.applyToGame(window.game);window.game.musicVolume=window.osuVolume.value;window.game.finished=false;window.game.paused=false;
+      window.osuSettings.applyToGame(window.game);window.game.musicVolume=window.osuVolume.value;window.game.finished=false;window.game.paused=false;window.game.multiplayer=Boolean(multiplayer);window.game.replay=replay;window.game.autoSkip=multiplayer?multiplayer.autoSkip!==false:true;
       window.currentGameSession={mapId:String(map.id),diffName:diff.name,diffBid:String(diff.bid||''),title:map.title,artist:map.artist,creator:diff.creator||map.creator||'',tutorial:String(map.id)==='1011011'&&String(diff.bid)==='2116202'};
       sessionStorage.setItem('osu:lastSession',JSON.stringify(window.currentGameSession));
       window.game.prepareGameplay=async()=>{
         await delay(reduced.matches?0:Math.max(0,1800-(performance.now()-shownAt)));
+        if(token!==generation)return;
+        if(multiplayer&&!await multiplayer.ready()){if(token===generation)void quit();return;}
         if(token!==generation)return;
         document.body.classList.add('gaming');area.hidden=false;
         const enter=window.osuTransitions.gameIn();await window.osuTransitions.hideLoader();await enter;
@@ -77,6 +79,9 @@
       document.body.classList.remove('gaming','results-visible');area.hidden=true;area.style.opacity='';
       window.osuTransitions.cancelLoader();window.osuTransitions.clear();
       main.hidden=false;main.inert=false;top.hidden=false;
+      if(window.game){window.game.multiplayer=false;window.game.replay=null;window.game.onInputFrame=null;}
+      const returning=online;online=null;
+      if(returning){window.osuMenu.resume();await returning.exit();setPhase('menu');return;}
       await window.osuLibrary.refresh();
       window.osuMenuAudio.setMode('selection');
       window.osuMenu.resume();await window.osuMenu.openSelection();

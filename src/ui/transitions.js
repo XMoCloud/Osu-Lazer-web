@@ -6,7 +6,9 @@
     const animation=node.animate(frames,{duration:reduced.matches?1:duration,delay:reduced.matches?0:delay,easing:quint,fill});animations.add(animation);
     // Finished fill animations still affect rendering. Retain them until clear()
     // cancels their effect, otherwise exiting a map leaves the menu transparent.
-    return animation.finished.catch(()=>{}).finally(()=>{if(fill!=='forwards'&&fill!=='both')animations.delete(animation);});
+    const total=(reduced.matches?1:duration)+(reduced.matches?0:delay);
+    const settled=Promise.race([animation.finished.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,total+50))]);
+    return settled.finally(()=>{if(fill!=='forwards'&&fill!=='both')animations.delete(animation);});
   }
   const loader=document.createElement('section');loader.id='beatmapLoading';loader.hidden=true;loader.setAttribute('aria-label','Loading beatmap');
   // PlayerLoader + BeatmapMetadataDisplay: logo, title, artist, thumbnail (with spinner while

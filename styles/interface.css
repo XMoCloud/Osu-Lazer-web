@@ -32,6 +32,8 @@ body.view-beatmaps #logoVisual #logo { display: block !important; pointer-events
 #menuStrip .menuBtn.exit { --button: #ee3399; z-index: 1; }
 #menuStrip .menuBtn.beatmaps { --button: #a5cc00; z-index: 6; }
 #menuStrip .menuBtn.skins { --button: #ee66aa; z-index: 5; }
+#menuStrip .menuBtn.solo { --button: #6644cc; z-index: 6; }
+#menuStrip .menuBtn.multi { --button: #5e3fba; z-index: 5; }
 /* ButtonSystem: content fades with the slab width (see main-menu.js). */
 #menuStrip .btnContent, #menuStrip .menuSettingsContent { opacity: var(--content-alpha, 1); }
 #menuStrip .menuBack { background: #333a5e; }

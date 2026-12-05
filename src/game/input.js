@@ -14,16 +14,16 @@ export default (function () {
 
   const playing = pb => pb.audioReady && pb.started && !pb.game.paused && !pb.ended && !pb.failed;
 
-  function checkClickdown() {
+  function checkClickdown(time) {
     if (!playback || !playing(playback)) return;
-    const now = safeNowMs(playback);
+    const now = time ?? safeNowMs(playback);
     if (now == null) return;
 
     const click = { x: playback.game.mouseX, y: playback.game.mouseY, time: now };
     let hit = playback.upcomingHits.find(inUpcoming(click));
 
     if (!hit && playback.game.mouse) {
-      const predicted = playback.game.mouse(Date.now());
+      const predicted = playback.game.mouse(time == null ? Date.now() : playback.game.mouseTime);
       predicted.time = click.time;
       hit = playback.upcomingHits.find(inUpcoming_grace(predicted));
     }
@@ -58,6 +58,7 @@ export default (function () {
   function updateDownState(pb) {
     const game = pb.game;
     game.down = game.K1down || game.K2down || game.M1down || game.M2down || game.T1down || game.T2down;
+    game.onInputFrame?.();
   }
 
   const toPlayfield = (x, y) => ({ x: ((x - gfx.xoffset) / gfx.width) * 512, y: ((y - gfx.yoffset) / gfx.height) * 384 });
@@ -76,6 +77,30 @@ export default (function () {
     }
     movehistory.unshift({ x: pb.game.mouseX, y: pb.game.mouseY, t: Date.now() });
     if (movehistory.length > 10) movehistory.pop();
+    pb.game.onInputFrame?.();
+  }
+
+  function replayInput(pb, movehistory) {
+    const game = pb.game, replay = game.replay;
+    let cursor = 0, primed = false;
+    game.updatePlayerActions = time => {
+      const frames = replay.frames, now = time - (pb.offset || 0);
+      if (!primed) {
+        primed = true;
+        while (cursor < frames.length && frames[cursor][0] < now - 50) cursor++;
+        if (cursor > 0) { const [, x, y, keys] = frames[cursor - 1]; game.mouseX = x; game.mouseY = y; game.K1down = Boolean(keys & 1); game.K2down = Boolean(keys & 2); updateDownState(pb); }
+      }
+      while (cursor < frames.length && frames[cursor][0] <= now) {
+        const [t, x, y, keys] = frames[cursor++];
+        game.mouseX = x; game.mouseY = y; game.mouseTime = Date.now();
+        movehistory.unshift({ x, y, t: game.mouseTime });
+        if (movehistory.length > 10) movehistory.pop();
+        const k1 = Boolean(keys & 1), k2 = Boolean(keys & 2), pressed = (k1 && !game.K1down) || (k2 && !game.K2down);
+        game.K1down = k1; game.K2down = k2;
+        updateDownState(pb);
+        if (pressed) checkClickdown(t);
+      }
+    };
   }
 
   const playerActions = function (pb) {
@@ -91,6 +116,7 @@ export default (function () {
     };
 
     const movehistory = [{ x: 256, y: 192, t: Date.now() }];
+    if (pb.game.replay) replayInput(pb, movehistory);
 
     pb.game.mouse = function (t) {
       const m = movehistory;
@@ -254,7 +280,7 @@ export default (function () {
     const listeners = [];
     const listen = (type, callback, options) => { win.addEventListener(type, callback, options); listeners.push([type, callback, options]); };
 
-    if (!pb.autoplay) {
+    if (!pb.autoplay && !pb.game.replay) {
       listen(MOVE_EVENT, mousemoveCallback);
       listen("pointerdown", touchdownCallback, { passive: false });
       listen("pointermove", touchmoveCallback);
@@ -273,6 +299,16 @@ export default (function () {
       }
     }
 
+    if (pb.game.replay) {
+      listen("keydown", pauseKeydownCallback);
+      pb.game.releaseTouches = () => {};
+      pb.game.cleanupPlayerActions = function () {
+        for (const [type, callback, options] of listeners) win.removeEventListener(type, callback, options);
+        listeners.length = 0;
+        pb.game.updatePlayerActions = () => {};
+      };
+      return;
+    }
     pb.game.releaseTouches = releaseTouches;
     pb.game.cleanupPlayerActions = function () {
       for (const [type, callback, options] of listeners) win.removeEventListener(type, callback, options);

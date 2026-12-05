@@ -1,0 +1,370 @@
+.mpScreen {
+  --mp-bg1: #705c69; --mp-bg2: #54454f; --mp-bg3: #463942; --mp-bg4: #382e35; --mp-bg5: #2a2228; --mp-bg6: #1c171a;
+  --mp-fg1: #a38f9c; --mp-content2: #f0dbe9; --mp-light1: #e0b8d3; --mp-highlight: #ff66cc; --mp-dark1: #6b475f; --mp-dark3: #4c3344;
+  --mp-ease: cubic-bezier(.22, 1, .36, 1);
+  --mp-top: calc(1.4px * 40);
+  --mp-pad: clamp(14px, 2.1vw, 42px);
+  position: fixed; inset: 0; z-index: 110; overflow: hidden;
+  color: #fff; font-family: Torus, Quicksand, sans-serif;
+}
+.mpScreen[hidden] { display: none; }
+.mpScreen button { font: inherit; color: inherit; }
+.mpScreen svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mpScreen svg .filled { fill: currentColor; stroke: none; }
+body.view-multiplayer #main > :not(#menuBackground):not(#menuCover) { opacity: 0; visibility: hidden; transition: opacity .3s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .3s; }
+body.mp-returning #main > :not(#menuBackground):not(#menuCover) { transition: opacity .4s cubic-bezier(.22, 1, .36, 1); }
+.mpBackdrop { position: absolute; inset: 0; background: #000000a6; backdrop-filter: blur(6px); }
+.mpWaves { position: absolute; top: var(--mp-top); left: 0; right: 0; z-index: 1; height: 0; overflow: hidden; pointer-events: none; }
+.mpWave { position: absolute; top: 0; width: 150%; height: calc((100vh - var(--mp-top)) * 1.5); box-shadow: 0 0 20px #000; }
+.mpWave.left { left: 0; transform-origin: top left; }
+.mpWave.right { right: 0; transform-origin: top right; }
+.mpStage { position: absolute; inset: var(--mp-top) 0 0; z-index: 2; }
+
+.mpTriangles { position: absolute; inset: 0; z-index: 0; mix-blend-mode: plus-lighter; opacity: .12; pointer-events: none; }
+.mpButtonLabel { position: relative; z-index: 1; }
+
+.mpHeader { position: relative; z-index: 2; display: flex; align-items: center; height: 64px; padding: 0 var(--mp-pad); pointer-events: none; }
+.mpHeader h1 { display: flex; gap: 9px; margin: 0; font: 400 26px Torus, Quicksand, sans-serif; text-shadow: 0 2px 6px #0006; }
+.mpHeaderPage { color: #ffcc22; }
+
+.mpLounge { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.mpLounge[hidden], .mpRoomView[hidden] { display: none; }
+.mpLoungeTop { position: relative; z-index: 2; display: flex; flex: none; justify-content: flex-end; align-items: center; height: 64px; padding: 0 var(--mp-pad); }
+.mpSearch { position: relative; display: flex; align-items: center; width: 57.5%; height: 40px; border-radius: 5px; background: var(--mp-bg6); }
+.mpSearch svg { position: absolute; right: 10px; width: 22px; height: 22px; stroke-width: 2.4; pointer-events: none; }
+.mpSearch input { width: 100%; height: 100%; padding: 0 44px 0 10px; border: 2px solid transparent; border-radius: 5px; outline: none; background: none; color: #fff; font: 400 18px Torus, Quicksand, sans-serif; transition: border-color .3s var(--mp-ease); }
+.mpSearch input:focus { border-color: var(--mp-bg2); }
+.mpSearch input::placeholder { color: var(--mp-fg1); }
+.mpSearch input::-webkit-search-cancel-button { display: none; }
+.mpLoungeControls { position: relative; z-index: 2; display: flex; flex: none; align-items: flex-start; gap: 24px; padding: 4px var(--mp-pad) 0; }
+.mpFilters { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 10px 12px; }
+
+.mpPurpleButton, .mpYellowButton, .mpRoundedButton, .mpGreenButton { position: relative; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border: 0; border-radius: 5px; color: #fff; font-weight: 700 !important; cursor: pointer; transition: filter .3s var(--mp-ease); }
+.mpPurpleButton { background: #593790; }
+.mpYellowButton { background: #eeaa00; }
+.mpRoundedButton { background: #cc3399; }
+.mpGreenButton { background: #88b300; }
+.mpPurpleButton:hover, .mpYellowButton:hover, .mpRoundedButton:hover, .mpGreenButton:hover { filter: brightness(1.2); }
+.mpPurpleButton:disabled, .mpYellowButton:disabled, .mpRoundedButton:disabled, .mpGreenButton:disabled { filter: brightness(.5) saturate(.7); color: #fff9; cursor: default; }
+.mpCreate { width: 170px; height: 50px; font-size: 14px !important; }
+
+.mpDropdown { position: relative; width: 150px; }
+.mpDropdownHead { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; height: 48px; padding: 0 36px 0 10px; border: 2px solid transparent; border-radius: 5px; background: var(--mp-bg5); text-align: left; cursor: pointer; transition: border-color .3s var(--mp-ease); }
+.mpDropdownHead:hover, .mpDropdown.open .mpDropdownHead { border-color: var(--mp-bg2); }
+.mpDropdownHead svg { position: absolute; right: 10px; top: 50%; width: 20px; height: 20px; stroke-width: 2.4; transform: translateY(-50%); transition: transform .3s var(--mp-ease); }
+.mpDropdown.open .mpDropdownHead svg { transform: translateY(-50%) rotate(180deg); }
+.mpDropdownCaption { color: var(--mp-content2); font-size: 12px; }
+.mpDropdownCaption:empty { display: none; }
+.mpDropdownValue { font-size: 14px; }
+.mpDropdownMenu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; margin: 0; padding: 4px; border-radius: 5px; background: var(--mp-bg6); box-shadow: 0 6px 20px #0009; list-style: none; animation: mpPop .2s var(--mp-ease); }
+.mpDropdownMenu[hidden] { display: none; }
+.mpDropdownMenu li { padding: 7px 10px; border-radius: 4px; font-size: 14px; cursor: pointer; }
+.mpDropdownMenu li:hover { background: var(--mp-bg3); }
+.mpDropdownMenu li[aria-selected=true] { color: var(--mp-highlight); font-weight: 600; }
+@keyframes mpPop { from { opacity: 0; transform: translateY(-4px); } }
+
+.mpCheck { position: relative; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 5px; background: var(--mp-bg5); cursor: pointer; }
+.mpCheck[hidden] { display: none; }
+.mpCheck input { position: absolute; opacity: 0; pointer-events: none; }
+.mpCheckText { display: flex; flex: 1; align-items: center; gap: 5px; min-width: 0; }
+.mpCheckCaption { font-size: 14px; }
+.mpHelp { display: inline-flex; width: 13px; height: 13px; color: var(--mp-content2); cursor: help; }
+.mpHelp svg { width: 100%; height: 100%; }
+.mpHelp svg .cut { stroke: var(--mp-bg5); stroke-width: 2.6; }
+.mpSwitch { flex: none; width: 42px; height: 16px; border: 2px solid var(--mp-highlight); border-radius: 8px; transition: background-color .2s var(--mp-ease); }
+.mpCheck input:checked ~ .mpSwitch { background: var(--mp-highlight); }
+.mpCheck input:focus-visible ~ .mpSwitch { box-shadow: 0 0 0 2px #66ccff; }
+.mpCheck:hover .mpSwitch { filter: brightness(1.2); }
+.mpCheckPlain { padding: 0; background: none; }
+.mpCheckPlain .mpCheckCaption { font-size: 16px; }
+
+.mpRoomScroll { position: relative; flex: 1; min-height: 0; margin-top: 28px; padding: 4px 0 100px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--mp-bg2) transparent; }
+.mpRoomList { display: flex; flex-direction: column; gap: 10px; width: 75.5%; margin: 0 auto; }
+.mpEmpty { width: 75%; margin: 40px auto; color: var(--mp-content2); font-size: 18px; text-align: center; text-shadow: 0 2px 6px #0008; }
+.mpEmpty[hidden] { display: none; }
+
+.mpRoomCard { position: relative; flex: none; min-height: 96px; overflow: hidden; border-radius: 10px; background: var(--mp-bg5); box-shadow: 0 0 4px #1c171a66; cursor: pointer; outline: none; }
+.mpCardCover { position: absolute; inset: 0; background: var(--mp-bg5) center / cover no-repeat; transition: transform .4s var(--mp-ease); }
+.mpRoomCard:hover .mpCardCover { transform: scale(1.02); }
+.mpCardContent { position: relative; min-height: inherit; margin-left: 8px; display: flex; overflow: hidden; border-radius: 10px; background: linear-gradient(90deg, var(--mp-bg5) 0%, #2a2228e6 22%, #2a2228a6 45%, #2a22284d 75%, #2a222826 100%); }
+.mpRoomCard:hover .mpCardContent { background-color: #ffffff08; }
+.mpCardLeft { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; padding: 10px 16px 11px; }
+.mpCardTop { min-width: 0; }
+.mpPills { display: flex; gap: 6px; margin-bottom: 4px; }
+.mpPill { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 80px; height: 20px; padding: 0 11px; border-radius: 10px; font-size: 11.5px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.mpStatusPill { background: #b3d944; color: #222; }
+.mpRoomCard[data-status=private] .mpStatusPill { background: #668800; color: #111; }
+.mpRoomCard[data-status=playing] .mpStatusPill { background: #8866ee; color: #111; }
+.mpDarkPill { background: #000000a6; color: #fff; }
+.mpCardName { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 19px; font-weight: 600; line-height: 1.2; }
+.mpCardName span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mpCardPlaying { overflow: hidden; margin-top: 2px; color: #b3d944; font-size: 12px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.mpCardBeatmap { color: #b2ff66; }
+.mpCardBottom { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.mpStarRange { display: inline-flex; flex: none; align-items: center; overflow: hidden; border-radius: 10px; }
+.mpStarRange .mpStarPill { border-radius: 0; }
+.mpStarPill { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 20px; padding: 0 9px; border-radius: 10px; line-height: 1; background: var(--difficulty, #4fc0ff); color: #000; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.mpStarPill.small { height: 20px; padding: 0 9px; font-size: 11.5px; }
+.mpStarPill svg { width: 10px; height: 10px; }
+.mpStarPill.darkDifficulty { color: #ffd966; }
+.mpCardRight { display: flex; flex: none; align-items: center; gap: 12px; padding-right: 18px; }
+.mpCardButtons { display: flex; align-items: center; }
+.mpCardButtons:empty { display: none; }
+.mpCardPeople { display: flex; align-items: center; gap: 4px; height: 42px; padding: 0 8px; border-radius: 21px; background: #000000b3; }
+.mpCardHost { display: flex; align-items: center; gap: 8px; padding-right: 12px; }
+.mpCardHostText { color: var(--mp-content2); font-size: 12px; white-space: nowrap; }
+.mpCardHostName { color: #fff; }
+.mpCardCount { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; border-left: 1px solid #ffffff26; font-size: 12px; font-weight: 600; }
+.mpCardCount svg { width: 13px; height: 13px; }
+.mpAvatar { display: block; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #fff; }
+.mpAvatar.small { width: 30px; height: 30px; }
+.mpCardAvatars { display: flex; gap: 4px; padding-right: 2px; }
+.mpCardLock { position: absolute; right: 0; top: 0; width: 34px; height: 34px; overflow: hidden; pointer-events: none; }
+.mpCardLock::before { content: ''; position: absolute; right: -34px; top: -34px; width: 68px; height: 68px; background: #888; transform: rotate(45deg); }
+.mpCardLock svg { position: absolute; right: 5px; top: 5px; width: 12px; height: 12px; color: #333; transform: rotate(45deg); }
+.mpCardSelection { position: absolute; inset: 0; border: 4px solid #fff; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity 60ms; }
+.mpRoomCard.selected .mpCardSelection { opacity: 1; }
+.mpRoomCard:focus-visible .mpCardSelection { opacity: .6; }
+.mpRoomCardLarge { min-height: 108px; cursor: default; }
+.mpRoomCardLarge .mpCardLeft { padding: 12px 18px 13px; }
+.mpRoomCardLarge:hover .mpCardCover { transform: none; }
+.mpShearedButton { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 150px; height: 46px; overflow: hidden; border: 0; border-radius: 7px; background: #6a46b0; transform: skewX(-11.3deg); font-size: 16px !important; font-weight: 600 !important; cursor: pointer; transition: background-color .3s var(--mp-ease); }
+.mpShearedButton .mpButtonLabel { transform: skewX(11.3deg); }
+.mpShearedButton:hover { background: #8c6bc6; }
+
+.mpRoomView { position: absolute; inset: 64px 0 0; display: flex; flex-direction: column; gap: 18px; padding: 0 var(--mp-pad) 78px; }
+.mpRoomBody { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; min-height: 0; padding: 14px 26px 26px; border-radius: 10px; background: var(--mp-bg4); }
+.mpRoomView.creating .mpRoomBody, .mpRoomView.creating .mpRoomPanelHost { visibility: hidden; }
+.mpColumn { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.mpSectionHeader { margin: 12px 2px 14px; font-size: 16px; font-weight: 600; }
+.mpSectionHeader::after { content: ''; display: block; width: 30px; height: 2px; margin-top: 4px; border-radius: 1px; background: var(--mp-highlight); }
+.mpSectionDetail { color: var(--mp-highlight); }
+.mpParticipantList, .mpQueueList, .mpChatLog { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--mp-bg2) transparent; }
+.mpParticipantList { display: flex; flex-direction: column; gap: 0; }
+
+.mpParticipant { display: flex; flex: none; align-items: center; gap: 4px; height: 40px; }
+.mpCrown { display: flex; flex: none; justify-content: center; width: 22px; color: #f7e65d; }
+.mpCrown svg { width: 15px; height: 15px; }
+.mpTeam { flex: none; width: 15px; height: 34px; margin-right: 2px; border: 0; border-radius: 5px; background: #aa1414; cursor: default; }
+.mpTeam.blue { background: #1462aa; }
+.mpTeam:not(:disabled) { cursor: pointer; }
+.mpTeam:not(:disabled):hover { filter: brightness(1.3); }
+.mpParticipantBody { position: relative; display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; height: 100%; padding-right: 10px; overflow: hidden; background: #33413c; }
+.mpParticipant:first-child .mpParticipantBody { border-radius: 5px 5px 0 0; }
+.mpParticipant:last-child .mpParticipantBody { border-radius: 0 0 5px 5px; }
+.mpParticipant:only-child .mpParticipantBody { border-radius: 5px; }
+.mpParticipant:not(.empty) .mpParticipantBody { background: #3d4b46; }
+.mpParticipantBody.self { box-shadow: inset 0 0 0 1px #ffffff1f; }
+.mpParticipantCover { position: absolute; right: 0; top: 0; bottom: 0; width: 75%; background: linear-gradient(90deg, #fff0, #ffffff12); pointer-events: none; }
+.mpParticipantBody .mpAvatar { position: relative; width: 40px; height: 40px; border-radius: 0; }
+.mpParticipantName { position: relative; flex: 1; overflow: hidden; font-size: 18px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.mpEmptySlot { flex: 1; color: #ffffffb3; font-size: 13px; text-align: center; }
+.mpKickSpacer { flex: none; width: 32px; }
+.mpState { position: relative; display: inline-flex; align-items: center; gap: 5px; color: var(--state, #fff); }
+.mpState svg { width: 12px; height: 12px; }
+.mpState svg .cut { stroke: #3d4b46; stroke-width: 2.4; }
+.mpState svg .filledCut { fill: #3d4b46; stroke: none; }
+.mpStateLabel { position: relative; padding: 1px 6px; overflow: hidden; border-radius: 8px; background: #0006; color: #ddffff; font-size: 12px; white-space: nowrap; }
+.mpStateLabel[style*='--progress']::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--progress); background: #66ccff66; }
+.mpParticipant:not(.empty):hover .mpParticipantBody { filter: brightness(1.1); }
+.mpKick { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 5px; background: none; color: #fff; cursor: pointer; transition: color .2s; }
+.mpKick:hover { color: #ed1121; }
+.mpKick svg { width: 18px; height: 18px; }
+
+.mpAddItemHost:empty { display: none; }
+.mpAddItem { width: 100%; height: 32px; margin-bottom: 12px; font-size: 15px !important; }
+.mpQueueTabs { display: flex; gap: 18px; margin: 0 0 10px; }
+.mpQueueTab { position: relative; padding: 4px 0; border: 0; background: none; color: #66ccff !important; font-size: 14px !important; cursor: pointer; }
+.mpQueueTab:hover { color: #99ddff !important; }
+.mpQueueTab.active { color: #fff !important; font-weight: 700 !important; }
+.mpQueueList { display: flex; flex-direction: column; gap: 8px; }
+.mpQueueEmpty { margin: 16px 5px; color: var(--mp-fg1); font-size: 14px; }
+.mpPlaylistItem { position: relative; display: flex; flex: none; align-items: center; gap: 10px; height: 54px; padding: 0 7px; overflow: hidden; border: 2px solid transparent; border-radius: 10px; background: #000; }
+.mpPlaylistItem.current { border-color: #ffcc22; }
+.mpPlaylistItem.expired { opacity: .6; }
+.mpPlaylistCover { position: absolute; inset: 0; background: center / cover no-repeat; }
+.mpPlaylistCover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #000 0%, #000000d9 40%, #00000066 100%); }
+.mpPlaylistThumb { position: relative; flex: none; width: 60px; height: 34px; border-radius: 5px; background: #222 center / cover no-repeat; }
+.mpDifficultyRing { position: relative; flex: none; width: 22px; height: 22px; border: 3.5px solid var(--difficulty); border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.mpPlaylistInfo { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.mpPlaylistTitle, .mpPlaylistMeta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mpPlaylistTitle { font-size: 14px; }
+.mpPlaylistArtist { color: #fff; }
+.mpPlaylistSong, .mpPlaylistVersion { color: #ff99cc; }
+.mpPlaylistMeta { font-size: 13px; }
+.mpPlaylistMapper { color: #fff; font-weight: 600; }
+.mpPlaylistButtons { position: relative; display: flex; flex: none; align-items: center; gap: 4px; }
+.mpPlaylistOwner { position: relative; flex: none; width: 40px; height: 40px; border-radius: 5px; object-fit: cover; background: #fff; }
+.mpGrayButton { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 5px; background: #555555cc; cursor: pointer; transition: background-color .2s; }
+.mpGrayButton:hover { background: #777; }
+.mpGrayButton.danger:hover { background: #ed1121; }
+.mpGrayButton svg { width: 17px; height: 17px; }
+.mpDownloadProgress { min-width: 40px; color: #66ccff; font-size: 12px; font-weight: 700; text-align: right; }
+
+.mpChatBox { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; border-radius: 5px; background: var(--mp-bg6); }
+.mpChatLog { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 4px; }
+.mpChatLine { display: flex; gap: 6px; font-size: 14px; line-height: 1.35; }
+.mpChatTime { flex: none; color: var(--mp-fg1); font-size: 12px; line-height: 19px; }
+.mpChatName { flex: none; max-width: 40%; overflow: hidden; color: #ffcc22; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.mpChatLine.self .mpChatName { color: #66ccff; }
+.mpChatText { min-width: 0; overflow-wrap: anywhere; }
+.mpChatLine.system .mpChatText { color: var(--mp-light1); font-style: italic; }
+.mpChatForm { flex: none; }
+.mpChatForm input { width: 100%; height: 42px; padding: 0 14px; border: 0; outline: none; background: #00000059; color: #fff; font: 400 16px Torus, Quicksand, sans-serif; }
+.mpChatForm input::placeholder { color: var(--mp-fg1); }
+.mpChatForm input:focus { background: #00000080; }
+
+.mpFooter { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: 56px; padding: 8px 0; }
+.mpFooter.disabled { pointer-events: none; }
+.mpFooter.disabled .mpFooterButton { filter: brightness(.5) saturate(.6); }
+.mpFooterInner { display: grid; grid-template-columns: 1fr minmax(0, 200px) minmax(0, 600px) 1fr; gap: 8px; height: 100%; }
+.mpSpectate { grid-column: 2; }
+.mpStartControl { display: flex; gap: 8px; grid-column: 3; min-width: 0; }
+.mpFooterButton { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; border: 0; border-radius: 5px; font-size: 16px !important; font-weight: 700 !important; cursor: pointer; transition: background-color .3s var(--mp-ease), filter .3s var(--mp-ease); }
+.mpFooterButton .mpButtonLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mpFooterButton:disabled { filter: brightness(.5) saturate(.6); cursor: default; }
+.mpFooterButton:not(:disabled):hover { filter: brightness(1.15); }
+.mpSpectate { background: #44aadd; }
+.mpSpectate[data-active=true] { background: #444; }
+.mpReady { flex: 1; background: #88b300; }
+.mpReady[data-colour=yellow] { background: #eeaa00; color: #000 !important; }
+.mpReady[data-colour=red] { background: #ed1121; }
+.mpCountdownButton { flex: none; width: 40px; background: #88b300; }
+.mpCountdownButton[hidden] { display: none; }
+.mpCountdownButton svg { position: relative; width: 20px; height: 20px; stroke-width: 2.2; }
+
+.mpBack { position: absolute; left: 0; bottom: 0; z-index: 5; display: flex; align-items: stretch; width: 120px; height: 50px; padding: 0; overflow: hidden; border: 0; background: #eb409e; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); cursor: pointer; transition: width .3s var(--mp-ease), background-color .3s var(--mp-ease); }
+.mpBack:hover { width: 132px; background: #f05aad; }
+.mpBackIcon { display: grid; flex: none; place-items: center; width: 50px; background: #00000026; }
+.mpBackIcon svg { width: 26px; height: 26px; stroke-width: 2; }
+.mpBackLabel { display: flex; flex: 1; align-items: center; justify-content: center; padding-right: 8px; font-size: 17px; }
+
+.mpPopover { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; background: var(--mp-bg6); box-shadow: 0 8px 24px #000c; animation: mpPop .2s var(--mp-ease); }
+.mpPasswordPopover { width: 260px; }
+.mpPasswordPopover input { height: 36px; padding: 0 10px; border: 2px solid transparent; border-radius: 5px; outline: none; background: #0008; color: #fff; font: 400 16px Torus, Quicksand, sans-serif; }
+.mpPasswordPopover input:focus { border-color: var(--mp-highlight); }
+.mpPasswordPopover button { height: 36px; font-size: 14px !important; }
+.mpPopoverError { margin: 0; color: #ed7787; font-size: 13px; }
+.mpPopoverError[hidden] { display: none; }
+.mpCountdownMenu { min-width: 220px; }
+.mpCountdownOption { height: 34px; padding: 0 12px; border: 0; border-radius: 5px; background: #88b300; font-size: 14px !important; font-weight: 600 !important; text-align: left; cursor: pointer; }
+.mpCountdownOption:hover { filter: brightness(1.15); }
+.mpCountdownOption.stop { background: #ed1121; }
+.mpContextMenu { position: fixed; z-index: 30; display: flex; flex-direction: column; min-width: 160px; padding: 4px; border-radius: 6px; background: var(--mp-bg6); box-shadow: 0 6px 20px #000c; animation: mpPop .15s var(--mp-ease); }
+.mpContextItem { padding: 8px 12px; border: 0; border-radius: 4px; background: none; font-size: 14px !important; text-align: left; cursor: pointer; }
+.mpContextItem:hover { background: var(--mp-bg3); }
+.mpContextItem.danger { color: #ff6680 !important; }
+
+.mpDialog { position: absolute; inset: 0; z-index: 45; display: grid; place-items: center; background: #0009; animation: mpFade .2s ease-out; }
+.mpDialogBox { display: flex; flex-direction: column; gap: 10px; width: min(420px, calc(100vw - 32px)); padding: 24px; border-radius: 10px; background: var(--mp-bg5); box-shadow: 0 10px 40px #000c; text-align: center; animation: mpPop .25s var(--mp-ease); }
+.mpDialogTitle { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+.mpDialogButton { height: 42px; border: 0; border-radius: 5px; background: var(--mp-bg2); font-size: 15px !important; font-weight: 700 !important; cursor: pointer; transition: filter .2s; }
+.mpDialogButton.danger { background: #ed1121; }
+.mpDialogButton:hover { filter: brightness(1.15); }
+@keyframes mpFade { from { opacity: 0; } }
+.mpLoading { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: #0008; }
+.mpLoading[hidden] { display: none; }
+.mpSpinner { width: 48px; height: 48px; border: 5px solid #fff3; border-top-color: #fff; border-radius: 50%; animation: mpSpin .8s linear infinite; }
+@keyframes mpSpin { to { transform: rotate(360deg); } }
+
+.mpSettings { position: absolute; inset: 0 var(--mp-pad) 78px; z-index: 3; overflow: hidden; border-radius: 10px; }
+.mpSettingsPanel { display: flex; flex-direction: column; height: 100%; background: var(--mp-bg4); }
+.mpSettings[hidden] { display: none; }
+.mpSettingsScroll { flex: 1; min-height: 0; padding: 14px 8% 18px; overflow-y: auto; }
+.mpSettingsColumns { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+.mpSettingsColumn { display: flex; flex-direction: column; gap: 16px; }
+.mpSettingsSection h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.mpTextBox { width: 100%; height: 40px; padding: 0 12px; border: 2px solid transparent; border-radius: 5px; outline: none; background: var(--mp-bg5); color: #fff; font: 400 18px Torus, Quicksand, sans-serif; transition: border-color .3s var(--mp-ease); }
+.mpTextBox:focus { border-color: var(--mp-highlight); }
+.mpTextBox::placeholder { color: var(--mp-fg1); font-size: 14px; }
+.mpTypeBox { display: flex; flex-direction: column; gap: 7px; }
+.mpTypePicker { display: flex; gap: 4px; }
+.mpTypeOption { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 3px solid transparent; border-radius: 50%; background: none; cursor: pointer; transition: border-color .2s var(--mp-ease); }
+.mpTypeOption svg { box-sizing: border-box; width: 40px; height: 40px; padding: 9px; border-radius: 50%; background: #554d55; }
+.mpTypeOption:hover svg { background: #6a616a; }
+.mpTypeOption.selected { border-color: #ffcc22; }
+.mpTypeLabel { color: #ffcc22; font-size: 14px; }
+.mpSettings .mpDropdown { width: 100%; }
+.mpSettings .mpDropdownHead { height: 40px; }
+.mpSlots { display: flex; flex-direction: column; gap: 5px; }
+.mpSlots .mpCheck { min-height: 40px; }
+.mpSliderRow { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 6px 6px 12px; border: 2px solid transparent; border-radius: 5px; background: var(--mp-bg5); transition: border-color .3s var(--mp-ease); }
+.mpSliderRow:focus-within { border-color: var(--mp-highlight); }
+.mpSliderRow[hidden] { display: none; }
+.mpSliderText { display: flex; flex: 1; flex-direction: column; }
+.mpSliderCaption { font-size: 13px; }
+.mpSliderValue { font-size: 15px; font-weight: 600; }
+.mpSlider { --fill: 100%; flex: 1; height: 32px; margin: 0; border-radius: 5px; background: linear-gradient(90deg, #cc5599 var(--fill), #0000004d var(--fill)); outline: none; appearance: none; cursor: pointer; }
+.mpSlider::-webkit-slider-thumb { width: 5px; height: 32px; border-radius: 2px; background: #fff; box-shadow: 0 0 4px #0008; appearance: none; }
+.mpSlider::-moz-range-thumb { width: 5px; height: 32px; border: 0; border-radius: 2px; background: #fff; }
+.mpSettingsPlaylist { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 20px; }
+.mpSettingsItem { width: 50%; }
+.mpSettingsItem:empty { display: none; }
+.mpSettingsPlaylist .mpRoundedButton { width: 50%; height: 40px; font-size: 16px !important; }
+.mpSettingsItem .mpPlaylistItem.expired { opacity: 1; }
+.mpSettingsBar { display: flex; flex: none; flex-direction: column; align-items: center; gap: 10px; padding: 16px; background: var(--mp-bg5); }
+.mpApply { width: 230px; height: 55px; font-size: 18px !important; }
+.mpSettingsError { margin: 0; color: #ed4f5f; }
+.mpSettingsError[hidden] { display: none; }
+
+.mpGameBoard { position: fixed; left: 10px; top: 50%; z-index: 99991; display: flex; flex-direction: column; gap: 4px; width: 210px; transform: translateY(-50%); color: #fff; font-family: Torus, Quicksand, sans-serif; pointer-events: none; }
+.mpGameBoard[hidden] { display: none; }
+.mpBoardRow { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 8px 0 6px; overflow: hidden; border-radius: 6px; background: #000000a6; box-shadow: inset 4px 0 0 #ffffff40; transition: background-color .3s; }
+.mpBoardRow.self { background: #ffcc22b3; color: #000; box-shadow: inset 4px 0 0 #ffcc22; }
+.mpBoardRow[data-team=red] { box-shadow: inset 4px 0 0 #aa1414; }
+.mpBoardRow[data-team=blue] { box-shadow: inset 4px 0 0 #1462aa; }
+.mpBoardRow.quit { opacity: .45; }
+.mpBoardFailed { display: none; padding: 0 4px; border-radius: 3px; background: #ed1121; color: #fff; font-size: 9px; font-weight: 700; line-height: 13px; }
+.mpBoardRow.failed .mpBoardFailed { display: inline-block; }
+.mpBoardRow.failed .mpBoardScore { color: #ff8f8f; }
+.mpBoardRow.self.failed .mpBoardScore { color: #7a0010; }
+.mpFailedNotice { position: fixed; left: 50%; top: 70px; z-index: 99992; display: flex; align-items: baseline; gap: 10px; padding: 8px 20px; border-radius: 18px; background: #000000b3; color: #fff; font: 500 15px Torus, Quicksand, sans-serif; translate: -50% 0; pointer-events: none; }
+.mpFailedNotice[hidden] { display: none; }
+.mpFailedNotice strong { color: #ff5a6a; font-size: 17px; font-weight: 700; text-transform: uppercase; }
+.mpBoardRank { width: 24px; font-size: 13px; font-weight: 700; text-align: center; }
+.mpBoardAvatar { width: 30px; height: 30px; border-radius: 5px; object-fit: cover; }
+.mpBoardText { display: grid; flex: 1; grid-template-columns: 1fr auto; min-width: 0; }
+.mpBoardName { overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.mpBoardScore { grid-column: 1 / -1; font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mpBoardDetails { grid-row: 1; grid-column: 2; display: flex; gap: 6px; font-size: 11px; opacity: .8; }
+.mpTeamScore { position: fixed; left: 50%; top: 8px; z-index: 99991; display: flex; align-items: center; gap: 10px; transform: translateX(-50%); color: #fff; font: 700 22px Torus, Quicksand, sans-serif; text-shadow: 0 2px 4px #000a; pointer-events: none; }
+.mpTeamScore[hidden] { display: none; }
+.mpTeamScore span { min-width: 110px; font-variant-numeric: tabular-nums; }
+.mpTeamScore span.red { text-align: right; color: #ff8080; }
+.mpTeamScore span.blue { color: #80b6ff; }
+.mpTeamScore.redLeads span.red, .mpTeamScore.blueLeads span.blue { font-size: 28px; }
+.mpTeamBars { display: flex; width: 240px; height: 8px; overflow: hidden; border-radius: 4px; background: #0008; }
+.mpTeamBars i { display: block; height: 100%; transition: width .5s ease; }
+.mpTeamBars i.red { background: #aa1414; }
+.mpTeamBars i.blue { margin-left: auto; background: #1462aa; }
+.mpWaiting { position: fixed; left: 50%; bottom: 40px; z-index: 100000; padding: 10px 24px; border-radius: 20px; background: #000b; color: #fff; font: 600 16px Torus, Quicksand, sans-serif; transform: translateX(-50%); pointer-events: none; animation: mpPulse 1.4s ease-in-out infinite alternate; }
+.mpWaiting[hidden], .mpSpectatingLabel[hidden] { display: none; }
+@keyframes mpPulse { to { opacity: .6; } }
+.mpSpectatingLabel { position: fixed; left: 50%; top: 14px; z-index: 99992; padding: 6px 18px; border-radius: 16px; background: #000a; color: #fff; font: 600 15px Torus, Quicksand, sans-serif; transform: translateX(-50%); pointer-events: none; }
+body.results-visible .mpGameBoard, body.results-visible .mpTeamScore, body.results-visible .mpSpectatingLabel, body.results-visible .mpFailedNotice { display: none; }
+
+.resultsTeams { position: absolute; left: 50%; top: calc(1.4px * 40 + 14px); z-index: 5; display: flex; align-items: center; gap: 18px; padding: 8px 20px; border-radius: 20px; background: #000a; color: #fff; font: 600 18px Torus, Quicksand, sans-serif; transform: translateX(-50%); }
+.resultsTeams[hidden] { display: none; }
+.resultsTeams .teamRed { color: #ff8080; }
+.resultsTeams .teamBlue { color: #80b6ff; }
+.resultsTeams strong { font-size: 20px; }
+
+@media (max-width: 1100px) {
+  .mpRoomBody { grid-template-columns: 1fr 1fr; overflow-y: auto; }
+  .mpChat { grid-column: 1 / -1; min-height: 200px; }
+  .mpRoomList { width: 92%; }
+  .mpCardHostText { display: none; }
+}
+@media (max-width: 850px) {
+  .mpLoungeControls { flex-direction: column; gap: 10px; }
+  .mpFilters { justify-content: flex-start; }
+  .mpSearch { width: 100%; }
+  .mpRoomBody { grid-template-columns: 1fr; padding: 8px 12px; }
+  .mpChat { grid-column: auto; }
+  .mpSettingsScroll { padding: 16px 20px; }
+  .mpSettingsColumns { grid-template-columns: 1fr; }
+  .mpSettingsItem, .mpSettingsPlaylist .mpRoundedButton { width: 100%; }
+  .mpCardAvatars { display: none; }
+  .mpFooterInner { grid-template-columns: 0 minmax(0, 1fr) minmax(0, 2fr) 0; padding-left: 130px; }
+  .mpGameBoard { width: 170px; }
+}

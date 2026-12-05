@@ -15,7 +15,7 @@
   pointer-events: none;
   transition: transform .5s var(--tb-hover), opacity .5s cubic-bezier(.64, 0, .78, 0);
 }
-#topBar.active, body.view-beatmaps #topBar {
+#topBar.active, body.view-beatmaps #topBar, body.view-multiplayer #topBar {
   transform: none;
   opacity: 1;
   pointer-events: auto;
@@ -147,7 +147,12 @@
   transition: height .2s var(--tb-hover);
 }
 
-#topBar .toolbarUser { padding: 0 calc(var(--tb) * 23); cursor: default; }
+#topBar .toolbarUser { padding: 0 calc(var(--tb) * 23); }
+#topBar .toolbarUser[data-network] .name::before { content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 7px 1px 0; border-radius: 50%; background: #ed4f5f; box-shadow: 0 0 6px #ed4f5f; vertical-align: middle; transition: background-color .3s, box-shadow .3s; }
+#topBar .toolbarUser[data-network=online] .name::before { background: #b3d944; box-shadow: 0 0 6px #b3d944; }
+#topBar .toolbarUser[aria-expanded=true]::before { opacity: 1; background: #ffffff33; }
+#topBar .toolbarUser:focus-visible { outline: none; }
+#topBar .toolbarUser:focus-visible::before { opacity: 1; box-shadow: inset 0 0 0 2px #66ccff; }
 #topBar .toolbarUser .name { margin-right: calc(var(--tb) * 5); font-size: calc(var(--tb) * 11.5); font-weight: 400; white-space: nowrap; }
 #topBar .toolbarUser .pfp {
   width: calc(var(--tb) * 32);
@@ -172,6 +177,25 @@
 #topBar .toolbarClock[data-mode=digital] .clockRunning,
 #topBar .toolbarClock[data-mode=runtime] .clockFace,
 #topBar .toolbarClock[data-mode=analog] .clockRunning { display: none; }
+
+#userPanel { position: fixed; z-index: 650; width: min(320px, calc(100vw - 16px)); border-radius: 10px; overflow: hidden; background: #302e38; color: #fff; font-family: Torus, Quicksand, sans-serif; box-shadow: 0 10px 30px #0008; transform-origin: top right; animation: userPanelIn .3s cubic-bezier(.22, 1, .36, 1); }
+#userPanel[hidden] { display: none; }
+@keyframes userPanelIn { from { opacity: 0; transform: scale(.92) translateY(-6px); } }
+#userPanel .userPanelHeader { display: flex; align-items: center; gap: 12px; padding: 16px; background: #24222a; }
+#userPanel .userPanelHeader img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+#userPanel .userPanelHeader div { display: flex; flex-direction: column; min-width: 0; }
+#userPanel .userPanelName { overflow: hidden; font-size: 20px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+#userPanel .userPanelStatus { display: flex; align-items: center; gap: 6px; color: #b3d944; font-size: 13px; }
+#userPanel .userPanelStatus::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+#userPanel .userPanelForm { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+#userPanel label { color: #c4bfd6; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+#userPanel input { height: 40px; padding: 0 12px; border: 2px solid transparent; border-radius: 5px; outline: none; background: #1b1a20; color: #fff; font: 600 18px Torus, Quicksand, sans-serif; transition: border-color .2s; }
+#userPanel input:focus { border-color: #8c66ff; }
+#userPanel .userPanelHint { margin: 0; color: #9b96ad; font-size: 12px; line-height: 1.35; }
+#userPanel .userPanelError { margin: 0; color: #ff6680; font-size: 13px; }
+#userPanel .userPanelError[hidden] { display: none; }
+#userPanel button { height: 40px; margin-top: 4px; border: 0; border-radius: 5px; background: #6b33cc; color: #fff; font: 700 15px Torus, Quicksand, sans-serif; cursor: pointer; transition: background-color .3s cubic-bezier(.22, 1, .36, 1); }
+#userPanel button:hover { background: #8352e0; }
 
 #toolbarTooltip { position: fixed; z-index: 200; pointer-events: none; color: #fff; text-shadow: 0 1px 6px #000c, 0 0 2px #0009; white-space: nowrap; }
 #toolbarTooltip.right { text-align: right; }

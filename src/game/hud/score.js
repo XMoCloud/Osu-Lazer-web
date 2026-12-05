@@ -123,7 +123,8 @@ export default (function () {
         return sgnavg + " +/- " + stdev.toFixed(0) + "ms";
       }
       let acc = this.maxJudgeTotal ? (this.judgeTotal / this.maxJudgeTotal) : 1;
-      let rank = this.HP < 0 ? "F" : grade(acc);
+      const failed = this.HP < 0 || Boolean(window.playback?.multiplayerFailed);
+      let rank = failed ? "F" : grade(acc);
 
       const sessionInfo = window.currentGameSession || JSON.parse(sessionStorage.getItem('osu:lastSession') || '{}');
 
@@ -142,6 +143,7 @@ export default (function () {
         rank,
         combo: this.maxcombo,
         fullCombo: Boolean(this.fullcombo),
+        failed,
         counts: {
           great: this.judgecnt.great,
           good: this.judgecnt.good,
@@ -161,7 +163,7 @@ export default (function () {
   catch (_) {}
 
       
-      try {
+      if (!window.osuMultiplayerMatch?.spectating) try {
         const session = JSON.parse(sessionStorage.getItem('osu:lastSession') || '{}');
         const mapId = session.mapId || summary.mapId;
         if (mapId && window.osuMapStore && typeof window.osuMapStore.getMap === 'function') {
@@ -173,7 +175,7 @@ export default (function () {
                 const entry = {
                   resultId: summary.resultId,
                   timestamp: summary.timestamp,
-                  player: 'osuPlayer1',
+                  player: window.osuProfile?.name || 'osuPlayer1',
                   pfp: 'assets/pfp.png',
                   combo: summary.combo || 0,
                   accuracy: summary.accuracy || 0,
@@ -206,7 +208,9 @@ export default (function () {
       }
       
       
-      await showResultsOverlay(summary, { onRetry: retryCallback, onQuit: quitCallback });
+      const match = window.osuMultiplayerMatch || null;
+      match?.finished(summary);
+      await showResultsOverlay(summary, { onRetry: retryCallback, onQuit: quitCallback, multiplayer: match });
     }
 
     destroy() {

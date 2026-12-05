@@ -14,7 +14,7 @@
   let toolbar=document.getElementById('topBar');
   if(!toolbar){
     toolbar=document.createElement('header');toolbar.id='resultToolbar';toolbar.className='shellToolbar';
-    toolbar.innerHTML=`<div class="left">${makeButton('toolbarSettings','Settings','settings')}${makeButton('resultHome','Return to song selection','home')}</div><div class="right"><span class="resultPlayer">osuPlayer1</span><img src="assets/pfp.png" alt=""/>${makeButton('notificationToggle','Notifications','bell')}</div>`;
+    toolbar.innerHTML=`<div class="left">${makeButton('toolbarSettings','Settings','settings')}${makeButton('resultHome','Return to song selection','home')}</div><div class="right"><span class="resultPlayer">${window.osuProfile?.name||'osuPlayer1'}</span><img src="assets/pfp.png" alt=""/>${makeButton('notificationToggle','Notifications','bell')}</div>`;
     document.body.append(toolbar);
     document.getElementById('resultHome').onclick=()=>{if(window.playback)window.playback.quit();else document.getElementById('results-overlay')?.dispatchEvent(new Event('osu:dispose'));};
   }else{
